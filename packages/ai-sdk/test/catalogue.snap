@@ -3273,6 +3273,60 @@
     }
   },
   {
+    "name": "morph_shape",
+    "description": "Morphs a shape node through two or more geometries of any kinds — a rect, an ellipse, a polygon, or a path — over time, in one step. Every geometry, the shape's own first, is matched to one path of moves, cubic curves, and closes that draws what it drew (a rect and an ellipse in the shape's box of width and height), with as many curves in each, the start of every closed outline turned to the nearest point of the shape's own; the shape's geometry becomes its matched path, and the shape gets a geometry animation with animationId through the matched keyframes, each with its timeUs and its easing as any keyframe. A shape that already has a geometry animation is refused with duplicate-animation-target: remove_animation first. Use set_shape_geometry and add_animation instead when the geometries already share one structure. The fill rule is that of the shape's own geometry (nonzero for a rect, an ellipse, or a polygon). It is one step: all or nothing, and one undo reverts it. Times are integer microseconds of the time of the shape's scene (1 second is 1000000). Refused with invalid-argument (fewer than two keyframes, a geometry it cannot read, more than 1000 commands matched), unknown-node, unsupported-node for anything but a shape, duplicate-animation-target, id-in-use, and whatever set_shape_geometry and add_animation refuse; the error of a refused step names the index of its call. Returns the edited document and the IDs it created.\n\nExample arguments: {\"nodeId\":\"shape-ellipse\",\"animationId\":\"anim-ellipse-morph\",\"keyframes\":[{\"timeUs\":0,\"geometry\":{\"kind\":\"ellipse\"},\"easing\":{\"kind\":\"ease-in-out\"}},{\"timeUs\":1000000,\"geometry\":{\"kind\":\"polygon\",\"points\":[{\"x\":70,\"y\":0},{\"x\":140,\"y\":100},{\"x\":0,\"y\":100}]},\"easing\":{\"kind\":\"linear\"}}]}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Morphs a shape through two or more geometries of any kinds in one step: each is matched to one structure of cubic segments that draws what it drew, the shape's own geometry first, and the shape gets a geometry animation through the keyframes (D94.2).",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "The stable ID of a shape node without a geometry animation, a child of a group included.",
+          "minLength": 1
+        },
+        "animationId": {
+          "type": "string",
+          "description": "An ID unused in the document, for the new geometry animation.",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "keyframes": {
+          "type": "array",
+          "description": "At least two keyframes in ascending time, each a geometry the shape shows at that time: a rect (cornerRadius), an ellipse, a polygon (points), or a path (fillRule, commands, the first a move), in composition pixels of the node's box (D73). The shape's own geometry is matched too and keeps drawing what it drew.",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "timeUs": {
+                "type": "integer",
+                "description": "The keyframe's time in integer microseconds of the scene, as any keyframe (D18)."
+              },
+              "geometry": {
+                "type": "object",
+                "description": "The geometry at that time, of any kind (D73)."
+              },
+              "easing": {
+                "type": "object",
+                "description": "The easing towards the next keyframe, as any keyframe has, for example {\"kind\":\"linear\"} or {\"kind\":\"ease-in-out\"} (D67)."
+              }
+            },
+            "required": [
+              "timeUs",
+              "geometry",
+              "easing"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "nodeId",
+        "animationId",
+        "keyframes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "check_custom_html",
     "description": "Checks one Custom HTML element of the current document and changes nothing. It reads its html for what the sandbox refuses or the managed clock does not drive — network requests and loaded resources, an image whose source is no data: URL among them (network), setTimeout and setInterval (timer), the document timeline and event time stamps (wall-clock), storage and cookies (storage), and navigation, links, and forms (navigation) — each with the offset and the text it matched; and where the host can render, it renders the element alone at sampled times of its lifetime twice, the second time in the reverse order, and reports a time it did not answer (no-acknowledgement), a document it navigated to (navigated), assets over the limits of an element (too-large), a frame that differs between the two renders (frames-differ, the mark of state kept from frame to frame or read from a clock it does not drive), and any other failure (render-failed). Returns the findings, and the render report or null when the host renders nothing. Call it after set_custom_html, and fix every finding before relying on the element. Refused with unknown-node when the document has no node of that ID, and with unsupported-node when the node is no Custom HTML.\n\nExample arguments: {\"nodeId\":\"node-custom-html\"}",
     "inputSchema": {

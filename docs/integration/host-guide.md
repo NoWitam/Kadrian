@@ -82,12 +82,22 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.14`:** the current schema is `0.33` since `v0.15.0`. A document
+  of `0.31`, as `v0.13.0` and `v0.14.0` save it, migrates by two steps:
+  `0.31` → `0.32` writes `orientToPath: false` after the `property` of every
+  position animation and `inTangent` and `outTangent` of `{ "x": 0, "y": 0 }`
+  after the `easing` of each of its keyframes, and `0.32` → `0.33` writes
+  `assetIds: []` after the `fontAssetIds` of every Custom HTML node; both in
+  scenes, groups, and definitions. The migrated document renders byte for
+  byte as before.
 - **Authority:** [D43](../adr/D43-saved-compositions-and-compatibility.md)
   (saved form, migration, `kadrion migrate` by amendment), [D35](../adr/D35-schema-migration-policy.md)
   (forward migrations), [D48](../adr/D48-render-job-contract.md) (the job's
   lines and exit codes, by amendment),
   [D91](../adr/D91-four-corners-and-a-number-in-text.md) (the steps to
-  `0.30` and `0.31`, D91.3).
+  `0.30` and `0.31`, D91.3),
+  [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (the steps to
+  `0.32` and `0.33`, D94.5).
 
 ## 3. Open the editor: Player and session
 
@@ -119,7 +129,10 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   it plays a video's fades and the volume curves as the Producer mixes them,
   within the parity of D53.5 (section 5).
   The headers of the page that embeds the Player (CSP, Permissions-Policy) are
-  the host's.
+  the host's. Since `v0.15.0` a frame of Custom HTML inherits that page's
+  policy, so the page admits `img-src data:` and `data:` in `script-src`
+  for an element's image, SVG, and script assets (D94.3); a page without
+  them shows such an element without its assets.
 - **Workers for playing video:** while a film plays, the Player decodes each
   video node forward and converts its frames in up to four dedicated module
   workers (`min(4, max(1, cores − 2))`), each started with
@@ -277,6 +290,51 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   every frame of a mapped clip. Refusals: `speed-invalid`, `unknown-clip`, `id-in-use`,
   `unsupported-node`, `time-outside-clip`, `source-range-exceeded`,
   `media-facts-missing`.
+- **A motion path:** a `position` keyframe has `inTangent` and
+  `outTangent`, integer pixels relative to its value; a segment whose two
+  tangents are zero stays straight, any other is a cubic Bézier travelled at
+  even speed along its length, and `orientToPath: true` on the animation adds
+  the direction of the path to the node's rotation. `SetKeyframeTangents`
+  (`animationId`, `timeUs`, `inTangent`, `outTangent`, each rounded like a
+  position) and `SetPositionOrient` (`animationId`, `orientToPath`) edit
+  them. Draw the handles of a path with `motionPathSegments(animation)` of
+  `@kadrion/runtime`: each segment's `startUs`, `endUs`, its four points
+  `p0` to `p3` in the node's position space, and `straight`. Refusals:
+  `unknown-animation`, `animation-property-mismatch` for a row other than
+  `position`, `unknown-keyframe`, `invalid-result` for a tangent outside
+  ±1 000 000.
+- **A morph:** `matchShapeGeometries(geometries, box)` of
+  `@kadrion/editor-sdk` brings two or more geometries of any kinds (rect,
+  ellipse, polygon, path) to paths of one structure that draw what each drew
+  in the box; `shapeMorph(document, { nodeId, animationId, keyframes })`,
+  with at least two `{ timeUs, geometry, easing }`, returns the commands of
+  one `dispatchTransaction`: `SetShapeGeometry` with the shape's own geometry
+  matched, then `AddAnimation` of the row `geometry`. A rect or an ellipse is
+  matched at the shape's `width` and `height` and keeps that size while a
+  size animation changes the box. Refusals: `invalid-argument` (fewer than
+  two keyframes, a geometry it cannot read, more than 1000 commands matched),
+  `unknown-node`, `unsupported-node`, `duplicate-animation-target` for a
+  shape that already has a geometry animation, `id-in-use`.
+- **Assets and a list in Custom HTML:** a Custom HTML element lists image,
+  SVG, `data`, and `script` assets in `assetIds`, each once, beside its
+  fonts; `SetCustomHtml` takes `assetIds` (required) and list parameters.
+  The resolver gives a data asset as `application/json` (one JSON value in
+  UTF-8, no byte order mark) and a script asset as `text/javascript` (a
+  classic script in UTF-8), each verified by its SHA-256 as every asset. In
+  the frame an image or SVG asset is `kadrion.assets.<id>`, a `data:` URL; a
+  data asset is `kadrion.data.<id>`, parsed and frozen; the scripts run in
+  the order of `assetIds` after the managed clock and before the html; a
+  list parameter `{ key, type: "list", value }` (at most 10 000 items of
+  text, number, boolean, and colour fields, each item with the fields of the
+  first) is a frozen array of frozen objects by key, and a template's `list`
+  input fills it through a binding `parameter`. Limits: one asset at most
+  512 KiB and all the assets of an element at most 1 MiB, fonts counting
+  toward neither (`MAX_CUSTOM_HTML_ASSET_BYTES`,
+  `MAX_CUSTOM_HTML_ELEMENT_BYTES` of `@kadrion/renderer-dom`); more is
+  `custom-html-too-large` before the frame is built, which the Producer
+  reports with that code and the Player as `page-error` with the page's
+  message (it has no such code yet). A data or script asset serves Custom
+  HTML only (`asset-type-mismatch` elsewhere).
 - **Text frames and alignment:** `SetNodeSize` on a text sets its frame, a
   box of fixed width and height its lines wrap to, and `null` for both sides
   removes it; a corner of the frame is `SetNodeSize` with `SetNodePosition` in
@@ -562,7 +620,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D89](../adr/D89-stills-a-larger-canvas-transparency-and-flip.md) (the
   flip of a node and the clear of a composition), and
   [D91](../adr/D91-four-corners-and-a-number-in-text.md) (four corners of a
-  node and a number in a text). The playground shows each of them up to D83,
+  node and a number in a text), and
+  [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (a motion path,
+  a morph, and assets and a list in Custom HTML). The playground shows each of them up to D83,
   and D91, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
   D84, D85, and D89 have none.
 
@@ -572,7 +632,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   the model, and run each call with `executeTool(session.bus, name, args)`, on
   the same bus as the UI. `describe_document` returns the IDs, types,
   lifetimes, layers, fields, and image sizes and changes nothing;
-  `add_clip_transition_at_cut` puts a clip transition on a cut and
+  `add_clip_transition_at_cut` puts a clip transition on a cut,
+  `morph_shape` morphs a shape through geometries of any kinds in one step
+  (the transaction of `shapeMorph`), and
   `run_transaction` applies several calls, each as one undoable step;
   `check_custom_html` checks a Custom HTML element and, when the host lends
   `checkCustomHtml` of `@kadrion/producer`, renders it twice. A worker gives
@@ -595,7 +657,12 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `add_animation` with a `number` row; `describe_document` states a node's
   corners and a text's number. A model does not see the box of the widest
   value, which the font gives, nor whether an animated quadrilateral turns
-  concave: the host runs `cornersWarnings` after its calls.
+  concave: the host runs `cornersWarnings` after its calls. For "move the
+  arrow along a curve and turn it with the path" a model calls
+  `set_keyframe_tangents` and `set_position_orient`; for "turn this square
+  into a star" `morph_shape`; for "draw a chart of this data" `add_asset`
+  with a `data` and a `script` asset, then `set_custom_html` with `assetIds`,
+  then `check_custom_html`, which reports `too-large` over the limits.
 - **Errors:** the bus's `EditorError` codes; a refused call changes nothing.
 - **Limits:** a tool never undoes or redoes; that stays with the host. Kadrion
   does not choose, prompt, or evaluate a model.
@@ -608,7 +675,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D83](../adr/D83-a-text-frame-and-lines-measured-from-the-font.md),
   [D91](../adr/D91-four-corners-and-a-number-in-text.md),
   [D93](../adr/D93-the-command-check-custom-html.md) (the check from the
-  command line).
+  command line),
+  [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (`morph_shape`,
+  the tangents, and the assets of Custom HTML).
 
 ## 7. Undo, redo, and the history
 
@@ -698,7 +767,8 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `{ "event": "done", "manifest": null }`, and writes no file. `--samples`
   is the number of times sampled, 5 by default, a whole number from 1; more
   than the element has frames samples every frame. It needs no FFmpeg and no
-  golden file, only the element's fonts in `--assets`. Run it before a
+  golden file, only the element's fonts and the assets of its `assetIds` in
+  `--assets`, all read and verified before the browser opens. Run it before a
   segment with Custom HTML is reused (section 13).
 - **Its exit codes:** 0 when the check ran, whether `ok` is true or false:
   the verdict is data, so read `ok`, the `findings`, and `render.problems`;

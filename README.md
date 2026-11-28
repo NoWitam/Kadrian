@@ -39,8 +39,9 @@ key, divide a render's grid into spans, join stored segments of earlier
 renders by their keys (D92), and check Custom HTML from the command line
 (D93), for the release `v0.14.0`. Phase six continues with D94: PR-103 lets a
 position animation follow a curved path and turn a node with it in schema
-`0.32`, and PR-104 gives a Custom HTML element image, SVG, data, and script
-assets and a list parameter in schema `0.33`.
+`0.32`, PR-104 gives a Custom HTML element image, SVG, data, and script
+assets and a list parameter in schema `0.33`, and PR-105 matches shapes for a
+morph, for the release `v0.15.0`.
 Schema `0.33` with its forward migrations from `0.1` to `0.32`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -1172,6 +1173,18 @@ newClipIds })` returns the commands of one transaction that hold the frame
   captions stay where they are: to keep them on a clip whose speed changed, a
   host computes each word's new times with `sceneTimesOfSource` and sets them
   with `SetCaptionWords` in the same transaction.
+- A morph (D94.2): `matchShapeGeometries(geometries, box)` brings two or more
+  geometries of any kinds to paths of one structure, moves, cubics, and
+  closes, that draw what each drew in the box (a rect and an ellipse as the
+  runtime draws them; a closed outline opened where its pair is open; the
+  longest chord halved until the counts match; the start of a closed outline
+  turned to the nearest point of the first; at most 1000 commands, else
+  `invalid-argument`); paths that already share one structure come back as
+  they are. `shapeMorph(document, { nodeId, animationId, keyframes })`, with
+  at least two `{ timeUs, geometry, easing }`, returns `SetShapeGeometry` and
+  `AddAnimation` of the row `geometry` for one transaction; a shape that
+  already has a geometry animation is refused with
+  `duplicate-animation-target`.
 - After `AddAsset`, the host must supply the new asset's bytes whenever the
   document is loaded, even while nothing uses it; after `RemoveAsset`, a host
   that passes asset URLs must stop passing the removed asset's URL.
@@ -1265,7 +1278,9 @@ const result = executeTool(bus, 'set_node_position', {
   half speed", "freeze the frame at 3 s for 2 s", and "play the last clip
   backwards" with `set_clip_speed`, `freeze_frame`, and `set_clip_reverse`, and
   `packages/ai-sdk/test/frame-requests.test.ts` "make the title box 800 by
-  300", "centre the text in its box", and "break the captions by width".
+  300", "centre the text in its box", and "break the captions by width", and
+  `packages/ai-sdk/test/morph-requests.test.ts` runs the example of
+  `morph_shape`, the tool of `shapeMorph` (D94.2).
 
 ### 7. Render frames from Node.js
 
@@ -1559,12 +1574,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.14.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.14.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.15.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.15.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.14.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.14.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.15.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.15.0.tgz"
   }
 }
 ```

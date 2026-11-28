@@ -30,6 +30,19 @@ export type {
   FreezeFrameArgumentsSchema,
   FreezeFrameMode,
 } from './freeze.js';
+export {
+  MAX_MATCHED_COMMANDS,
+  matchShapeGeometries,
+  shapeMorph,
+  shapeMorphArgumentsSchema,
+} from './shape-morph.js';
+export type {
+  PathGeometry,
+  ShapeBox,
+  ShapeMorphArguments,
+  ShapeMorphArgumentsSchema,
+  ShapeMorphKeyframe,
+} from './shape-morph.js';
 export type {
   BusChange,
   BusListener,

@@ -1029,6 +1029,15 @@ approval of each.
   list parameter); every package at `0.15.0` for the release `v0.15.0`, whose
   tag the owner pushes from `main`. No runtime build, Player dist tree, or
   pinned file changes.
+  Status: done in this branch. `matchShapeGeometries`, `shapeMorph`,
+  `shapeMorphArgumentsSchema`, and `MAX_MATCHED_COMMANDS` in
+  `packages/editor-sdk/src/shape-morph.ts`; `morph_shape` after
+  `freeze_frame` (110 tools); a shape that already morphs is refused with
+  `duplicate-animation-target` (D94, implementation notes). The host guide
+  carries the steps from `0.31`, the tangents and the turn, the handles from
+  `motionPathSegments`, the morph, the assets and their policy and limits,
+  and the list parameter. Every package is `0.15.0`; the runtime build and
+  the Player's dist tree keep the bytes of PR-104.
 
 ## Impact on Q14, parity, and golden frames
 

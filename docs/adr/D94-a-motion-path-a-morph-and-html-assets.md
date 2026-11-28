@@ -352,3 +352,19 @@ inside a definition (D76.1), and a list as a CSS property.
   Player keeps it in place while it plays. The catalogue keeps its 109
   entries and grows by 1148 characters (`set_custom_html`,
   `check_custom_html`, `add_asset`). Every golden PNG file keeps its bytes.
+- **PR-105 (D94.2).** As decided, with these details. A shape that already
+  has a geometry animation is refused with `duplicate-animation-target`, the
+  code the bus already gives for a second animation of one row, not a new
+  `animation-exists`. A contour that draws nothing becomes one cubic of zero
+  length; a drawing command after a close starts a new contour at the start
+  of the closed one, as SVG does; an arc whose endpoints coincide draws
+  nothing, and one of a zero radius is a line. A missing contour takes the
+  start of the first geometry that has one at its index, and a contour is
+  opened in every geometry when it is open in any. The start of a closed
+  contour turns by the least sum over every point, its control points
+  included. A rect or an ellipse is matched at the shape's own `width` and
+  `height`. The arguments of `shapeMorph` take each keyframe's `easing` as
+  given and leave it, the times, and the bounds of every number to the bus.
+  `MAX_MATCHED_COMMANDS` (1000) is exported. The catalogue grows from 109 to
+  110 entries (D46). Every package is `0.15.0`; no runtime build, Player dist
+  tree, golden file, parity record, or pinned file changes.

@@ -832,6 +832,9 @@ export type ListenerErrorHandler = (error: unknown, change: BusChange) => void;
 ---- MAX_CUSTOM_HTML_LENGTH
 export declare const MAX_CUSTOM_HTML_LENGTH = 262144;
 
+---- MAX_MATCHED_COMMANDS
+export declare const MAX_MATCHED_COMMANDS = 1000;
+
 ---- MediaFacts (type only)
 export type MediaFacts = VideoFacts | AudioFacts | ImageFacts | SvgFacts;
 
@@ -906,6 +909,11 @@ export interface OpenObjectSchema {
     readonly type: 'object';
     readonly description: string;
 }
+
+---- PathGeometry (type only)
+export type PathGeometry = Extract<ShapeGeometry, {
+    kind: 'path';
+}>;
 
 ---- RemoveAnimationArguments (type only)
 export interface RemoveAnimationArguments {
@@ -2351,6 +2359,70 @@ export interface SetVideoVolumeCommand extends SetVideoVolumeArguments {
     readonly type: 'SetVideoVolume';
 }
 
+---- ShapeBox (type only)
+export interface ShapeBox {
+    readonly width: number;
+    readonly height: number;
+}
+
+---- ShapeMorphArguments (type only)
+export interface ShapeMorphArguments {
+    readonly nodeId: string;
+    readonly animationId: string;
+    readonly keyframes: readonly ShapeMorphKeyframe[];
+}
+
+---- ShapeMorphArgumentsSchema (type only)
+export interface ShapeMorphArgumentsSchema {
+    readonly type: 'object';
+    readonly description: string;
+    readonly properties: {
+        readonly nodeId: {
+            readonly type: 'string';
+            readonly description: string;
+            readonly minLength: 1;
+        };
+        readonly animationId: {
+            readonly type: 'string';
+            readonly description: string;
+            readonly pattern: string;
+        };
+        readonly keyframes: {
+            readonly type: 'array';
+            readonly description: string;
+            readonly minItems: 2;
+            readonly items: {
+                readonly type: 'object';
+                readonly properties: {
+                    readonly timeUs: {
+                        readonly type: 'integer';
+                        readonly description: string;
+                    };
+                    readonly geometry: {
+                        readonly type: 'object';
+                        readonly description: string;
+                    };
+                    readonly easing: {
+                        readonly type: 'object';
+                        readonly description: string;
+                    };
+                };
+                readonly required: readonly (keyof ShapeMorphKeyframe)[];
+                readonly additionalProperties: false;
+            };
+        };
+    };
+    readonly required: readonly (keyof ShapeMorphArguments)[];
+    readonly additionalProperties: false;
+}
+
+---- ShapeMorphKeyframe (type only)
+export interface ShapeMorphKeyframe {
+    readonly timeUs: number;
+    readonly geometry: unknown;
+    readonly easing: unknown;
+}
+
 ---- ShapeTrim (type only)
 export interface ShapeTrim {
     readonly start: number;
@@ -2553,6 +2625,9 @@ export declare const freezeFrameArgumentsSchema: FreezeFrameArgumentsSchema;
 
 ---- joinClipsArgumentsSchema
 export declare const joinClipsArgumentsSchema: JoinClipsArgumentsSchema;
+
+---- matchShapeGeometries
+export declare function matchShapeGeometries(geometries: readonly unknown[], box: ShapeBox): readonly PathGeometry[];
 
 ---- moveClipArgumentsSchema
 export declare const moveClipArgumentsSchema: MoveClipArgumentsSchema;
@@ -2793,6 +2868,12 @@ export declare const setVideoSourceArgumentsSchema: SetVideoSourceArgumentsSchem
 
 ---- setVideoVolumeArgumentsSchema
 export declare const setVideoVolumeArgumentsSchema: SetVideoVolumeArgumentsSchema;
+
+---- shapeMorph
+export declare function shapeMorph(document: ValidatedComposition, args: unknown): readonly Command[];
+
+---- shapeMorphArgumentsSchema
+export declare const shapeMorphArgumentsSchema: ShapeMorphArgumentsSchema;
 
 ---- splitClipArgumentsSchema
 export declare const splitClipArgumentsSchema: SplitClipArgumentsSchema;

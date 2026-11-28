@@ -77,7 +77,7 @@ export interface ToolDefinition {
 }
 
 ---- ToolInputSchema (type only)
-export type ToolInputSchema = CommandArgumentsSchema | ClosedObjectSchema<never> | ClosedObjectSchema<'nodeId'> | RunTransactionInputSchema | ClipTransitionAtCutArgumentsSchema | FreezeFrameArgumentsSchema;
+export type ToolInputSchema = CommandArgumentsSchema | ClosedObjectSchema<never> | ClosedObjectSchema<'nodeId'> | RunTransactionInputSchema | ClipTransitionAtCutArgumentsSchema | FreezeFrameArgumentsSchema | ShapeMorphArgumentsSchema;
 
 ---- ToolResult (type only)
 export type ToolResult = {
