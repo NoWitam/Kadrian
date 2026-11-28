@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.32",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -64,10 +64,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
@@ -143,8 +155,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -170,18 +186,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "tones",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 96,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -198,8 +230,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -225,18 +261,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion adds tones",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 40,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#e4e7ec",
           "style": {
             "stroke": {
@@ -253,8 +305,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -272,7 +328,10 @@
       "durationUs": 4000000,
       "sourceStartUs": 0,
       "sourceStartRemainder": 0,
-      "speed": { "num": 1, "den": 1 },
+      "speed": {
+        "num": 1,
+        "den": 1
+      },
       "reverse": false,
       "volume": 1,
       "fadeInUs": 1000000,
@@ -287,7 +346,10 @@
       "durationUs": 4000000,
       "sourceStartUs": 5000000,
       "sourceStartRemainder": 0,
-      "speed": { "num": 1, "den": 1 },
+      "speed": {
+        "num": 1,
+        "den": 1
+      },
       "reverse": false,
       "volume": 0.5,
       "fadeInUs": 1000000,

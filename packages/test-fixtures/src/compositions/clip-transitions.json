@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.32",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -59,10 +59,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -82,8 +94,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -109,18 +125,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -137,8 +169,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -164,10 +200,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -187,8 +235,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -214,18 +266,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#12b76a",
           "style": {
             "stroke": {
@@ -242,8 +310,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -269,10 +341,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -292,8 +376,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -319,18 +407,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#f04438",
           "style": {
             "stroke": {
@@ -347,8 +451,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -374,10 +482,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -397,8 +517,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -424,18 +548,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#7a5af8",
           "style": {
             "stroke": {
@@ -452,8 +592,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -590,18 +734,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#7a5af8",
           "style": {
             "stroke": {
@@ -618,8 +778,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -645,10 +809,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -668,8 +844,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -695,18 +875,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#f04438",
           "style": {
             "stroke": {
@@ -723,8 +919,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -750,10 +950,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -773,8 +985,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -800,18 +1016,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#12b76a",
           "style": {
             "stroke": {
@@ -828,8 +1060,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -855,10 +1091,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -878,8 +1126,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -905,18 +1157,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -933,8 +1201,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -960,10 +1232,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -983,8 +1267,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -1121,10 +1409,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -1152,10 +1452,22 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
@@ -1175,8 +1487,12 @@
               },
               "cornerRadius": 0,
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             },
             {
@@ -1202,18 +1518,34 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
               "text": "Kadrion",
-              "number": { "kind": "none" },
+              "number": {
+                "kind": "none"
+              },
               "fontAssetId": "asset-font",
               "fontSize": 96,
-              "frame": { "kind": "none" },
+              "frame": {
+                "kind": "none"
+              },
               "color": "#ffffff",
               "style": {
                 "stroke": {
@@ -1230,14 +1562,22 @@
               },
               "textAnimations": [],
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -1294,18 +1634,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#101828",
           "style": {
             "stroke": {
@@ -1322,8 +1678,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],

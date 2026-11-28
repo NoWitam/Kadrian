@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.32",
   "width": 1080,
   "height": 1920,
   "safeArea": {
@@ -64,16 +64,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "anim-group-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -83,6 +96,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -93,6 +114,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -122,10 +151,22 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [
@@ -172,8 +213,12 @@
               },
               "cornerRadius": 0,
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             },
             {
@@ -199,18 +244,34 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
               "text": "Deterministic by design",
-              "number": { "kind": "none" },
+              "number": {
+                "kind": "none"
+              },
               "fontAssetId": "asset-font",
               "fontSize": 56,
-              "frame": { "kind": "none" },
+              "frame": {
+                "kind": "none"
+              },
               "color": "#d0d5dd",
               "style": {
                 "stroke": {
@@ -227,14 +288,22 @@
               },
               "textAnimations": [],
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -260,10 +329,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 0.75,
           "animations": [
@@ -289,10 +370,14 @@
             }
           ],
           "text": "Kadrion",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 144,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -309,8 +394,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -336,10 +425,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -364,7 +465,10 @@
       "durationUs": 10000000,
       "sourceStartUs": 0,
       "sourceStartRemainder": 0,
-      "speed": { "num": 1, "den": 1 },
+      "speed": {
+        "num": 1,
+        "den": 1
+      },
       "reverse": false,
       "volume": 1,
       "fadeInUs": 0,

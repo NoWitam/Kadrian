@@ -64,8 +64,10 @@
  * draws onto a quadrilateral by a homography, and their animation (D91.1); 0.31
  * is 0.30 plus the number of every text node, none or a value formatted with
  * its decimals, separators, prefix, and suffix in place of the text, and its
- * animation (D91.2). The schemas of 0.1 to 0.30 are kept as data in `v0-1` to
- * `v0-30` (D35.4).
+ * animation (D91.2); 0.32 is 0.31 plus the in and out tangents of every
+ * position keyframe, which make the path between two keyframes a cubic Bézier,
+ * and the turn of a node with the direction of its path (D94.1). The schemas of
+ * 0.1 to 0.31 are kept as data in `v0-1` to `v0-31` (D35.4).
  */
 import {
   closedObject,
@@ -78,7 +80,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.31';
+export const SCHEMA_VERSION = '0.32';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -390,10 +392,45 @@ export const opacityAnimationSchema = animation(
   opacity,
 );
 
-export const positionAnimationSchema = animation(
-  'position',
-  "Offsets added to the node's position (D16).",
-  position,
+/** A tangent of a position keyframe, in composition pixels from its value (D94.1). */
+const tangent = (description: string) =>
+  closedObject(description, { x: coordinate, y: coordinate });
+
+/**
+ * The position row (D16, D94.1): its keyframes carry an in and an out tangent,
+ * so that the path between two keyframes is a cubic Bézier, a straight line
+ * when both tangents of the segment are zero; `orientToPath` turns the node
+ * with the direction of the path.
+ */
+export const positionAnimationSchema = closedObject(
+  "Offsets added to the node's position along a path through the keyframes; a segment whose out and in tangents are both zero is a straight line, any other a cubic Bézier the node follows by its length (D16, D94.1).",
+  {
+    id,
+    property: { type: 'string', const: 'position' },
+    orientToPath: {
+      type: 'boolean',
+      description:
+        "Whether the node's rotation gains the angle of the direction of the path at each instant, in degrees (D94.1).",
+    },
+    keyframes: {
+      type: 'array',
+      minItems: 2,
+      items: closedObject(
+        'Value of the animation at one instant, how it moves from here to the next keyframe, and the tangents of the path at this keyframe; the easing of the last keyframe is never read (D67, D94.1).',
+        {
+          timeUs,
+          value: position,
+          easing: easingSchema,
+          inTangent: tangent(
+            'The tangent of the path arriving at this keyframe, in composition pixels from its value: the second control point of the segment that ends here is the value plus this offset (D94.1).',
+          ),
+          outTangent: tangent(
+            'The tangent of the path leaving this keyframe, in composition pixels from its value: the first control point of the segment that starts here is the value plus this offset (D94.1).',
+          ),
+        },
+      ),
+    },
+  },
 );
 
 export const scaleAnimationSchema = animation(

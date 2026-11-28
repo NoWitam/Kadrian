@@ -92,6 +92,7 @@ import type { CompositionV027 } from './v0-27/composition-schema.js';
 import type { CompositionV028 } from './v0-28/composition-schema.js';
 import type { CompositionV029 } from './v0-29/composition-schema.js';
 import type { CompositionV030 } from './v0-30/composition-schema.js';
+import type { CompositionV031 } from './v0-31/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -123,6 +124,7 @@ type SceneNodeV027 = CompositionV027['scenes'][number]['nodes'][number];
 type SceneNodeV028 = CompositionV028['scenes'][number]['nodes'][number];
 type SceneNodeV029 = CompositionV029['scenes'][number]['nodes'][number];
 type SceneNodeV030 = CompositionV030['scenes'][number]['nodes'][number];
+type SceneNodeV031 = CompositionV031['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -292,7 +294,14 @@ export function geometryStructure(geometry: ShapeGeometry): string {
  * and every keyframe of its geometry has the structure of its geometry.
  */
 function checkShape(
-  node: Pick<ShapeNode, 'geometry' | 'fill' | 'stroke' | 'animations'>,
+  node: Pick<ShapeNode, 'geometry' | 'fill' | 'stroke'> & {
+    // The rows other than geometry are read by their property alone, so a
+    // position row of 0.31 or earlier, without its path (D94.1), is one too.
+    readonly animations: readonly (
+      | Extract<ShapeNode['animations'][number], { property: 'geometry' }>
+      | { readonly property: Exclude<ShapeNode['animations'][number]['property'], 'geometry'> }
+    )[];
+  },
   path: string,
   errors: ValidationError[],
 ): void {
@@ -698,7 +707,8 @@ export function validateSemantics(
     | CompositionV027
     | CompositionV028
     | CompositionV029
-    | CompositionV030,
+    | CompositionV030
+    | CompositionV031,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -762,6 +772,7 @@ export function validateSemantics(
       | SceneNodeV028
       | SceneNodeV029
       | SceneNodeV030
+      | SceneNodeV031
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -1035,7 +1046,8 @@ function checkDefinitions(
     | CompositionV027
     | CompositionV028
     | CompositionV029
-    | CompositionV030,
+    | CompositionV030
+    | CompositionV031,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1394,7 +1406,8 @@ function checkElements(
     | CompositionV027
     | CompositionV028
     | CompositionV029
-    | CompositionV030,
+    | CompositionV030
+    | CompositionV031,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1774,6 +1787,7 @@ function checkTemplate(
     | CompositionV028
     | CompositionV029
     | CompositionV030
+    | CompositionV031
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2315,6 +2329,7 @@ function subtreeOf(
     | CompositionV028
     | CompositionV029
     | CompositionV030
+    | CompositionV031
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2407,7 +2422,9 @@ interface Located {
     | SceneNodeV029
     | Extract<SceneNodeV029, { type: 'group' }>['children'][number]
     | SceneNodeV030
-    | Extract<SceneNodeV030, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV030, { type: 'group' }>['children'][number]
+    | SceneNodeV031
+    | Extract<SceneNodeV031, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2446,7 +2463,8 @@ function checkTransitions(
     | CompositionV027
     | CompositionV028
     | CompositionV029
-    | CompositionV030,
+    | CompositionV030
+    | CompositionV031,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

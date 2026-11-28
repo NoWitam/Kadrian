@@ -27,6 +27,7 @@ import { EvaluationError, unsupported } from './errors.js';
 import { textFragments } from './fragments.js';
 import { cornersHomography } from './homography.js';
 import { shapeAt } from './shapes.js';
+import { pathAngleAt, positionOffsetAt } from './motion-path.js';
 import { measuredNodes, type FontMetrics } from './text-frame.js';
 import { hasNumber, numberTextLayout, numberValueAt } from './text-number.js';
 import {
@@ -94,6 +95,8 @@ function evaluateTransform(
   let rotation = node.rotation;
   let origin: Vec2 = { x: node.origin.x, y: node.origin.y };
   let opacity = node.opacity;
+  // The angle of the path of a position animation that turns its node (D94.1).
+  let turn = 0;
   // The base corners, and a node with a corners animation has corners at every instant (D91.1).
   let corners: CornerOffsets | null = hasCorners(node.corners) ? node.corners : null;
 
@@ -101,8 +104,10 @@ function evaluateTransform(
   for (const animation of node.animations) {
     switch (animation.property) {
       case 'position': {
-        const offset = sampleVec2(animation, timeUs);
+        // Along the path of its keyframes and their tangents (D94.1).
+        const offset = positionOffsetAt(animation, timeUs);
         position = { x: node.position.x + offset.x, y: node.position.y + offset.y };
+        if (animation.orientToPath) turn = pathAngleAt(animation, timeUs);
         break;
       }
       case 'scale': {
@@ -164,7 +169,9 @@ function evaluateTransform(
   // `-0 + 0` is `0`: a rotation of -0 degrees is reported as 0. The flip is not
   // animated (D89.3).
   const flip = { x: node.flip.x, y: node.flip.y };
-  const transform = { position, scale, rotation: rotation + 0, origin, flip, opacity };
+  // A node that does not turn with its path keeps the rotation of before D94.
+  const turned = turn === 0 ? rotation : rotation + turn;
+  const transform = { position, scale, rotation: turned + 0, origin, flip, opacity };
   // With corners, the homography of the box onto their quadrilateral replaces the
   // transform; a box the runtime does not know (a text without a frame) has none,
   // which validation refuses (D91.1).

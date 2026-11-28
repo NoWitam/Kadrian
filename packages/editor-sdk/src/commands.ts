@@ -276,6 +276,35 @@ export interface SetPositionKeyframeCommand extends SetPositionKeyframeArguments
   readonly type: 'SetPositionKeyframe';
 }
 
+/** What a caller states for `SetKeyframeTangents` (D94.1). */
+export interface SetKeyframeTangentsArguments {
+  readonly animationId: string;
+  readonly timeUs: number;
+  readonly inTangent: CommandPosition;
+  readonly outTangent: CommandPosition;
+}
+
+/**
+ * Sets the in and out tangents of the keyframe at a time of a position
+ * animation (D94.1): offsets in composition pixels from its value, so that the
+ * path through it is a cubic Bézier; both zero on each side make a segment a
+ * straight line.
+ */
+export interface SetKeyframeTangentsCommand extends SetKeyframeTangentsArguments {
+  readonly type: 'SetKeyframeTangents';
+}
+
+/** What a caller states for `SetPositionOrient` (D94.1). */
+export interface SetPositionOrientArguments {
+  readonly animationId: string;
+  readonly orientToPath: boolean;
+}
+
+/** Whether a position animation turns its node with the direction of its path (D94.1). */
+export interface SetPositionOrientCommand extends SetPositionOrientArguments {
+  readonly type: 'SetPositionOrient';
+}
+
 /** What a caller states for `SetScaleKeyframe` (D41.1). */
 export interface SetScaleKeyframeArguments {
   readonly animationId: string;
@@ -1395,6 +1424,8 @@ export type Command =
   | RemoveAnimationCommand
   | SetOpacityKeyframeCommand
   | SetPositionKeyframeCommand
+  | SetKeyframeTangentsCommand
+  | SetPositionOrientCommand
   | SetScaleKeyframeCommand
   | AddKeyframeCommand
   | RemoveKeyframeCommand
@@ -2264,6 +2295,20 @@ export type SetOpacityKeyframeArgumentsSchema = ClosedObjectSchema<
 export type SetPositionKeyframeArgumentsSchema = ClosedObjectSchema<
   keyof SetPositionKeyframeArguments
 >;
+export type SetKeyframeTangentsArgumentsSchema = ClosedObjectSchema<
+  keyof SetKeyframeTangentsArguments
+>;
+/** The argument schema of `SetPositionOrient` (D94.1). */
+export interface SetPositionOrientArgumentsSchema {
+  readonly type: 'object';
+  readonly description: string;
+  readonly properties: {
+    readonly animationId: ArgumentSchema;
+    readonly orientToPath: { readonly type: 'boolean'; readonly description: string };
+  };
+  readonly required: readonly (keyof SetPositionOrientArguments)[];
+  readonly additionalProperties: false;
+}
 export type SetScaleKeyframeArgumentsSchema = ClosedObjectSchema<keyof SetScaleKeyframeArguments>;
 export type RemoveKeyframeArgumentsSchema = ClosedObjectSchema<keyof RemoveKeyframeArguments>;
 export type MoveKeyframeArgumentsSchema = ClosedObjectSchema<keyof MoveKeyframeArguments>;
@@ -2986,6 +3031,66 @@ export const setPositionKeyframeArgumentsSchema: SetPositionKeyframeArgumentsSch
     },
   },
   required: ['animationId', 'timeUs', 'offset'],
+  additionalProperties: false,
+});
+
+/** The schema of one tangent in the arguments of `SetKeyframeTangents` (D94.1). */
+function tangentArgument(description: string): ArgumentSchema {
+  return {
+    type: 'object',
+    description: `${description} In composition pixels from the keyframe's value, from -1000000 to 1000000; each coordinate is rounded to an integer, halves towards +Infinity, and -0 becomes 0.`,
+    properties: {
+      x: { type: 'number', description: 'The horizontal offset, growing right.' },
+      y: { type: 'number', description: 'The vertical offset, growing down.' },
+    },
+    required: ['x', 'y'],
+    additionalProperties: false,
+  };
+}
+
+/** The JSON Schema of the arguments of `SetKeyframeTangents` (D94.1). */
+export const setKeyframeTangentsArgumentsSchema: SetKeyframeTangentsArgumentsSchema = deepFreeze({
+  type: 'object',
+  description:
+    'Sets the in and out tangents of the keyframe at a time of a position animation, which bend the path through it.',
+  properties: {
+    animationId: {
+      type: 'string',
+      description: `${ANIMATION_ID} It must animate position.`,
+      minLength: 1,
+    },
+    timeUs: {
+      ...TIME,
+      description: 'The scene time of an existing keyframe, in integer microseconds.',
+    },
+    inTangent: tangentArgument(
+      'The tangent of the path arriving at the keyframe: the second control point of the segment that ends here is the value plus this offset.',
+    ),
+    outTangent: tangentArgument(
+      'The tangent of the path leaving the keyframe: the first control point of the segment that starts here is the value plus this offset.',
+    ),
+  },
+  required: ['animationId', 'timeUs', 'inTangent', 'outTangent'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `SetPositionOrient` (D94.1). */
+export const setPositionOrientArgumentsSchema: SetPositionOrientArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Sets whether a position animation turns its node with the direction of its path.',
+  properties: {
+    animationId: {
+      type: 'string',
+      description: `${ANIMATION_ID} It must animate position.`,
+      minLength: 1,
+    },
+    orientToPath: {
+      type: 'boolean',
+      description:
+        "true adds the angle of the path's direction at each instant to the node's rotation; false leaves the rotation as it is.",
+    },
+  },
+  required: ['animationId', 'orientToPath'],
   additionalProperties: false,
 });
 
@@ -5078,6 +5183,51 @@ export function parseSetPositionKeyframe(value: unknown): SetPositionKeyframeCom
       x: integerPixels(offset['x'], '`offset`.x'),
       y: integerPixels(offset['y'], '`offset`.y'),
     }),
+  });
+}
+
+/**
+ * The fields of a `SetKeyframeTangents` (D94.1): each tangent rounded like a
+ * position (D15); whether it lies in the bounds is the document's to judge
+ * (`invalid-result`).
+ */
+export function parseSetKeyframeTangents(value: unknown): SetKeyframeTangentsCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'animationId', 'timeUs', 'inTangent', 'outTangent'],
+    'The command `SetKeyframeTangents`',
+  );
+  const tangent = (key: 'inTangent' | 'outTangent'): CommandPosition => {
+    const point = fieldsOf(fields[key], ['x', 'y'], `\`${key}\``);
+    return Object.freeze({
+      x: integerPixels(point['x'], `\`${key}\`.x`),
+      y: integerPixels(point['y'], `\`${key}\`.y`),
+    });
+  };
+  return Object.freeze({
+    type: 'SetKeyframeTangents',
+    animationId: nodeIdOf(fields, 'animationId'),
+    timeUs: timeOf(fields['timeUs'], '`timeUs`'),
+    inTangent: tangent('inTangent'),
+    outTangent: tangent('outTangent'),
+  });
+}
+
+/** The fields of a `SetPositionOrient` (D94.1). */
+export function parseSetPositionOrient(value: unknown): SetPositionOrientCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'animationId', 'orientToPath'],
+    'The command `SetPositionOrient`',
+  );
+  const orientToPath = fields['orientToPath'];
+  if (typeof orientToPath !== 'boolean') {
+    throw new EditorError('invalid-argument', '`orientToPath` must be true or false.');
+  }
+  return Object.freeze({
+    type: 'SetPositionOrient',
+    animationId: nodeIdOf(fields, 'animationId'),
+    orientToPath,
   });
 }
 

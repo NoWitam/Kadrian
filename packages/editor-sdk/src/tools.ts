@@ -111,6 +111,8 @@ import {
   setNodeSizeArgumentsSchema,
   setOpacityKeyframeArgumentsSchema,
   setPositionKeyframeArgumentsSchema,
+  setKeyframeTangentsArgumentsSchema,
+  setPositionOrientArgumentsSchema,
   setScaleKeyframeArgumentsSchema,
   setTextContentArgumentsSchema,
   setTextFontArgumentsSchema,
@@ -162,6 +164,7 @@ import {
   type SetClipReverseArgumentsSchema,
   type SetNodeFlipArgumentsSchema,
   type SetNodeCornersArgumentsSchema,
+  type SetPositionOrientArgumentsSchema,
   type SetClipSpeedArguments,
   type SetTextNumberArguments,
   type SetClipSpeedArgumentsSchema,
@@ -228,7 +231,8 @@ export type CommandArgumentsSchema =
   | SetClipSpeedArgumentsSchema
   | SetClipReverseArgumentsSchema
   | SetNodeFlipArgumentsSchema
-  | SetNodeCornersArgumentsSchema;
+  | SetNodeCornersArgumentsSchema
+  | SetPositionOrientArgumentsSchema;
 
 /** What a model is told about one command (D46.1). */
 export interface CommandToolMetadata<T extends Command['type'] = Command['type']> {
@@ -419,7 +423,7 @@ const METADATA = deepFreeze<MetadataTable>({
     argumentsSchema: removeAssetArgumentsSchema,
   },
   AddAnimation: {
-    description: `Adds one complete animation to a node or an audio clip, at an index of its animations: an ID unused in the document; the property, which the node must not animate yet (position, scale, opacity, rotation, origin, or corners on every node but a background; size, crop, and cornerRadius on an image or a video; color on a text, captions, or a background, which has no other animation; number on a text that shows a number; size, fill (a solid fill only), stroke/color, stroke/width, trim/start, trim/end, and geometry on a shape; volume on a video or an audio clip, which has no other); and at least two keyframes in ascending time, each {timeUs, value, easing}, where the easing says how the value moves from this keyframe to the next one ({"kind":"linear"} for a constant speed, or any easing set_keyframe_easing describes; the easing of the last keyframe is never read). A position value is an offset {x, y} in pixels added to the base position, a scale value factors {x, y} multiplied with the base scale, an opacity value a factor from 0 to 1, a volume value a factor from 0 to 1 times the volume, moving linearly in decibels (in amplitude to or from 0), eased linear or hold only. ${KEYFRAME_VALUES} ${TIME_US} Refused with unknown-node, duplicate-animation-target, index-out-of-range, id-in-use, and invalid-result.`,
+    description: `Adds one complete animation to a node or an audio clip, at an index of its animations: an ID unused in the document; the property, which the node must not animate yet (position, scale, opacity, rotation, origin, or corners on every node but a background; size, crop, and cornerRadius on an image or a video; color on a text, captions, or a background, which has no other animation; number on a text that shows a number; size, fill (a solid fill only), stroke/color, stroke/width, trim/start, trim/end, and geometry on a shape; volume on a video or an audio clip, which has no other); and at least two keyframes in ascending time, each {timeUs, value, easing}, where the easing says how the value moves from this keyframe to the next one ({"kind":"linear"} for a constant speed, or any easing set_keyframe_easing describes; the easing of the last keyframe is never read). A position value is an offset {x, y} in pixels added to the base position; a position animation may state orientToPath after its property and each of its keyframes inTangent and outTangent {x, y} after its easing (set_keyframe_tangents and set_position_orient describe them), and without them its keyframes get zero tangents, so it moves in straight lines, and it does not turn its node; a scale value factors {x, y} multiplied with the base scale, an opacity value a factor from 0 to 1, a volume value a factor from 0 to 1 times the volume, moving linearly in decibels (in amplitude to or from 0), eased linear or hold only. ${KEYFRAME_VALUES} ${TIME_US} Refused with unknown-node, duplicate-animation-target, index-out-of-range, id-in-use, and invalid-result.`,
     example: {
       nodeId: 'node-custom-html',
       index: 0,
@@ -449,13 +453,29 @@ const METADATA = deepFreeze<MetadataTable>({
     example: { animationId: 'anim-group-position', timeUs: 5_000_000, offset: { x: 40, y: 200 } },
     argumentsSchema: setPositionKeyframeArgumentsSchema,
   },
+  SetKeyframeTangents: {
+    description: `Bends the path of a position animation at a keyframe: sets its in tangent, which pulls the end of the segment that arrives there, and its out tangent, which pulls the start of the segment that leaves it, as offsets {x, y} from the keyframe's value. ${PIXELS} The segment between two keyframes is the cubic Bézier from the first value through the first value plus its out tangent and the second value plus its in tangent to the second value; when both are zero it is a straight line. The node moves along the length of the path, its speed set by the easing of the segment. Equal and opposite tangents make a smooth curve through the keyframe. ${TIME_US} Refused with unknown-animation, animation-property-mismatch when the animation does not animate position, unknown-keyframe when it has no keyframe at that time, and invalid-result for a tangent outside -1000000 to 1000000.`,
+    example: {
+      animationId: 'anim-group-position',
+      timeUs: 5_000_000,
+      inTangent: { x: -120, y: 0 },
+      outTangent: { x: 120, y: 0 },
+    },
+    argumentsSchema: setKeyframeTangentsArgumentsSchema,
+  },
+  SetPositionOrient: {
+    description:
+      "Turns a node with its path, or stops it: with orientToPath true the node's rotation gains the angle of the direction of its position animation's path at each instant, 0 pointing right and 90 down, so an arrow drawn pointing right flies nose first; false keeps its own rotation. Refused with unknown-animation and animation-property-mismatch when the animation does not animate position.",
+    example: { animationId: 'anim-group-position', orientToPath: true },
+    argumentsSchema: setPositionOrientArgumentsSchema,
+  },
   SetScaleKeyframe: {
     description: `Sets the factors {x, y} of a scale animation at a time, from 0 to 1000, multiplied with the node's base scale: replaces the value of the keyframe at that time, or inserts one. ${TIME_US} ${ANIMATED} Refused with unknown-animation and animation-property-mismatch when the animation does not animate scale.`,
     example: { animationId: 'anim-image-scale', timeUs: 5_000_000, factor: { x: 1.1, y: 1.1 } },
     argumentsSchema: setScaleKeyframeArgumentsSchema,
   },
   AddKeyframe: {
-    description: `Inserts one keyframe given exactly as the document stores it, {timeUs, value, easing}, into an animation, at the place its time gives it; the value must fit the animated property. ${TIME_US} ${ANIMATED} Refused with unknown-animation, keyframe-exists when the time is taken, and invalid-result for a value of the wrong form.`,
+    description: `Inserts one keyframe given exactly as the document stores it, {timeUs, value, easing}, into an animation, at the place its time gives it; the value must fit the animated property. A keyframe of a position animation may add inTangent and outTangent {x, y} after its easing, and gets zero tangents without them. ${TIME_US} ${ANIMATED} Refused with unknown-animation, keyframe-exists when the time is taken, and invalid-result for a value of the wrong form.`,
     example: {
       animationId: 'anim-title-opacity',
       keyframe: { timeUs: 9_000_000, value: 0.5, easing: { kind: 'linear' } },

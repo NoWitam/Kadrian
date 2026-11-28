@@ -113,6 +113,12 @@ export type Clear = Composition['clear'];
 export type NodeAnimation = Infer<typeof animationSchema>;
 /** One keyframe of an animation: its time, its value, and the easing of the segment it starts (D67). */
 export type AnimationKeyframe = NodeAnimation['keyframes'][number];
+
+/** The position row, whose keyframes carry the tangents of its path (D94.1). */
+export type PositionAnimation = Extract<NodeAnimation, { readonly property: 'position' }>;
+
+/** A keyframe of the position row: its value, easing, and in and out tangents (D94.1). */
+export type PositionKeyframe = PositionAnimation['keyframes'][number];
 /** How a segment of an animation or a transition moves from its start to its end (D67). */
 export type Easing = Infer<typeof easingSchema>;
 export type AudioClip = Infer<typeof audioClipSchema>;
