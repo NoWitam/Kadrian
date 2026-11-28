@@ -1395,11 +1395,16 @@ export interface SetCustomHtmlArguments {
   readonly html: string;
   /** The font assets the element may use, each its family by its asset ID. */
   readonly fontAssetIds: readonly string[];
+  /**
+   * The image, SVG, data, and script assets the element may use, each once,
+   * in the order its scripts run (D94.3).
+   */
+  readonly assetIds: readonly string[];
   /** The parameters, as the document stores them, sorted by key. */
   readonly parameters: readonly DocumentObject[];
 }
 
-/** Replaces the html, the fonts, and the parameters of a Custom HTML element at once (D78). */
+/** Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once (D78, D94.3). */
 export interface SetCustomHtmlCommand extends SetCustomHtmlArguments {
   readonly type: 'SetCustomHtml';
 }
@@ -2228,6 +2233,11 @@ export interface SetCustomHtmlArgumentsSchema {
       readonly maxLength: number;
     };
     readonly fontAssetIds: {
+      readonly type: 'array';
+      readonly description: string;
+      readonly items: { readonly type: 'string'; readonly description: string };
+    };
+    readonly assetIds: {
       readonly type: 'array';
       readonly description: string;
       readonly items: { readonly type: 'string'; readonly description: string };
@@ -4445,7 +4455,8 @@ export const MAX_CUSTOM_HTML_LENGTH = 262_144;
 /** The JSON Schema of the arguments of `SetCustomHtml` (D78): the parameters are the document's to judge. */
 export const setCustomHtmlArgumentsSchema: SetCustomHtmlArgumentsSchema = deepFreeze({
   type: 'object',
-  description: 'Replaces the html, the fonts, and the parameters of a Custom HTML element at once.',
+  description:
+    'Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once.',
   properties: {
     nodeId: { type: 'string', description: 'The stable ID of a Custom HTML node.', minLength: 1 },
     html: {
@@ -4460,14 +4471,23 @@ export const setCustomHtmlArgumentsSchema: SetCustomHtmlArgumentsSchema = deepFr
         'The IDs of the font assets the element uses, each once; in its CSS the family of a font is its asset ID.',
       items: { type: 'string', description: 'The ID of a font asset of the document.' },
     },
+    assetIds: {
+      type: 'array',
+      description:
+        'The IDs of the image, svg, data, and script assets the element uses, each once, in the order its scripts run; images and SVGs are read as kadrion.assets.<id> (a data: URL), data as kadrion.data.<id> (parsed JSON), and scripts run before the html; an empty list for none.',
+      items: {
+        type: 'string',
+        description: 'The ID of an image, svg, data, or script asset of the document.',
+      },
+    },
     parameters: {
       type: 'array',
       description:
-        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb); an empty list for none.',
+        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb), or list with a value of items, each an array of {key, type, value} fields of those four types, every item with the fields of the first; an empty list for none.',
       items: { type: 'object', description: 'One parameter, as the document stores it.' },
     },
   },
-  required: ['nodeId', 'html', 'fontAssetIds', 'parameters'],
+  required: ['nodeId', 'html', 'fontAssetIds', 'assetIds', 'parameters'],
   additionalProperties: false,
 });
 
@@ -6624,14 +6644,14 @@ export function parseClearInstanceInput(value: unknown): ClearInstanceInputComma
 }
 
 /**
- * The fields of a `SetCustomHtml` (D78): the html is a string of at most
- * `MAX_CUSTOM_HTML_LENGTH` code units and the fonts strings; the document's
- * validation judges the fonts and the parameters.
+ * The fields of a `SetCustomHtml` (D78, D94.3): the html is a string of at
+ * most `MAX_CUSTOM_HTML_LENGTH` code units, and the fonts and assets strings;
+ * the document's validation judges the fonts, the assets, and the parameters.
  */
 export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
   const fields = fieldsOf(
     value,
-    ['type', 'nodeId', 'html', 'fontAssetIds', 'parameters'],
+    ['type', 'nodeId', 'html', 'fontAssetIds', 'assetIds', 'parameters'],
     'The command `SetCustomHtml`',
   );
   const nodeId = nodeIdOf(fields);
@@ -6649,6 +6669,10 @@ export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
   if (!Array.isArray(fonts) || (fonts as unknown[]).some((item) => typeof item !== 'string')) {
     throw new EditorError('invalid-argument', '`fontAssetIds` must be an array of strings.');
   }
+  const assets: unknown = fields['assetIds'];
+  if (!Array.isArray(assets) || (assets as unknown[]).some((item) => typeof item !== 'string')) {
+    throw new EditorError('invalid-argument', '`assetIds` must be an array of strings.');
+  }
   const parameters: unknown = fields['parameters'];
   if (!Array.isArray(parameters)) {
     throw new EditorError('invalid-argument', '`parameters` must be an array of parameters.');
@@ -6658,6 +6682,7 @@ export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
     nodeId,
     html,
     fontAssetIds: Object.freeze([...(fonts as string[])]),
+    assetIds: Object.freeze([...(assets as string[])]),
     parameters: deepFreeze(
       (parameters as readonly unknown[]).map((item, at) =>
         dataOf(item, `parameters/${String(at)}`),

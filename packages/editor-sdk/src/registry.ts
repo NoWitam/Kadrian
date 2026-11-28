@@ -3854,11 +3854,13 @@ const DEFINITIONS = deepFreeze<Definitions>({
         const before = {
           html: node['html'],
           fontAssetIds: node['fontAssetIds'],
+          assetIds: node['assetIds'],
           parameters: node['parameters'],
         };
         const after = {
           html: command.html,
           fontAssetIds: command.fontAssetIds,
+          assetIds: command.assetIds,
           parameters: command.parameters,
         };
         if (sameData(before, after)) return null;

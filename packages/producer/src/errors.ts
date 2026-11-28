@@ -41,6 +41,8 @@ export type ProducerErrorCode =
   | 'custom-html-timeout'
   /** A Custom HTML element loaded another document than its shell; the render ends (D23.9). */
   | 'custom-html-navigated'
+  /** The fonts and assets of a Custom HTML element are over the limits of D94.3. */
+  | 'custom-html-too-large'
   /** The render page did not answer within the Producer's timeout (D28.6). */
   | 'page-timeout'
   /** A frame of the page did not present within the Producer's timeout (D28.5). */
@@ -117,6 +119,7 @@ const PAGE_CODES: readonly ProducerErrorCode[] = [
   'svg-refused',
   'custom-html-timeout',
   'custom-html-navigated',
+  'custom-html-too-large',
   'video-frames-invalid',
 ];
 

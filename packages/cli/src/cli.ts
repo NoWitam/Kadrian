@@ -1125,7 +1125,8 @@ function withinLimit(limits: JobLimits, name: keyof JobLimits, value: number, wh
  * The limits of D48.4 for `check-custom-html`, checked before the browser
  * opens. `checkCustomHtml` takes none (D93.3), so the command checks them
  * itself: the document as given, the frames the check renders (each sampled
- * time twice), and the bytes of the element's fonts as the resolver returned them.
+ * time twice), and the bytes of the element's fonts and assets as the resolver
+ * returned them.
  */
 function checkLimits(
   limits: JobLimits | undefined,
@@ -1166,34 +1167,42 @@ function checkLimits(
 }
 
 /**
- * The bytes of the element's fonts, read once before the browser opens: a font
- * the asset file lacks, given as no bytes, or with other bytes than its content
- * hash is the error of a render (D14), not a problem of the element.
+ * The bytes of the element's fonts and assets (D94.3), read once before the
+ * browser opens: an asset the asset file lacks, given as no bytes, or with
+ * other bytes than its content hash is the error of a render (D14), not a
+ * problem of the element.
  */
-async function elementFonts(
+async function elementAssets(
   composition: ValidatedComposition,
   node: CustomHtmlNode,
   resolveAsset: RenderRequest['resolveAsset'],
 ): Promise<ReadonlyMap<string, { readonly bytes: Uint8Array; readonly mediaType: string }>> {
   const fonts = new Map<string, { readonly bytes: Uint8Array; readonly mediaType: string }>();
-  for (const id of node.fontAssetIds) {
+  for (const id of [...node.fontAssetIds, ...node.assetIds]) {
     const asset = composition.assets.find((candidate) => candidate.id === id);
     if (asset === undefined || fonts.has(id)) continue;
+    const kind = asset.type === 'font' ? 'font' : `${asset.type} asset`;
     const resolved = await resolveAsset({
       id,
       type: asset.type,
       contentHash: asset.contentHash,
     });
     if (resolved === null) {
-      throw new ProducerError('asset-missing', `The asset file has no entry for the font "${id}".`);
+      throw new ProducerError(
+        'asset-missing',
+        `The asset file has no entry for the ${kind} "${id}".`,
+      );
     }
     if (!('bytes' in resolved)) {
-      throw new ProducerError('asset-invalid', `The font "${id}" must be given as bytes (D64.2).`);
+      throw new ProducerError(
+        'asset-invalid',
+        `The ${kind} "${id}" must be given as bytes (D64.2).`,
+      );
     }
     if (sha256(resolved.bytes) !== asset.contentHash) {
       throw new ProducerError(
         'asset-hash-mismatch',
-        `The bytes of the font "${id}" do not have its content hash.`,
+        `The bytes of the ${kind} "${id}" do not have its content hash.`,
       );
     }
     fonts.set(id, resolved);
@@ -1235,7 +1244,7 @@ async function checkCustomHtmlCommand(args: readonly string[], job: Job): Promis
   const inputs = await readInputs(composition, assets);
   const checked = customHtmlNodeOf(inputs.document, nodeId);
   const sampled = Math.min(samples, frameCount(checked.node.durationUs, checked.composition.fps));
-  const fonts = await elementFonts(checked.composition, checked.node, inputs.resolveAsset);
+  const fonts = await elementAssets(checked.composition, checked.node, inputs.resolveAsset);
   checkLimits(
     limits,
     checked.composition,

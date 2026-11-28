@@ -33,7 +33,7 @@ export interface CustomHtmlCheckRequest extends RenderTimeouts {
   readonly document: unknown;
   /** The ID of a Custom HTML node of the document: of a scene, a group, or a definition. */
   readonly nodeId: string;
-  /** Bytes for the element's fonts (D14). */
+  /** Bytes for the element's fonts and assets (D14, D94.3). */
   readonly resolveAsset: ProducerAssetResolver;
   /** How many times to sample, from 1 to the number of frames of the element; 5 by default. */
   readonly samples?: number;
@@ -43,7 +43,8 @@ export interface CustomHtmlCheckRequest extends RenderTimeouts {
 
 /** One problem a render showed (D78). */
 export interface CustomHtmlCheckProblem {
-  readonly code: 'no-acknowledgement' | 'navigated' | 'frames-differ' | 'render-failed';
+  readonly code:
+    'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
   /** The time of the element, from its start, it concerns; `null` when it concerns no one time. */
   readonly timeUs: number | null;
   readonly message: string;
@@ -102,14 +103,14 @@ function nodeOf(composition: ValidatedComposition, nodeId: string): CustomHtmlNo
  * document, one scene as long as the element, which starts at 0 at the
  * top-left corner, unscaled, unrotated, unflipped, opaque, and unanimated, over a mid
  * grey background on a white clear, so that white and black content both show, and its fonts
- * as the only assets. The managed clock counts from the node's start (D78), so
+ * and assets as the only assets (D94.3). The managed clock counts from the node's start (D78), so
  * the element sees the times it sees in its document.
  */
 export function customHtmlCheckDocument(
   composition: ValidatedComposition,
   node: CustomHtmlNode,
 ): unknown {
-  const fonts = new Set(node.fontAssetIds);
+  const own = new Set([...node.fontAssetIds, ...node.assetIds]);
   return {
     schemaVersion: composition.schemaVersion,
     width: composition.width,
@@ -118,7 +119,7 @@ export function customHtmlCheckDocument(
     clear: 'white',
     fps: composition.fps,
     durationUs: node.durationUs,
-    assets: composition.assets.filter((asset) => fonts.has(asset.id)),
+    assets: composition.assets.filter((asset) => own.has(asset.id)),
     scenes: [
       {
         id: 'check',
@@ -179,6 +180,9 @@ function problemOf(reason: unknown): CustomHtmlCheckProblem {
   }
   if (reason instanceof ProducerError && reason.code === 'custom-html-navigated') {
     return { code: 'navigated', timeUs: null, message };
+  }
+  if (reason instanceof ProducerError && reason.code === 'custom-html-too-large') {
+    return { code: 'too-large', timeUs: null, message };
   }
   return { code: 'render-failed', timeUs: null, message };
 }

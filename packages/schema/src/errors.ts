@@ -110,6 +110,13 @@ export type ValidationErrorCode =
   | 'instance-input-invalid'
   /** A Custom HTML element lists a font asset more than once (D78). */
   | 'duplicate-font-asset'
+  /** A Custom HTML element lists an asset of `assetIds` more than once (D94.3). */
+  | 'duplicate-asset-reference'
+  /**
+   * A list parameter whose items do not all have the fields of the first, in
+   * the same order and of the same types, or whose item repeats a key (D94.4).
+   */
+  | 'parameter-list-invalid'
   /** The parameters of a Custom HTML element are not sorted by key, or a key repeats (D78). */
   | 'parameters-not-sorted'
   /** A binding names a parameter that its Custom HTML element does not have (D78). */

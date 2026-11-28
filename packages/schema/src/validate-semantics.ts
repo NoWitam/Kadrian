@@ -93,6 +93,7 @@ import type { CompositionV028 } from './v0-28/composition-schema.js';
 import type { CompositionV029 } from './v0-29/composition-schema.js';
 import type { CompositionV030 } from './v0-30/composition-schema.js';
 import type { CompositionV031 } from './v0-31/composition-schema.js';
+import type { CompositionV032 } from './v0-32/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -125,6 +126,7 @@ type SceneNodeV028 = CompositionV028['scenes'][number]['nodes'][number];
 type SceneNodeV029 = CompositionV029['scenes'][number]['nodes'][number];
 type SceneNodeV030 = CompositionV030['scenes'][number]['nodes'][number];
 type SceneNodeV031 = CompositionV031['scenes'][number]['nodes'][number];
+type SceneNodeV032 = CompositionV032['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -708,7 +710,9 @@ export function validateSemantics(
     | CompositionV028
     | CompositionV029
     | CompositionV030
-    | CompositionV031,
+    | CompositionV031
+    | CompositionV032
+    | CompositionV032,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -773,6 +777,7 @@ export function validateSemantics(
       | SceneNodeV029
       | SceneNodeV030
       | SceneNodeV031
+      | SceneNodeV032
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -994,6 +999,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.32' ||
     composition.schemaVersion === '0.31' ||
     composition.schemaVersion === '0.30' ||
     composition.schemaVersion === '0.29' ||
@@ -1048,7 +1054,9 @@ function checkDefinitions(
     | CompositionV028
     | CompositionV029
     | CompositionV030
-    | CompositionV031,
+    | CompositionV031
+    | CompositionV032
+    | CompositionV032,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1345,11 +1353,51 @@ function definitionHolder(
  * unit order, each key once, so that one set of parameters has one form.
  */
 function checkCustomHtml(
-  node: Pick<Extract<SceneNode, { type: 'custom-html' }>, 'fontAssetIds' | 'parameters'>,
+  node: Pick<Extract<SceneNode, { type: 'custom-html' }>, 'fontAssetIds' | 'parameters'> & {
+    readonly assetIds?: readonly string[];
+  },
   path: string,
-  checkReference: (assetId: string, type: Asset['type'], path: string) => void,
+  checkReference: (
+    assetId: string,
+    type: Asset['type'] | readonly Asset['type'][],
+    path: string,
+  ) => void,
   errors: ValidationError[],
 ): void {
+  // The assets of an element of 0.33: images, SVG, data, and scripts, each once (D94.3).
+  const listed = new Set<string>();
+  (node.assetIds ?? []).forEach((assetId, index) => {
+    const at = pointer(pointer(path, 'assetIds'), index);
+    checkReference(assetId, ['image', 'svg', 'data', 'script'], at);
+    if (listed.has(assetId)) {
+      errors.push({
+        code: 'duplicate-asset-reference',
+        path: at,
+        message: `Asset "${assetId}" is listed more than once.`,
+      });
+    }
+    listed.add(assetId);
+  });
+  // A list parameter of 0.33: every item has the fields of the first, each key once (D94.4).
+  node.parameters.forEach((parameter, index) => {
+    if (parameter.type !== 'list') return;
+    const items = parameter.value as readonly (readonly { key: string; type: string }[])[];
+    const shape = (item: readonly { key: string; type: string }[]): string =>
+      JSON.stringify(item.map(({ key, type }) => [key, type]));
+    const first = items[0];
+    const bad = items.findIndex(
+      (item) =>
+        new Set(item.map(({ key }) => key)).size !== item.length ||
+        (first !== undefined && shape(item) !== shape(first)),
+    );
+    if (bad >= 0) {
+      errors.push({
+        code: 'parameter-list-invalid',
+        path: pointer(pointer(pointer(pointer(path, 'parameters'), index), 'value'), bad),
+        message: `Every item of the list parameter "${parameter.key}" has the fields of the first, in the same order and of the same types, each key once.`,
+      });
+    }
+  });
   const fonts = new Set<string>();
   node.fontAssetIds.forEach((assetId, index) => {
     const at = pointer(pointer(path, 'fontAssetIds'), index);
@@ -1408,7 +1456,9 @@ function checkElements(
     | CompositionV028
     | CompositionV029
     | CompositionV030
-    | CompositionV031,
+    | CompositionV031
+    | CompositionV032
+    | CompositionV032,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1789,6 +1839,7 @@ function checkTemplate(
     | CompositionV029
     | CompositionV030
     | CompositionV031
+    | CompositionV032
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2102,8 +2153,26 @@ function checkTemplate(
         );
         return;
       }
+      // A list parameter takes a list input of text, number, boolean, and colour fields (D94.4).
+      if (
+        input.type === 'list' &&
+        input.fields.some(
+          (field) => !['text', 'number', 'boolean', 'color'].includes(field.type as string),
+        )
+      ) {
+        push(
+          'binding-type-mismatch',
+          pointer(path, 'inputId'),
+          `The list parameter "${parameter.key}" takes text, number, boolean, and colour fields, and "${input.id}" has a field of an asset type.`,
+        );
+        return;
+      }
       if (!claim(`node:${node.id}/parameters/${parameter.key}`)) return;
-      if (parameter.value !== input.default) {
+      const holds =
+        parameter.type === 'list'
+          ? JSON.stringify(parameter.value) === JSON.stringify(input.default)
+          : parameter.value === input.default;
+      if (!holds) {
         push(
           'binding-value-mismatch',
           path,
@@ -2331,6 +2400,7 @@ function subtreeOf(
     | CompositionV029
     | CompositionV030
     | CompositionV031
+    | CompositionV032
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2425,7 +2495,9 @@ interface Located {
     | SceneNodeV030
     | Extract<SceneNodeV030, { type: 'group' }>['children'][number]
     | SceneNodeV031
-    | Extract<SceneNodeV031, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV031, { type: 'group' }>['children'][number]
+    | SceneNodeV032
+    | Extract<SceneNodeV032, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2465,7 +2537,9 @@ function checkTransitions(
     | CompositionV028
     | CompositionV029
     | CompositionV030
-    | CompositionV031,
+    | CompositionV031
+    | CompositionV032
+    | CompositionV032,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

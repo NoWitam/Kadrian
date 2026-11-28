@@ -40,6 +40,7 @@ export {
 export { IMAGE_SIZE_MEDIA_TYPES, imageSizeKnown, readImageSize } from './image-size.js';
 export type { ImageSize } from './image-size.js';
 export { MEDIA_TYPE, mediaTypeFits } from './media-type.js';
+export { MAX_CUSTOM_HTML_ASSET_BYTES, MAX_CUSTOM_HTML_ELEMENT_BYTES } from './sandbox.js';
 export { resolveAssets, resolveOneAsset } from './resolve.js';
 export type {
   AssetRequest,

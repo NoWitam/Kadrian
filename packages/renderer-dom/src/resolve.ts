@@ -10,7 +10,7 @@ import { readSvg, type Asset, type ValidatedComposition } from '@kadrion/schema'
 
 import { RenderError } from './errors.js';
 import { readImageSize, imageSizeKnown } from './image-size.js';
-import { mediaTypeFits } from './media-type.js';
+import { DATA_MEDIA_TYPE, mediaTypeFits, SCRIPT_MEDIA_TYPE, SVG_MEDIA_TYPE } from './media-type.js';
 
 type AssetType = Asset['type'];
 
@@ -42,6 +42,36 @@ export interface VerifiedAsset {
   readonly mediaType: string;
   readonly contentHash: string;
   readonly bytes: Uint8Array;
+}
+
+/** The asset types whose media type is one exact value (D74.1, D94.3). */
+const EXACT_MEDIA_TYPES = {
+  svg: SVG_MEDIA_TYPE,
+  data: DATA_MEDIA_TYPE,
+  script: SCRIPT_MEDIA_TYPE,
+} as const;
+
+/**
+ * The text of a data or script asset: UTF-8 without a byte-order mark that
+ * decodes without a replacement, and for data one JSON value (D94.3); `null`
+ * for bytes that are neither.
+ */
+export function assetText(type: 'data' | 'script', bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return null;
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+  if (type === 'data') {
+    try {
+      JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  return text;
 }
 
 /** A `Uint8Array` of any realm: a resolver may run in another window than the host. */
@@ -99,8 +129,8 @@ export async function resolveOneAsset(
   if (!isBytes(bytes) || typeof mediaType !== 'string' || !mediaTypeFits(type, mediaType)) {
     throw new RenderError(
       'asset-invalid',
-      type === 'svg'
-        ? `The asset "${id}" needs bytes and the media type image/svg+xml.`
+      type === 'svg' || type === 'data' || type === 'script'
+        ? `The asset "${id}" needs bytes and the media type ${EXACT_MEDIA_TYPES[type]}.`
         : `The asset "${id}" needs bytes and a media type of the form ${type}/….`,
     );
   }
@@ -132,6 +162,15 @@ export async function resolveOneAsset(
         `${code} ${path === '' ? '' : `at ${path} `}of the SVG "${id}": ${message}`,
       );
     }
+  }
+  // A data asset is one JSON value in UTF-8, a script UTF-8 text (D94.3).
+  if ((type === 'data' || type === 'script') && assetText(type, copy) === null) {
+    throw new RenderError(
+      'asset-invalid',
+      type === 'data'
+        ? `The data asset "${id}" is not one JSON value in UTF-8.`
+        : `The script asset "${id}" is not a text in UTF-8.`,
+    );
   }
   return { id, type, mediaType, contentHash, bytes: copy };
 }

@@ -8,12 +8,14 @@ import { RenderError } from './errors.js';
 
 /**
  * No network; images, and the fonts of Custom HTML, as `data:` URLs only; inline
- * script and style for the runtime and Custom HTML. An element's document
- * inherits this policy, so its fonts need `font-src data:` here too (D23.6, D78).
+ * script and style for the runtime and Custom HTML, and the script assets of
+ * Custom HTML as `data:` URLs. An element's document inherits this policy, so
+ * its fonts and scripts need `font-src data:` and `script-src data:` here too
+ * (D23.6, D78, D94.3). The page itself holds only Kadrion's inline scripts.
  */
 export const RENDER_PAGE_POLICY = [
   "default-src 'none'",
-  "script-src 'unsafe-inline'",
+  "script-src 'unsafe-inline' data:",
   "style-src 'unsafe-inline'",
   'img-src data:',
   'font-src data:',

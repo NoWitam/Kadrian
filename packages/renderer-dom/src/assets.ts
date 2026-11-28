@@ -31,7 +31,7 @@ function isPlainObject(value: unknown): value is Readonly<Record<string, unknown
 
 /**
  * Image and font assets that visual nodes and their masks use (D75), and the
- * fonts of a Custom HTML element (D78); audio
+ * fonts and assets of a Custom HTML element (D78, D94.3); audio
  * belongs to the clip, not to the DOM, and a video's pixels arrive frame by
  * frame, never as a URL (D50.4).
  */
@@ -56,8 +56,9 @@ export function usedAssetIds(composition: ValidatedComposition): Set<string> {
         instanceDefinition(composition, node)?.nodes.forEach(visit);
         break;
       case 'custom-html':
-        // The fonts of an element enter its sandbox as `data:` URLs (D78).
+        // The fonts and assets of an element enter its sandbox as `data:` URLs (D78, D94.3).
         node.fontAssetIds.forEach((assetId) => used.add(assetId));
+        node.assetIds.forEach((assetId) => used.add(assetId));
         break;
       case 'background':
       case 'video':

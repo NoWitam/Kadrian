@@ -4,7 +4,7 @@
  * Security Policy precedes every byte of author content and whose managed
  * clock runs before it; it is never parsed in the host document.
  */
-import type { CustomHtmlNode } from '@kadrion/schema';
+import type { Asset, CustomHtmlNode } from '@kadrion/schema';
 
 import type { AssetUrls } from './assets.js';
 import { cssPixels } from './css.js';
@@ -26,6 +26,34 @@ export const CONTENT_SECURITY_POLICY = [
   "form-action 'none'",
 ].join('; ');
 
+/**
+ * The policy of one element (D94.3): that of D78, grown only by what its
+ * assets use: `img-src data:` for an image or SVG asset, and `data:` in
+ * `script-src` for a script asset.
+ */
+export function elementPolicy(types: readonly Asset['type'][]): string {
+  const images = types.some((type) => type === 'image' || type === 'svg');
+  const scripts = types.includes('script');
+  return [
+    "default-src 'none'",
+    scripts ? "script-src 'unsafe-inline' data:" : "script-src 'unsafe-inline'",
+    "style-src 'unsafe-inline'",
+    ...(images ? ['img-src data:'] : []),
+    'font-src data:',
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
+}
+
+/**
+ * The most bytes of one asset of an element, and of all its fonts and assets
+ * together (D94.3), measured in the pinned container: the largest round sizes
+ * whose first acknowledged frame stays under a tenth of the acknowledgement
+ * timeout of D28, one asset at most half of the total.
+ */
+export const MAX_CUSTOM_HTML_ASSET_BYTES = 4 * 1024 * 1024;
+export const MAX_CUSTOM_HTML_ELEMENT_BYTES = 8 * 1024 * 1024;
+
 /** The name of the `meta` element that tells an element its instance ID (D23.3). */
 export const INSTANCE_META = 'kadrion-instance';
 
@@ -35,12 +63,21 @@ export const INSTANCE_META = 'kadrion-instance';
  * `[A-Za-z0-9_-]`, so it needs no escaping. It is no secret: the window a
  * message comes from, not this ID, authenticates it (D23.3).
  */
-export function sandboxShell(nodeId: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}"><meta name="${INSTANCE_META}" content="${nodeId}">`;
+export function sandboxShell(nodeId: string, policy: string = CONTENT_SECURITY_POLICY): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="${INSTANCE_META}" content="${nodeId}">`;
 }
 
-/** A `data:` URL of base64 bytes: nothing in it can end a CSS string or a style element. */
-const FONT_URL = /^data:[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+;base64,[A-Za-z0-9+/]*={0,2}$/;
+/**
+ * A `data:` URL of base64 bytes: nothing in it can end a CSS string, a style
+ * element, or a quoted attribute. The first group is its media type.
+ */
+const DATA_URL = /^data:([a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+);base64,([A-Za-z0-9+/]*={0,2})$/;
+
+/** The number of bytes that the base64 text of a `data:` URL holds. */
+function base64Bytes(text: string): number {
+  const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
+  return Math.floor((text.length * 3) / 4) - padding;
+}
 
 /** JSON that may stand in a script element: `<` never appears as itself (D78). */
 function scriptJson(value: unknown): string {
@@ -65,10 +102,12 @@ function managedClock(
   startUs: number,
   parameters: string,
   fonts: string,
+  assets: string,
+  data: string,
 ): string {
   return [
     '(function(){"use strict";',
-    `var INSTANCE="${instanceId}",START=${String(startUs)},PARAMETERS=${parameters},FONTS=${fonts};`,
+    `var INSTANCE="${instanceId}",START=${String(startUs)},PARAMETERS=${parameters},FONTS=${fonts},ASSETS=${assets},DATA=${data};`,
     "var KEYS='instanceId,requestId,timeUs,type,version',win=window,doc=document,RealDate=Date;",
     'var listen=EventTarget.prototype.addEventListener;',
     'var clock={timeUs:0,seed:0,state:0,frames:[],next:1,answers:true,held:[],saved:new Map()};',
@@ -86,7 +125,10 @@ function managedClock(
     "win.addEventListener=function(type){if(type==='message')clock.answers=false;return listen.apply(this,arguments)};",
     "var handler=Object.getOwnPropertyDescriptor(win,'onmessage');",
     "if(handler&&handler.set&&handler.configurable)Object.defineProperty(win,'onmessage',{configurable:true,enumerable:handler.enumerable,get:handler.get,set:function(value){clock.answers=false;handler.set.call(this,value)}});",
-    "Object.defineProperty(win,'kadrion',{value:Object.freeze({instanceId:INSTANCE,parameters:Object.freeze(PARAMETERS),get timeUs(){return clock.timeUs}})});",
+    "function frozen(value){if(typeof value==='object'&&value!==null){Object.keys(value).forEach(function(key){frozen(value[key])});Object.freeze(value)}return value}",
+    "function parsed(url){var text=atob(url.slice(url.indexOf(',')+1)),bytes=new Uint8Array(text.length);for(var i=0;i<text.length;i+=1)bytes[i]=text.charCodeAt(i);return JSON.parse(new TextDecoder('utf-8',{ignoreBOM:true}).decode(bytes))}",
+    'var data={};Object.keys(DATA).forEach(function(id){data[id]=parsed(DATA[id])});',
+    "Object.defineProperty(win,'kadrion',{value:Object.freeze({instanceId:INSTANCE,parameters:frozen(PARAMETERS),assets:frozen(ASSETS),data:frozen(data),get timeUs(){return clock.timeUs}})});",
     "function cssName(key){return key.indexOf('--')===0?key:key==='cssFloat'?'float':key.replace(/[A-Z]/g,function(c){return'-'+c.toLowerCase()})}",
     "function restore(){clock.saved.forEach(function(saved,element){Object.keys(saved).forEach(function(name){var value=saved[name];if(value[0]==='')element.style.removeProperty(name);else element.style.setProperty(name,value[0],value[1])})});clock.saved.clear()}",
     'function keep(element,name){var saved=clock.saved.get(element)||{};if(!(name in saved))saved[name]=[element.style.getPropertyValue(name),element.style.getPropertyPriority(name)];clock.saved.set(element,saved)}',
@@ -105,39 +147,155 @@ function managedClock(
   ].join('');
 }
 
+/** The assets of an element, read from its URLs (D78, D94.3). */
+interface ElementAssets {
+  /** The `@font-face` rules of its fonts. */
+  readonly faces: readonly string[];
+  /** The URL of each image and SVG asset by its ID, in the order of `assetIds`. */
+  readonly images: Readonly<Record<string, string>>;
+  /** The URL of each data asset by its ID, in the order of `assetIds`. */
+  readonly data: Readonly<Record<string, string>>;
+  /** The URL of each script asset, in the order of `assetIds`. */
+  readonly scripts: readonly string[];
+  /** The types of its assets, in the order of `assetIds`. */
+  readonly types: readonly Asset['type'][];
+}
+
+/** The media type that the `data:` URL of an asset of an element must state (D94.3). */
+function fitsUrl(type: Asset['type'], mediaType: string): boolean {
+  switch (type) {
+    case 'image':
+      return mediaType.startsWith('image/') && mediaType !== 'image/svg+xml';
+    case 'svg':
+      return mediaType === 'image/svg+xml';
+    case 'data':
+      return mediaType === 'application/json';
+    case 'script':
+      return mediaType === 'text/javascript';
+    default:
+      return false;
+  }
+}
+
 /**
- * The rest of the shell's head (D78): a face for every font of the element,
- * named by its asset ID, from its `data:` URL; the number and colour
- * parameters as custom properties of the root; and the managed clock with the
- * parameters as `kadrion.parameters`. A font whose URL is no `data:` URL of
- * base64 bytes is refused with `asset-url-invalid`: the policy admits no other.
+ * Reads the fonts and assets of an element from their URLs: each must be a
+ * `data:` URL of base64 bytes of its asset's kind (`asset-url-invalid`, D78.2,
+ * D94.3), one asset at most `MAX_CUSTOM_HTML_ASSET_BYTES` and all of them
+ * together at most `MAX_CUSTOM_HTML_ELEMENT_BYTES` (`custom-html-too-large`).
  */
-export function shellHead(node: CustomHtmlNode, assetUrls: AssetUrls): string {
-  const faces = node.fontAssetIds.map((assetId) => {
+function elementAssets(
+  node: CustomHtmlNode,
+  assetUrls: AssetUrls,
+  assets: readonly Pick<Asset, 'id' | 'type'>[],
+): ElementAssets {
+  const typeOf = new Map(assets.map(({ id, type }) => [id, type]));
+  let total = 0;
+  const read = (assetId: string, kind: string, type: Asset['type'] | undefined): string => {
     const url = assetUrls[assetId] ?? '';
-    if (!FONT_URL.test(url)) {
+    const match = DATA_URL.exec(url);
+    if (
+      match === null ||
+      type === undefined ||
+      (type !== 'font' && !fitsUrl(type, match[1] ?? ''))
+    ) {
       throw new RenderError(
         'asset-url-invalid',
-        `The font "${assetId}" of the Custom HTML element "${node.id}" needs a data: URL of base64 bytes (D78).`,
+        `The ${kind} "${assetId}" of the Custom HTML element "${node.id}" needs a data: URL of base64 bytes${type === undefined || type === 'font' ? '' : ' of its media type'} (D78, D94.3).`,
       );
     }
-    return `@font-face{font-family:"${assetId}";src:url("${url}")}`;
-  });
+    const size = base64Bytes(match[2] ?? '');
+    total += size;
+    if (size > MAX_CUSTOM_HTML_ASSET_BYTES) {
+      throw new RenderError(
+        'custom-html-too-large',
+        `The ${kind} "${assetId}" of the Custom HTML element "${node.id}" has ${String(size)} bytes; an asset of an element has at most ${String(MAX_CUSTOM_HTML_ASSET_BYTES)} (D94.3).`,
+      );
+    }
+    return url;
+  };
+  const faces = node.fontAssetIds.map(
+    (assetId) => `@font-face{font-family:"${assetId}";src:url("${read(assetId, 'font', 'font')}")}`,
+  );
+  const images: Record<string, string> = {};
+  const data: Record<string, string> = {};
+  const scripts: string[] = [];
+  const types: Asset['type'][] = [];
+  for (const assetId of node.assetIds) {
+    const type = typeOf.get(assetId);
+    const url = read(assetId, type === undefined ? 'asset' : `${type} asset`, type);
+    if (type === 'data') data[assetId] = url;
+    else if (type === 'script') scripts.push(url);
+    else images[assetId] = url;
+    if (type !== undefined) types.push(type);
+  }
+  if (total > MAX_CUSTOM_HTML_ELEMENT_BYTES) {
+    throw new RenderError(
+      'custom-html-too-large',
+      `The fonts and assets of the Custom HTML element "${node.id}" have ${String(total)} bytes; an element has at most ${String(MAX_CUSTOM_HTML_ELEMENT_BYTES)} (D94.3).`,
+    );
+  }
+  return { faces, images, data, scripts, types };
+}
+
+/**
+ * The value of each parameter in the frame (D78, D94.4): a list is an array of
+ * objects, one per item, of its fields by key.
+ */
+function parameterValues(node: CustomHtmlNode): Record<string, unknown> {
+  return Object.fromEntries(
+    node.parameters.map((parameter) =>
+      parameter.type === 'list'
+        ? [
+            parameter.key,
+            parameter.value.map((item) =>
+              Object.fromEntries(item.map(({ key, value }) => [key, value])),
+            ),
+          ]
+        : [parameter.key, parameter.value],
+    ),
+  );
+}
+
+/**
+ * The rest of the shell's head (D78, D94.3): a face for every font of the
+ * element, named by its asset ID, from its `data:` URL; the number and colour
+ * parameters as custom properties of the root; the managed clock with the
+ * parameters as `kadrion.parameters` (a list as a frozen array of frozen
+ * objects), the image and SVG assets as `kadrion.assets`, and the data assets
+ * as `kadrion.data`, parsed in the frame and frozen to their leaves; and then
+ * one script element per script asset, in the order of `assetIds`. A URL that
+ * is no `data:` URL of base64 bytes of its kind is refused with
+ * `asset-url-invalid`, and assets past the limits with `custom-html-too-large`.
+ */
+export function shellHead(
+  node: CustomHtmlNode,
+  assetUrls: AssetUrls,
+  assets: readonly Pick<Asset, 'id' | 'type'>[] = [],
+): string {
+  return elementHead(node, elementAssets(node, assetUrls, assets));
+}
+
+function elementHead(node: CustomHtmlNode, read: ElementAssets): string {
   const properties = node.parameters
     .filter((parameter) => parameter.type === 'number' || parameter.type === 'color')
     .map(({ key, value }) => `--${key}:${String(value)}`);
-  const style = [...faces, ...(properties.length > 0 ? [`:root{${properties.join(';')}}`] : [])];
-  const values = Object.fromEntries(node.parameters.map(({ key, value }) => [key, value]));
+  const style = [
+    ...read.faces,
+    ...(properties.length > 0 ? [`:root{${properties.join(';')}}`] : []),
+  ];
   const script = managedClock(
     node.id,
     node.startUs,
-    scriptJson(values),
+    scriptJson(parameterValues(node)),
     scriptJson(node.fontAssetIds),
+    scriptJson(read.images),
+    scriptJson(read.data),
   );
   // Spelled so that the runtime build never holds the sequence that would end
   // the script element of the render page it is inlined in (D25.2).
   const tag = ['scr', 'ipt'].join('');
-  return `${style.length > 0 ? `<style>${style.join('')}</style>` : ''}<${tag}>${script}</${tag}></head>`;
+  const libraries = read.scripts.map((url) => `<${tag} src="${url}"></${tag}>`).join('');
+  return `${style.length > 0 ? `<style>${style.join('')}</style>` : ''}<${tag}>${script}</${tag}>${libraries}</head>`;
 }
 
 /**
@@ -163,10 +321,16 @@ export function sandboxFrame(
   document: Document,
   node: CustomHtmlNode,
   assetUrls: AssetUrls,
+  assets: readonly Pick<Asset, 'id' | 'type'>[] = [],
 ): HTMLIFrameElement {
+  // The assets are read, and refused, before the frame exists (D94.3).
+  const read = elementAssets(node, assetUrls, assets);
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', SANDBOX_TOKENS);
-  frame.setAttribute('srcdoc', `${sandboxShell(node.id)}${shellHead(node, assetUrls)}${node.html}`);
+  frame.setAttribute(
+    'srcdoc',
+    `${sandboxShell(node.id, elementPolicy(read.types))}${elementHead(node, read)}${node.html}`,
+  );
   const styles: Readonly<Record<string, string>> = {
     display: 'block',
     width: cssPixels(node.width),

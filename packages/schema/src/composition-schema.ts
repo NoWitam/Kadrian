@@ -66,8 +66,10 @@
  * its decimals, separators, prefix, and suffix in place of the text, and its
  * animation (D91.2); 0.32 is 0.31 plus the in and out tangents of every
  * position keyframe, which make the path between two keyframes a cubic Bézier,
- * and the turn of a node with the direction of its path (D94.1). The schemas of
- * 0.1 to 0.31 are kept as data in `v0-1` to `v0-31` (D35.4).
+ * and the turn of a node with the direction of its path (D94.1); 0.33 is 0.32
+ * plus the asset types data and script, the assets of a Custom HTML element,
+ * and its list parameters (D94.3, D94.4). The schemas of 0.1 to 0.32 are kept
+ * as data in `v0-1` to `v0-32` (D35.4).
  */
 import {
   closedObject,
@@ -80,7 +82,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.32';
+export const SCHEMA_VERSION = '0.33';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -2231,6 +2233,49 @@ const parameterKey = {
 const parameterType = <const T extends string>(type: T) =>
   ({ type: 'string', const: type }) as const;
 
+/** The most items a list parameter holds (D94.4). */
+export const MAX_LIST_PARAMETER_ITEMS = 10_000;
+
+const listFieldKey = {
+  type: 'string',
+  description:
+    'The key of a field of the items of a list parameter, unique among its fields; the name of the field in each object (D94.4).',
+  pattern: '^[A-Za-z0-9_-]+$',
+} as const satisfies StringSchema;
+
+/** The value of one field of one item of a list parameter: a text, number, boolean, or colour (D94.4). */
+export const customHtmlListFieldSchema = {
+  description:
+    'The value of one field of one item, tagged with its key and type, as an item of a list input is stored: every item has the fields of the first, in the same order (D94.4).',
+  oneOf: [
+    closedObject('A text field (D94.4).', {
+      key: listFieldKey,
+      type: parameterType('text'),
+      value: { type: 'string', description: 'A text (D94.4).' },
+    }),
+    closedObject('A number field (D94.4).', {
+      key: listFieldKey,
+      type: parameterType('number'),
+      value: {
+        type: 'number',
+        description: 'A number (D94.4).',
+        minimum: -MAX_SAFE_INTEGER,
+        maximum: MAX_SAFE_INTEGER,
+      },
+    }),
+    closedObject('A boolean field (D94.4).', {
+      key: listFieldKey,
+      type: parameterType('boolean'),
+      value: { type: 'boolean', description: 'true or false (D94.4).' },
+    }),
+    closedObject('A colour field, lowercase #rrggbb (D94.4).', {
+      key: listFieldKey,
+      type: parameterType('color'),
+      value: color,
+    }),
+  ],
+} as const satisfies UnionSchema;
+
 /**
  * One parameter of a Custom HTML element (D78): a named value of a closed type,
  * tagged with its type as an input's value is (D77), which the shell gives the
@@ -2266,6 +2311,23 @@ export const customHtmlParameterSchema = {
       type: parameterType('color'),
       value: color,
     }),
+    closedObject(
+      'A list parameter: items of the same fields, given to a script as a frozen array of frozen objects; no CSS property (D94.4).',
+      {
+        key: parameterKey,
+        type: parameterType('list'),
+        value: {
+          type: 'array',
+          description: 'The items, at most 10 000, each a value for each field (D94.4).',
+          maxItems: MAX_LIST_PARAMETER_ITEMS,
+          items: {
+            type: 'array',
+            description: 'One item: a value for each field, in the order of the fields (D94.4).',
+            items: customHtmlListFieldSchema,
+          },
+        },
+      },
+    ),
   ],
 } as const satisfies UnionSchema;
 
@@ -2283,6 +2345,12 @@ export const customHtmlNodeSchema = closedObject(
       type: 'array',
       description:
         'The font assets the element may use, each at most once, in any order; inside the sandbox the family of each is its asset ID (D78).',
+      items: assetReference,
+    },
+    assetIds: {
+      type: 'array',
+      description:
+        'The image, SVG, data, and script assets the element may use, each at most once: kadrion.assets holds the data: URL of each image and SVG by its ID, kadrion.data each data asset parsed, and each script runs in this order after the managed clock and before the html (D94.3).',
       items: assetReference,
     },
     parameters: {
@@ -2868,8 +2936,8 @@ export const assetSchema = closedObject(
     type: {
       type: 'string',
       description:
-        'image, audio, font, or video; svg is a drawing of the closed subset of SVG that readSvg accepts, shown by an image node as an image (D14, D50, D74).',
-      enum: ['image', 'audio', 'font', 'video', 'svg'],
+        'image, audio, font, or video; svg is a drawing of the closed subset of SVG that readSvg accepts, shown by an image node as an image (D14, D50, D74); data, one JSON value in UTF-8, and script, a classic script in UTF-8, are for Custom HTML only (D94.3).',
+      enum: ['image', 'audio', 'font', 'video', 'svg', 'data', 'script'],
     },
     contentHash: {
       type: 'string',
