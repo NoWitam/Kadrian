@@ -986,6 +986,18 @@ approval of each.
   with golden frames of the fixture `motion-path`, exact in both hosts;
   parity measured again. A new pinned file, so `REQUIRED_PINNED_FILES` and
   the Q14 artifact list grow.
+  Status: done in this branch. The tangents are integer pixels, as a
+  position is, and `SetKeyframeTangents` rounds them; the fixture moves an
+  arrow, an image, and a text (D94.1). Every earlier golden PNG file came
+  out byte for byte as committed and the twenty-three earlier manifests
+  changed in the three fields of D42 alone. The runtime build is
+  `sha256:27502896558fbe5c057f98b3aeca9116b5c3c968e149627744681c4af934a209`
+  (545 890 bytes) and the Player's dist tree
+  `sha256:27f971b268d24565b1371b37653fffae82b4aa53b5e5133283f3dd8a7121fcf9`
+  (88 files); the parity records (every row 0/0) were measured again by
+  the pinned gates of the motion path, the golden frames, the parity, and
+  the Player's video (35 of 35 tests). The full pinned run and its Q14
+  evidence were not repeated for this branch.
 - **PR-104** (D94.3 and D94.4, schema `0.33`): the asset types `data` and
   `script`, `assetIds`, and the list parameter in the schema, the frozen
   `0.32`, `step032To033`, the pair `migration-0-32-to-0-33`, the corpus

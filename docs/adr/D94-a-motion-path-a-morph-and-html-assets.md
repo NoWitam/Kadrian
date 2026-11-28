@@ -62,8 +62,8 @@ proposal asks for four things the engine lacks. Read from `main` at
 ### D94.1 A motion path (schema `0.32`, PR-103)
 
 - **Schema.** Every keyframe of a `position` animation gains `inTangent`
-  and `outTangent` after its `easing`, each `{ x, y }` of numbers in
-  composition pixels from −1 000 000 to 1 000 000 (D15), offsets from the
+  and `outTangent` after its `easing`, each `{ x, y }` of integers in
+  composition pixels from −1 000 000 to 1 000 000, as a position is (D15), offsets from the
   keyframe's value; every `position` animation gains `orientToPath`, a
   boolean, after its `property`. All are required (D16.1). `step031To032`
   writes zero tangents after the `easing` of every position keyframe and
@@ -111,7 +111,7 @@ inTangent, outTangent }` (tool `set_keyframe_tangents`) and
   `@kadrion/runtime` lists each segment's four points and whether it is
   straight, and `positionAt(animation, timeUs)` the offset and the angle,
   the functions the runtime itself evaluates with.
-- **Probes.** A shape, an image, and a group on curved paths with linear,
+- **Probes.** A shape, an image, and a text on curved paths with linear,
   eased, `steps`, and overshooting segments, a straight segment between two
   curved ones, a segment that holds, and turning with the path; exact in both
   hosts, twice, golden frames of a new fixture.
@@ -314,3 +314,18 @@ inside a definition (D76.1), and a list as a CSS property.
   image, data, a script, and a list rendered forward and backward in
   `tests/pinned/custom-html-ai.pinned.test.ts`; every existing golden PNG
   keeps its bytes.
+
+## Implementation notes
+
+- **PR-103 (D94.1).** As decided, with these details. The tangents are
+  integers within a coordinate, as a position is (D15); `SetKeyframeTangents`
+  rounds each coordinate as `SetPositionKeyframe` rounds an offset. A
+  segment is curved as soon as one of its two tangents is not zero. The
+  bus gives a position animation or keyframe that a caller writes without
+  its path fields zero tangents after the easing and `orientToPath: false`
+  after the property, keeping the order of the keys it was given; the
+  fields it was given stay as they were. The fixture `motion-path.json`
+  moves an arrow turned along an S, an image on curves with a straight
+  segment and a hold, and a text turned along an overshooting curve and then
+  in four steps. The catalogue grows from 107 to 109 entries (D46). Every
+  earlier golden PNG file keeps its bytes.

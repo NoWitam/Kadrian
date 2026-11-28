@@ -10,6 +10,10 @@
   frozen `0.11` schema), D41 (41.3: a new keyframe takes an easing), and D56
   (56.1: a transition has an easing; 56.5: the progress of an effect is eased),
   each with an `Amended by: PR-47 (D67)` line
+- Amended by: PR-103 (D94) on 2026-11-28: 67.3: on a curved segment of a
+  position animation the eased progress is a progress along the length of
+  the path; a progress outside 0 to 1 continues along the direction at the
+  end it leaves before the row's bounds hold it (D94.1)
 - Related: D15, D17, D19, D30, D38, D39, D46, D49, D65, D66,
   [phase five](../roadmap/phase-5.md) PR-47
 
