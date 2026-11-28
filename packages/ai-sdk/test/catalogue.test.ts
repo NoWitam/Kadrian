@@ -39,8 +39,8 @@ describe('the catalogue covers the command registry exactly (D46.2)', () => {
       'check_custom_html',
       'run_transaction',
     ]);
-    expect(COMMAND_TOOLS).toHaveLength(102);
-    expect(TOOL_CATALOGUE).toHaveLength(107);
+    expect(COMMAND_TOOLS).toHaveLength(104);
+    expect(TOOL_CATALOGUE).toHaveLength(109);
   });
 
   it('offers speed, reverse, and the freeze frame, so a model can do each edit of D82 (D82.9)', () => {
@@ -183,6 +183,12 @@ const CATALOGUE_LENGTH_OF_0_29 = 236_443;
  */
 const CATALOGUE_LENGTH_OF_0_30 = 242_215;
 
+/**
+ * The catalogue of schema `0.31` (the committed snapshot of `main` before
+ * PR-103), measured the same way: from where the motion path of D94.1 is measured.
+ */
+const CATALOGUE_LENGTH_OF_0_31 = 245_898;
+
 /** The length of the JSON of every tool's entry, all tools together (D83.10). */
 function catalogueLength(catalogue: readonly ToolDefinition[]): number {
   return catalogue.reduce((sum, tool) => sum + JSON.stringify(tool).length, 0);
@@ -244,16 +250,32 @@ describe('the corners of D91.1 in the catalogue (D46.5)', () => {
 });
 
 describe('the number of D91.2 in the catalogue (D46.5)', () => {
-  it('grows the catalogue over the snapshot of 0.30 by set_text_number, its name in run_transaction, and the number of add_node, add_animation, and set_keyframe_value alone', () => {
+  it('grew the catalogue from the snapshot of 0.30 to that of 0.31 by set_text_number, its name in run_transaction, and the number of add_node, add_animation, and set_keyframe_value alone', () => {
     const number = TOOL_CATALOGUE.find(({ name }) => name === 'set_text_number');
     if (number === undefined) throw new Error('No set_text_number.');
-    const others = catalogueLength(TOOL_CATALOGUE) - JSON.stringify(number).length;
+    const others = CATALOGUE_LENGTH_OF_0_31 - JSON.stringify(number).length;
     // `"set_text_number",` in the names run_transaction takes (18); in
     // add_node a text's number in its text and the number none in its
     // example (115); in add_animation the row in its text (154); in
     // set_keyframe_value the row in its text and the value of a number
     // keyframe in its text and in the schema of its value (240), escaped as JSON.
     expect(others - CATALOGUE_LENGTH_OF_0_30).toBe(18 + 115 + 154 + 240);
+  });
+});
+
+describe('the motion path of D94.1 in the catalogue (D46.5)', () => {
+  it('grows the catalogue over the snapshot of 0.31 by set_keyframe_tangents, set_position_orient, their names in run_transaction, and the path of add_animation and add_keyframe alone', () => {
+    const added = ['set_keyframe_tangents', 'set_position_orient'].map((name) => {
+      const tool = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+      if (tool === undefined) throw new Error(`No ${name}.`);
+      return JSON.stringify(tool).length;
+    });
+    const others = catalogueLength(TOOL_CATALOGUE) - added.reduce((sum, length) => sum + length);
+    // `"set_keyframe_tangents",` and `"set_position_orient",` in the names
+    // run_transaction takes (24 + 22); in add_animation the turn and the
+    // tangents of a position animation in its text (313); in add_keyframe the
+    // tangents of a position keyframe in its text (130).
+    expect(others - CATALOGUE_LENGTH_OF_0_31).toBe(24 + 22 + 313 + 130);
   });
 });
 

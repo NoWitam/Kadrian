@@ -20,15 +20,14 @@ type Entries = [string, unknown][];
 /** A keyframe of a position animation: zero tangents after its easing. */
 function positionKeyframe(value: unknown): unknown {
   return Object.fromEntries(
-    Object.entries(value as Readonly<Record<string, unknown>>).flatMap(
-      ([key, child]): Entries =>
-        key === 'easing'
-          ? [
-              [key, detached(child)],
-              ['inTangent', { x: 0, y: 0 }],
-              ['outTangent', { x: 0, y: 0 }],
-            ]
-          : [[key, detached(child)]],
+    Object.entries(value as Readonly<Record<string, unknown>>).flatMap(([key, child]): Entries =>
+      key === 'easing'
+        ? [
+            [key, detached(child)],
+            ['inTangent', { x: 0, y: 0 }],
+            ['outTangent', { x: 0, y: 0 }],
+          ]
+        : [[key, detached(child)]],
     ),
   );
 }
@@ -39,7 +38,11 @@ function animation(value: unknown): unknown {
   if (record['property'] !== 'position') return detached(value);
   return Object.fromEntries(
     Object.entries(record).flatMap(([key, child]): Entries => {
-      if (key === 'property') return [[key, child], ['orientToPath', false]];
+      if (key === 'property')
+        return [
+          [key, child],
+          ['orientToPath', false],
+        ];
       if (key === 'keyframes') return [[key, (child as readonly unknown[]).map(positionKeyframe)]];
       return [[key, detached(child)]];
     }),

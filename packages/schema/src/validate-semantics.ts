@@ -994,6 +994,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.31' ||
     composition.schemaVersion === '0.30' ||
     composition.schemaVersion === '0.29' ||
     composition.schemaVersion === '0.28' ||

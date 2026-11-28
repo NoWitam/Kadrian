@@ -89,6 +89,20 @@ interface ExpectedAnimation<Property extends string, Value> {
 
 type ExpectedVec2 = { readonly x: number; readonly y: number };
 
+/** A position row: tangents on each keyframe and orientToPath (D94.1). */
+interface ExpectedPositionAnimation {
+  readonly id: string;
+  readonly property: 'position';
+  readonly orientToPath: boolean;
+  readonly keyframes: readonly {
+    readonly timeUs: number;
+    readonly value: Vec2;
+    readonly easing: ExpectedEasing;
+    readonly inTangent: ExpectedVec2;
+    readonly outTangent: ExpectedVec2;
+  }[];
+}
+
 interface ExpectedAmountEffect<Kind extends string> {
   readonly id: string;
   readonly kind: Kind;
@@ -256,7 +270,7 @@ interface ExpectedCrop {
 
 type ExpectedTransformAnimation =
   | ExpectedAnimation<'opacity', number>
-  | ExpectedAnimation<'position', Vec2>
+  | ExpectedPositionAnimation
   | ExpectedAnimation<'scale', Vec2>
   | ExpectedAnimation<'rotation', number>
   | ExpectedAnimation<'origin', Vec2>
@@ -918,7 +932,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.31';
+  readonly schemaVersion: '0.32';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

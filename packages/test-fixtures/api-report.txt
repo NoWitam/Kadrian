@@ -426,6 +426,9 @@ export declare const invalidCompositionCasesV03: readonly InvalidCompositionCase
 ---- invalidCompositionCasesV030
 export declare const invalidCompositionCasesV030: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV031
+export declare const invalidCompositionCasesV031: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -519,6 +522,9 @@ export declare const migrationPair02To03: MigrationPair;
 ---- migrationPair030To031
 export declare const migrationPair030To031: MigrationPair;
 
+---- migrationPair031To032
+export declare const migrationPair031To032: MigrationPair;
+
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
 
@@ -545,6 +551,12 @@ export declare const motionComposition: unknown;
 
 ---- motionGoldenTimestamps
 export declare const motionGoldenTimestamps: readonly GoldenTimestamp[];
+
+---- motionPathComposition
+export declare const motionPathComposition: unknown;
+
+---- motionPathGoldenTimestamps
+export declare const motionPathGoldenTimestamps: readonly GoldenTimestamp[];
 
 ---- nestedComposition
 export declare const nestedComposition: unknown;
@@ -632,6 +644,9 @@ export declare const referenceCompositionV03: unknown;
 
 ---- referenceCompositionV030
 export declare const referenceCompositionV030: unknown;
+
+---- referenceCompositionV031
+export declare const referenceCompositionV031: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

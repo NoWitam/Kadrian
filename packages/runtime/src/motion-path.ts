@@ -272,7 +272,11 @@ function placeAt(animation: PositionAnimation, timeUs: number): PathPlace {
     if (timeUs < next.timeUs) {
       const segment = segmentOf(previous, next);
       if (segment.straight) return { index, s: 0 };
-      const progress = progressOf(previous, timeUs - previous.timeUs, next.timeUs - previous.timeUs);
+      const progress = progressOf(
+        previous,
+        timeUs - previous.timeUs,
+        next.timeUs - previous.timeUs,
+      );
       return { index, s: parameterAt(curveOf(segment), progress) };
     }
   }

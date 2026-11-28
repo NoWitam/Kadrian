@@ -457,9 +457,9 @@ const METADATA = deepFreeze<MetadataTable>({
     description: `Bends the path of a position animation at a keyframe: sets its in tangent, which pulls the end of the segment that arrives there, and its out tangent, which pulls the start of the segment that leaves it, as offsets {x, y} from the keyframe's value. ${PIXELS} The segment between two keyframes is the cubic Bézier from the first value through the first value plus its out tangent and the second value plus its in tangent to the second value; when both are zero it is a straight line. The node moves along the length of the path, its speed set by the easing of the segment. Equal and opposite tangents make a smooth curve through the keyframe. ${TIME_US} Refused with unknown-animation, animation-property-mismatch when the animation does not animate position, unknown-keyframe when it has no keyframe at that time, and invalid-result for a tangent outside -1000000 to 1000000.`,
     example: {
       animationId: 'anim-group-position',
-      timeUs: 5_000_000,
+      timeUs: 7_500_000,
       inTangent: { x: -120, y: 0 },
-      outTangent: { x: 120, y: 0 },
+      outTangent: { x: 0, y: 0 },
     },
     argumentsSchema: setKeyframeTangentsArgumentsSchema,
   },

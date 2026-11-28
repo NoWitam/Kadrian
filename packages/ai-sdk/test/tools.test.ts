@@ -505,6 +505,8 @@ const SETUP: { readonly [T in Command['type']]: readonly Command[] } = {
   RemoveAnimation: [],
   SetOpacityKeyframe: [],
   SetPositionKeyframe: [],
+  SetKeyframeTangents: [],
+  SetPositionOrient: [],
   SetScaleKeyframe: [],
   AddKeyframe: [],
   RemoveKeyframe: [

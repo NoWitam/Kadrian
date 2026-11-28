@@ -250,6 +250,14 @@ export interface PlacedVideo {
     readonly scene: ScenePlacement;
 }
 
+---- PositionAnimation (type only)
+export type PositionAnimation = Extract<NodeAnimation, {
+    readonly property: 'position';
+}>;
+
+---- PositionKeyframe (type only)
+export type PositionKeyframe = PositionAnimation['keyframes'][number];
+
 ---- Quadrilateral (type only)
 export type Quadrilateral = readonly [
     CornerPoint,
@@ -259,7 +267,7 @@ export type Quadrilateral = readonly [
 ];
 
 ---- SCHEMA_VERSION
-export declare const SCHEMA_VERSION = "0.31";
+export declare const SCHEMA_VERSION = "0.32";
 
 ---- SVG_IDENTITY
 export declare const SVG_IDENTITY: SvgMatrix;
@@ -562,6 +570,9 @@ export type VolumeAnimation = AudioClip['animations'][number];
 ---- advanceClipSource
 export declare function advanceClipSource(clip: ClipTiming, deltaUs: number): AdvancedSource;
 
+---- atan2Degrees
+export declare function atan2Degrees(y: number, x: number): number;
+
 ---- audioPlan
 export declare function audioPlan(composition: ValidatedComposition): AudioPlan;
 
@@ -580,7 +591,7 @@ export declare const compositionSchema: {
     readonly properties: {
         readonly schemaVersion: {
             readonly type: "string";
-            readonly const: "0.31";
+            readonly const: "0.32";
         };
         readonly width: {
             readonly type: "integer";
@@ -1188,6 +1199,10 @@ export declare const compositionSchema: {
                                                     readonly type: "string";
                                                     readonly const: "position";
                                                 };
+                                                readonly orientToPath: {
+                                                    readonly type: "boolean";
+                                                    readonly description: "Whether the node's rotation gains the angle of the direction of the path at each instant, in degrees (D94.1).";
+                                                };
                                                 readonly keyframes: {
                                                     readonly type: "array";
                                                     readonly minItems: 2;
@@ -1297,6 +1312,34 @@ export declare const compositionSchema: {
                                                                 }>
                                                             ];
                                                         };
+                                                        readonly inTangent: import("./json-schema.js").ClosedObject<{
+                                                            readonly x: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                            readonly y: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                        }>;
+                                                        readonly outTangent: import("./json-schema.js").ClosedObject<{
+                                                            readonly x: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                            readonly y: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                        }>;
                                                     }>;
                                                 };
                                             }>,
@@ -3196,6 +3239,10 @@ export declare const compositionSchema: {
                                                     readonly type: "string";
                                                     readonly const: "position";
                                                 };
+                                                readonly orientToPath: {
+                                                    readonly type: "boolean";
+                                                    readonly description: "Whether the node's rotation gains the angle of the direction of the path at each instant, in degrees (D94.1).";
+                                                };
                                                 readonly keyframes: {
                                                     readonly type: "array";
                                                     readonly minItems: 2;
@@ -3305,6 +3352,34 @@ export declare const compositionSchema: {
                                                                 }>
                                                             ];
                                                         };
+                                                        readonly inTangent: import("./json-schema.js").ClosedObject<{
+                                                            readonly x: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                            readonly y: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                        }>;
+                                                        readonly outTangent: import("./json-schema.js").ClosedObject<{
+                                                            readonly x: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                            readonly y: {
+                                                                readonly type: "integer";
+                                                                readonly description: "Coordinate or offset in composition pixels; x grows right, y grows down (D15).";
+                                                                readonly minimum: -1000000;
+                                                                readonly maximum: 1000000;
+                                                            };
+                                                        }>;
                                                     }>;
                                                 };
                                             }>,
@@ -7290,7 +7365,7 @@ export type ParseCompositionResult = ParseOutcome<SchemaVersion>;
 export declare const SUPPORTED_SCHEMA_VERSIONS: readonly SchemaVersion[];
 
 ---- SchemaVersion
-export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31';
+export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32';
 
 ---- SerializeCompositionResult (type only)
 export type SerializeCompositionResult = {

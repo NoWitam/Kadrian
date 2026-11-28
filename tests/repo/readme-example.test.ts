@@ -70,9 +70,22 @@ const captionNode = {
     {
       id: 'caption-position',
       property: 'position',
+      orientToPath: false,
       keyframes: [
-        { timeUs: 0, value: { x: 0, y: 40 }, easing: { kind: 'linear' } },
-        { timeUs: 1_000_000, value: { x: 0, y: 0 }, easing: { kind: 'linear' } },
+        {
+          timeUs: 0,
+          value: { x: 0, y: 40 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
+        {
+          timeUs: 1_000_000,
+          value: { x: 0, y: 0 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
       ],
     },
   ],

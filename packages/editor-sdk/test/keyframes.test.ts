@@ -105,14 +105,20 @@ function reordered(): ReturnType<typeof validated> {
   };
   const visit = (node: Record<string, unknown>): void => {
     for (const item of (node['animations'] as Record<string, unknown>[] | undefined) ?? []) {
-      item['keyframes'] = (item['keyframes'] as Keyframe[]).map(({ timeUs, value, easing }) => ({
-        value:
-          typeof value === 'object' && value !== null
-            ? { y: (value as { y: number }).y, x: (value as { x: number }).x }
-            : value,
-        easing,
-        timeUs,
-      }));
+      item['keyframes'] = (item['keyframes'] as Keyframe[]).map((keyframe) => {
+        const { timeUs, value, easing } = keyframe;
+        const { inTangent, outTangent } = keyframe as { inTangent?: unknown; outTangent?: unknown };
+        return {
+          value:
+            typeof value === 'object' && value !== null
+              ? { y: (value as { y: number }).y, x: (value as { x: number }).x }
+              : value,
+          easing,
+          // The tangents of a position keyframe stay after its easing (D94.1).
+          ...(inTangent === undefined ? {} : { inTangent, outTangent }),
+          timeUs,
+        };
+      });
     }
     for (const child of (node['children'] as Record<string, unknown>[] | undefined) ?? []) {
       visit(child);
@@ -203,7 +209,7 @@ describe('the typed keyframe commands insert a keyframe (D41.1, D41.2)', () => {
   it('writes a new keyframe as { timeUs, value, easing } with a value { x, y }', () => {
     const { document } = applyCommand(reordered(), setPosition(POSITION, 9_000_000, 1, 2));
     expect(json(keyframesOf(document, POSITION)[2])).toBe(
-      '{"timeUs":9000000,"value":{"x":1,"y":2},"easing":{"kind":"linear"}}',
+      '{"timeUs":9000000,"value":{"x":1,"y":2},"easing":{"kind":"linear"},"inTangent":{"x":0,"y":0},"outTangent":{"x":0,"y":0}}',
     );
   });
 
@@ -576,7 +582,7 @@ describe('MoveKeyframe (D41.1, D41.2)', () => {
     const moved = keyframesOf(edited, POSITION)[1];
     expect(moved?.value).toBe(value);
     expect(json(moved)).toBe(
-      '{"value":{"y":8,"x":16},"easing":{"kind":"linear"},"timeUs":9000000}',
+      '{"value":{"y":8,"x":16},"easing":{"kind":"linear"},"inTangent":{"x":0,"y":0},"outTangent":{"x":0,"y":0},"timeUs":9000000}',
     );
   });
 
@@ -629,7 +635,7 @@ describe('SetKeyframeEasing (D67.7)', () => {
   it('keeps the time, the value, and the order of the keys of the keyframe', () => {
     const { document } = applyCommand(reordered(), setEasing(POSITION, 0, { kind: 'hold' }));
     expect(json(keyframesOf(document, POSITION)[0])).toBe(
-      '{"value":{"y":8,"x":16},"easing":{"kind":"hold"},"timeUs":0}',
+      '{"value":{"y":8,"x":16},"easing":{"kind":"hold"},"inTangent":{"x":0,"y":0},"outTangent":{"x":0,"y":0},"timeUs":0}',
     );
   });
 
@@ -686,7 +692,9 @@ describe('byte-for-byte undo whatever the order of the keys (D41.3)', () => {
   it('keeps a stored { y, x } and { value, timeUs } through a typed replacement', () => {
     const board = bus(reordered());
     const after = roundTrip(board, setPosition(POSITION, 0, 1, 2));
-    expect(after).toContain('{"value":{"y":2,"x":1},"easing":{"kind":"linear"},"timeUs":0}');
+    expect(after).toContain(
+      '{"value":{"y":2,"x":1},"easing":{"kind":"linear"},"inTangent":{"x":0,"y":0},"outTangent":{"x":0,"y":0},"timeUs":0}',
+    );
     roundTrip(board, setScale(SCALE, 2_500_000, 5, 6));
     expect(json(board.getDocument())).toContain(
       '{"value":{"y":6,"x":5},"easing":{"kind":"linear"},"timeUs":2500000}',
@@ -982,8 +990,20 @@ describe('the typed keyframe commands on animations of a group child (D41.1)', (
       IMAGE,
       setPosition('child-position', 1_000_000, -3, 4.5),
       [
-        { timeUs: 0, value: { x: 0, y: 0 }, easing: { kind: 'linear' } },
-        { timeUs: 1_000_000, value: { x: -3, y: 5 }, easing: { kind: 'linear' } },
+        {
+          timeUs: 0,
+          value: { x: 0, y: 0 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
+        {
+          timeUs: 1_000_000,
+          value: { x: -3, y: 5 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
       ],
       setPosition('child-position', 1_000_000, 10, 20),
     ],
@@ -992,9 +1012,27 @@ describe('the typed keyframe commands on animations of a group child (D41.1)', (
       IMAGE,
       setPosition('child-position', 2_000_000, 7, 8),
       [
-        { timeUs: 0, value: { x: 0, y: 0 }, easing: { kind: 'linear' } },
-        { timeUs: 1_000_000, value: { x: 10, y: 20 }, easing: { kind: 'linear' } },
-        { timeUs: 2_000_000, value: { x: 7, y: 8 }, easing: { kind: 'linear' } },
+        {
+          timeUs: 0,
+          value: { x: 0, y: 0 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
+        {
+          timeUs: 1_000_000,
+          value: { x: 10, y: 20 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
+        {
+          timeUs: 2_000_000,
+          value: { x: 7, y: 8 },
+          easing: { kind: 'linear' },
+          inTangent: { x: 0, y: 0 },
+          outTangent: { x: 0, y: 0 },
+        },
       ],
       removeKeyframe('child-position', 2_000_000),
     ],

@@ -37,8 +37,10 @@ node in schema `0.30` and show a number in a text in schema `0.31` (D91), for
 the release `v0.13.0`, and whose steps PR-99 to PR-101 give every segment a
 key, divide a render's grid into spans, join stored segments of earlier
 renders by their keys (D92), and check Custom HTML from the command line
-(D93), for the release `v0.14.0`.
-Schema `0.31` with its forward migrations from `0.1` to `0.30`, the evaluation core, the DOM
+(D93), for the release `v0.14.0`. Phase six continues with D94: PR-103 lets a
+position animation follow a curved path and turn a node with it in schema
+`0.32`.
+Schema `0.32` with its forward migrations from `0.1` to `0.31`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
 of the five proofs of the spike has evidence in the repository, and the parity
@@ -59,7 +61,7 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D93; all accepted except D10, superseded by
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D94; all accepted except D10, superseded by
   D37, and D79 and D81, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
@@ -215,13 +217,13 @@ saved documents that must keep loading (D43). Tests read it; no package does.
 
 ### 1. Describe a composition
 
-A composition is a JSON document of schema `0.31`
+A composition is a JSON document of schema `0.32`
 ([`packages/schema/src/composition-schema.ts`](packages/schema/src/composition-schema.ts)).
 Unknown fields are errors. This one shows a text that fades in:
 
 ```json
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.32",
   "width": 1080,
   "height": 1920,
   "safeArea": { "fromTop": 0, "fromRight": 0, "fromBottom": 0, "fromLeft": 0 },
@@ -464,7 +466,11 @@ durationUs`. A child of a group is shown only while its group is shown too. A
   `count` and a `position` (`start` or `end`). The easing of the last keyframe
   is never read. Every curve is computed with `+ - * /` only, so the Player
   and the Producer get the same bits; a curve that overshoots is held within
-  the range of its property (D67).
+  the range of its property (D67). A `position` keyframe has an `inTangent`
+  and an `outTangent` in pixels: a segment whose two tangents are zero is a
+  straight line, any other a cubic Bézier through them, travelled at even
+  speed along its length; `orientToPath: true` adds the angle of the path's
+  direction to the node's rotation (D94).
 - **Transform:** a node's `position` places the top-left corner of its box;
   `scale` and then `rotation` (degrees, positive clockwise) apply about its
   `origin`, a point of the box in per mille of its sides (a group's box is the
@@ -509,8 +515,8 @@ Only `validateComposition` produces a `ValidatedComposition`, and the other
 packages validate what they are given themselves. `frameToTimeUs`,
 `timeUsToFrame`, and `frameCount` convert between frames and microseconds.
 
-`validateComposition` accepts schema `0.31` only. The Player, the Producer, the
-CLI, and the command bus therefore require a `0.31` document, and none of them
+`validateComposition` accepts schema `0.32` only. The Player, the Producer, the
+CLI, and the command bus therefore require a `0.32` document, and none of them
 upgrades an older one. The validator's verdict on an older document is
 `unsupported-schema-version` at `/schemaVersion`; the command bus reports it as
 its own `invalid-document` error, with that verdict in the details. A host that
@@ -522,8 +528,8 @@ import { migrateComposition } from '@kadrion/schema/migrate';
 
 const migrated = migrateComposition(JSON.parse(text));
 if (migrated.ok) {
-  migrated.composition; // a new, validated 0.31 document; the input is untouched
-  migrated.versions; // ['0.1', …, '0.30', '0.31'], or ['0.31'] for a document that was current
+  migrated.composition; // a new, validated 0.32 document; the input is untouched
+  migrated.versions; // ['0.1', …, '0.31', '0.32'], or ['0.32'] for a document that was current
 } else {
   migrated.version; // the version the errors belong to, or null when none is known
   for (const error of migrated.errors) console.error(error.code, error.path, error.message);
@@ -603,6 +609,10 @@ if (migrated.ok) {
 - The step from `0.30` gives every text node `number: { "kind": "none" }`
   after its `text`, in scenes, groups, and definitions, never a caption: no
   number, the text it had (D91).
+- The step from `0.31` gives every position animation `orientToPath: false`
+  after its `property`, and each of its keyframes `inTangent` and
+  `outTangent` of `{ "x": 0, "y": 0 }` after its `easing`, in scenes, groups,
+  and definitions: the straight segments it had, and no turn (D94).
 - The steps change nothing else: IDs, the order of arrays and of keys, and
   every other value stay as they are.
 - A document without a known `schemaVersion` is refused with
@@ -627,8 +637,8 @@ import {
 
 const loaded = parseComposition(text);
 if (loaded.ok) {
-  loaded.composition; // a new, validated 0.31 document that belongs to the caller
-  loaded.versions; // ['0.1', …, '0.30', '0.31'] from 0.1, ['0.31'] when it was current
+  loaded.composition; // a new, validated 0.32 document that belongs to the caller
+  loaded.versions; // ['0.1', …, '0.31', '0.32'] from 0.1, ['0.32'] when it was current
 } else if (loaded.stage === 'text') {
   loaded.error.code; // 'not-a-string' or 'invalid-json': no document was reached
 } else {
@@ -643,7 +653,7 @@ if (saved.ok) {
   saved.errors; // the validator's errors: an older document is refused, never migrated
 }
 
-SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31']: what this build can carry forward
+SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31', '0.32']: what this build can carry forward
 ```
 
 - The text follows the rules of JSON and no others: a byte order mark is
@@ -656,7 +666,7 @@ SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', 
 - The list names what can be **migrated**, not what is **accepted**:
   `validateComposition`, and everything built on it, accepts its last version
   only. The validator's message for an earlier document, that this build
-  supports `"0.31"`, speaks of that.
+  supports `"0.32"`, speaks of that.
 
 Loading replaces the document, so a host creates a new command bus for it,
 with a fresh history, and publishes it only after the load succeeded:
@@ -1475,7 +1485,7 @@ node packages/cli/dist/bin.js migrate saved.json --check
   database is the host's loop.
 
   ```text
-  {"event":"versions","versions":["0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","0.10","0.11","0.12","0.13","0.14","0.15","0.16","0.17","0.18","0.19","0.20","0.21","0.22","0.23","0.24","0.25","0.26","0.27","0.28","0.29","0.30","0.31"]}
+  {"event":"versions","versions":["0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","0.10","0.11","0.12","0.13","0.14","0.15","0.16","0.17","0.18","0.19","0.20","0.21","0.22","0.23","0.24","0.25","0.26","0.27","0.28","0.29","0.30","0.31","0.32"]}
   {"event":"file","file":"migrated.json"}
   {"event":"done","manifest":null}
   ```

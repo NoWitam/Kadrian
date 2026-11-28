@@ -91,7 +91,7 @@
       {
         "op": "replace",
         "path": "/schemaVersion",
-        "value": "0.32"
+        "value": "0.33"
       }
     ],
     "expectedErrors": [

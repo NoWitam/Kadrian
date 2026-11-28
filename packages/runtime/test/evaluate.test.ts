@@ -199,9 +199,22 @@ describe('the arithmetic rule (D18)', () => {
         {
           id: 'anim-group-position',
           property: 'position',
+          orientToPath: false,
           keyframes: [
-            { timeUs: 0, value: { x: 0, y: 0 }, easing: { kind: 'linear' } },
-            { timeUs: 49, value: { x: 49, y: -49 }, easing: { kind: 'linear' } },
+            {
+              timeUs: 0,
+              value: { x: 0, y: 0 },
+              easing: { kind: 'linear' },
+              inTangent: { x: 0, y: 0 },
+              outTangent: { x: 0, y: 0 },
+            },
+            {
+              timeUs: 49,
+              value: { x: 49, y: -49 },
+              easing: { kind: 'linear' },
+              inTangent: { x: 0, y: 0 },
+              outTangent: { x: 0, y: 0 },
+            },
           ],
         },
       ];

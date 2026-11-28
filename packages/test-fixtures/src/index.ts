@@ -102,6 +102,7 @@ import speed from './compositions/speed.json' with { type: 'json' };
 import framedText from './compositions/framed-text.json' with { type: 'json' };
 import clear from './compositions/clear.json' with { type: 'json' };
 import corners from './compositions/corners.json' with { type: 'json' };
+import motionPath from './compositions/motion-path.json' with { type: 'json' };
 import number from './compositions/number.json' with { type: 'json' };
 import invalidCasesV01 from './compositions/reference.v0-1.invalid.json' with { type: 'json' };
 import referenceV01 from './compositions/reference.v0-1.json' with { type: 'json' };
@@ -1591,6 +1592,27 @@ export const numberGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
   { timeUs: 0, frame: 0 },
   { timeUs: 500_000, frame: 15 },
   { timeUs: 966_666, frame: 29 },
+]);
+
+/**
+ * A composition of schema 0.32 whose nodes move along curved paths (D94.1):
+ * 1.6 s, 640x360, 30 fps, one scene on a dark background. An arrow turned to
+ * the direction of its path, along an S of two cubic Bézier segments, the
+ * second eased in and out; an image along a curve eased out, a curve with
+ * linear timing, a hold that jumps at 1.1 s, and a segment whose start tangent
+ * alone is zero; and the text `Kadrion`, turned to its path, along a curve
+ * whose timing overshoots past both ends, then in four steps. Its assets are
+ * the image of the reference and the proportional font of the framed texts.
+ */
+export const motionPathComposition: unknown = deepFreeze(motionPath);
+
+/** The golden timestamps of `motionPathComposition`, with their frame index at 30 fps. */
+export const motionPathGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
+  { timeUs: 0, frame: 0 },
+  { timeUs: 400_000, frame: 12 },
+  { timeUs: 800_000, frame: 24 },
+  { timeUs: 1_200_000, frame: 36 },
+  { timeUs: 1_566_666, frame: 47 },
 ]);
 
 /** The golden timestamps of `videoComposition`, with their frame index at 30 fps. */

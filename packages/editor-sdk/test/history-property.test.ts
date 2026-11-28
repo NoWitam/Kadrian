@@ -670,6 +670,34 @@ function sameValue(stored: unknown, value: unknown): boolean {
   return a['x'] === b['x'] && a['y'] === b['y'];
 }
 
+/** A position keyframe with zero tangents after its easing, as the bus writes it (D94.1). */
+function tangented(keyframe: Json): Json {
+  const entries = Object.entries(keyframe);
+  const at = entries.findIndex(([key]) => key === 'easing') + 1;
+  const zero = (): Json => ({ x: 0, y: 0 });
+  return Object.fromEntries([
+    ...entries.slice(0, at),
+    ['inTangent', zero()],
+    ['outTangent', zero()],
+    ...entries.slice(at),
+  ]);
+}
+
+/** A position animation with orientToPath false after its property and tangents (D94.1). */
+function pathed(animation: Json): Json {
+  if (animation['property'] !== 'position') return animation;
+  const entries = Object.entries(animation).map(([key, value]): [string, unknown] => [
+    key,
+    key === 'keyframes' ? (value as Json[]).map(tangented) : value,
+  ]);
+  const at = entries.findIndex(([key]) => key === 'property') + 1;
+  return Object.fromEntries([
+    ...entries.slice(0, at),
+    ['orientToPath', false],
+    ...entries.slice(at),
+  ]);
+}
+
 /** Inserts a keyframe before the first with a later time (D41.2). */
 function placeKeyframe(keyframes: Json[], keyframe: Json): void {
   const later = keyframes.findIndex(
@@ -1030,7 +1058,7 @@ function apply(document: Json, command: Json): Effect | Refused {
       if (!ROWS[target['type'] as string]?.includes(animation['property'] as string)) {
         return new Refused('invalid-result');
       }
-      list.splice(index, 0, animation);
+      list.splice(index, 0, pathed(animation));
       return { created: [id], removed: [], changed: true };
     }
     case 'RemoveAnimation': {
@@ -1059,7 +1087,11 @@ function apply(document: Json, command: Json): Effect | Refused {
           (item) => (item['timeUs'] as number) < timeUs,
         );
         const easing = structuredClone(before.at(-1)?.['easing'] ?? { kind: 'linear' });
-        placeKeyframe(found.animation.keyframes, { timeUs, value, easing });
+        const created: Json = { timeUs, value, easing };
+        placeKeyframe(
+          found.animation.keyframes,
+          property === 'position' ? tangented(created) : created,
+        );
       } else if (typeof value === 'object' && value !== null) {
         // Written into the stored object, whose keys keep their order (D41.3).
         Object.assign(keyframe['value'] as Json, value);
@@ -1078,7 +1110,10 @@ function apply(document: Json, command: Json): Effect | Refused {
         return new Refused('keyframe-exists', []);
       }
       if (!isKeyframe(found.animation['property'], keyframe)) return new Refused('invalid-result');
-      placeKeyframe(keyframes, keyframe);
+      placeKeyframe(
+        keyframes,
+        found.animation['property'] === 'position' ? tangented(keyframe) : keyframe,
+      );
       return changed;
     }
     case 'RemoveKeyframe': {
