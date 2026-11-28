@@ -703,6 +703,27 @@ function withPath(animation: DocumentObject): DocumentObject {
 }
 
 /**
+ * A Custom HTML node with `assetIds: []` after its `fontAssetIds` where it has
+ * none, and the children of a group so in turn (D94.3): an element a caller
+ * gives as before schema 0.33 lists no assets.
+ */
+function withAssetList(node: DocumentObject): DocumentObject {
+  if (node['type'] === 'group' && Array.isArray(node['children'])) {
+    return {
+      ...node,
+      children: (node['children'] as readonly unknown[]).map((child) =>
+        isObject(child) ? withAssetList(child) : child,
+      ),
+    };
+  }
+  if (node['type'] !== 'custom-html' || Object.hasOwn(node, 'assetIds')) return node;
+  const entries = Object.entries(node);
+  const fontsAt = entries.findIndex(([key]) => key === 'fontAssetIds');
+  const at = fontsAt < 0 ? entries.length : fontsAt + 1;
+  return Object.fromEntries([...entries.slice(0, at), ['assetIds', []], ...entries.slice(at)]);
+}
+
+/**
  * The easing a keyframe inserted at `timeUs` takes (D67.7): a copy of that of
  * the keyframe before it, whose segment it splits, or linear before the first.
  */
@@ -1404,7 +1425,7 @@ const DEFINITIONS = deepFreeze<Definitions>({
         document: replaceList(
           document,
           parent.address,
-          inserted(parent.list, command.index, command.node),
+          inserted(parent.list, command.index, withAssetList(command.node)),
         ),
         // The node validated by now, so its `id` is an ID of the document's form.
         invert: () => parseRemoveNode({ type: 'RemoveNode', nodeId: command.node['id'] }),

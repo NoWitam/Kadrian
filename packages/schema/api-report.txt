@@ -267,7 +267,7 @@ export type Quadrilateral = readonly [
 ];
 
 ---- SCHEMA_VERSION
-export declare const SCHEMA_VERSION = "0.32";
+export declare const SCHEMA_VERSION = "0.33";
 
 ---- SVG_IDENTITY
 export declare const SVG_IDENTITY: SvgMatrix;
@@ -550,7 +550,7 @@ export interface ValidationError {
 }
 
 ---- ValidationErrorCode (type only)
-export type ValidationErrorCode = 'unsupported-schema-version' | 'missing-field' | 'unknown-field' | 'invalid-type' | 'invalid-value' | 'out-of-range' | 'invalid-length' | 'duplicate-id' | 'unresolved-asset-reference' | 'asset-type-mismatch' | 'keyframes-not-ascending' | 'source-time-out-of-range' | 'clip-fades-exceed-duration' | 'composition-duration-mismatch' | 'unresolved-scene-reference' | 'unresolved-node-reference' | 'transition-not-adjacent' | 'transition-not-siblings' | 'transition-node-type' | 'transition-overlap-mismatch' | 'transition-too-long' | 'duplicate-transition' | 'caption-words-overlap' | 'duplicate-animation-target' | 'crop-empty' | 'safe-area-empty' | 'bound-property-animated' | 'template-input-invalid' | 'unresolved-input-reference' | 'binding-type-mismatch' | 'binding-value-mismatch' | 'duplicate-binding-target' | 'invalid-placeholder' | 'unresolved-target-reference' | 'unresolved-field-reference' | 'condition-type-mismatch' | 'repeat-type-mismatch' | 'nested-repeat' | 'repeat-in-transition' | 'repeat-of-matte' | 'repeat-id-reserved' | 'item-outside-repeat' | 'path-start-not-move' | 'gradient-stops-not-ascending' | 'stroke-dash-odd' | 'fill-not-solid' | 'geometry-mismatch' | 'matte-not-sibling' | 'matte-not-shape' | 'matte-not-plain' | 'matte-in-transition' | 'unresolved-definition-reference' | 'instance-exceeds-definition' | 'definition-cycle' | 'definition-too-deep' | 'element-asset-input' | 'instance-input-invalid' | 'duplicate-font-asset' | 'parameters-not-sorted' | 'unresolved-parameter-reference' | 'speed-invalid' | 'invalid-corners' | 'invalid-number';
+export type ValidationErrorCode = 'unsupported-schema-version' | 'missing-field' | 'unknown-field' | 'invalid-type' | 'invalid-value' | 'out-of-range' | 'invalid-length' | 'duplicate-id' | 'unresolved-asset-reference' | 'asset-type-mismatch' | 'keyframes-not-ascending' | 'source-time-out-of-range' | 'clip-fades-exceed-duration' | 'composition-duration-mismatch' | 'unresolved-scene-reference' | 'unresolved-node-reference' | 'transition-not-adjacent' | 'transition-not-siblings' | 'transition-node-type' | 'transition-overlap-mismatch' | 'transition-too-long' | 'duplicate-transition' | 'caption-words-overlap' | 'duplicate-animation-target' | 'crop-empty' | 'safe-area-empty' | 'bound-property-animated' | 'template-input-invalid' | 'unresolved-input-reference' | 'binding-type-mismatch' | 'binding-value-mismatch' | 'duplicate-binding-target' | 'invalid-placeholder' | 'unresolved-target-reference' | 'unresolved-field-reference' | 'condition-type-mismatch' | 'repeat-type-mismatch' | 'nested-repeat' | 'repeat-in-transition' | 'repeat-of-matte' | 'repeat-id-reserved' | 'item-outside-repeat' | 'path-start-not-move' | 'gradient-stops-not-ascending' | 'stroke-dash-odd' | 'fill-not-solid' | 'geometry-mismatch' | 'matte-not-sibling' | 'matte-not-shape' | 'matte-not-plain' | 'matte-in-transition' | 'unresolved-definition-reference' | 'instance-exceeds-definition' | 'definition-cycle' | 'definition-too-deep' | 'element-asset-input' | 'instance-input-invalid' | 'duplicate-font-asset' | 'duplicate-asset-reference' | 'parameter-list-invalid' | 'parameters-not-sorted' | 'unresolved-parameter-reference' | 'speed-invalid' | 'invalid-corners' | 'invalid-number';
 
 ---- ValidationResult (type only)
 export type ValidationResult = {
@@ -591,7 +591,7 @@ export declare const compositionSchema: {
     readonly properties: {
         readonly schemaVersion: {
             readonly type: "string";
-            readonly const: "0.32";
+            readonly const: "0.33";
         };
         readonly width: {
             readonly type: "integer";
@@ -661,13 +661,15 @@ export declare const compositionSchema: {
                 };
                 readonly type: {
                     readonly type: "string";
-                    readonly description: "image, audio, font, or video; svg is a drawing of the closed subset of SVG that readSvg accepts, shown by an image node as an image (D14, D50, D74).";
+                    readonly description: "image, audio, font, or video; svg is a drawing of the closed subset of SVG that readSvg accepts, shown by an image node as an image (D14, D50, D74); data, one JSON value in UTF-8, and script, a classic script in UTF-8, are for Custom HTML only (D94.3).";
                     readonly enum: readonly [
                         "image",
                         "audio",
                         "font",
                         "video",
-                        "svg"
+                        "svg",
+                        "data",
+                        "script"
                     ];
                 };
                 readonly contentHash: {
@@ -876,6 +878,15 @@ export declare const compositionSchema: {
                                         readonly pattern: "^[A-Za-z0-9_-]+$";
                                     };
                                 };
+                                readonly assetIds: {
+                                    readonly type: "array";
+                                    readonly description: "The image, SVG, data, and script assets the element may use, each at most once: kadrion.assets holds the data: URL of each image and SVG by its ID, kadrion.data each data asset parsed, and each script runs in this order after the managed clock and before the html (D94.3).";
+                                    readonly items: {
+                                        readonly type: "string";
+                                        readonly description: "ID of an asset of the type that the referring entity expects (D14).";
+                                        readonly pattern: "^[A-Za-z0-9_-]+$";
+                                    };
+                                };
                                 readonly parameters: {
                                     readonly type: "array";
                                     readonly description: "The parameters of the element, each key at most once, sorted by key in UTF-16 code unit order (D78).";
@@ -943,6 +954,94 @@ export declare const compositionSchema: {
                                                     readonly type: "string";
                                                     readonly description: "Lowercase #rrggbb sRGB colour (D15).";
                                                     readonly pattern: "^#[0-9a-f]{6}$";
+                                                };
+                                            }>,
+                                            import("./json-schema.js").ClosedObject<{
+                                                readonly key: {
+                                                    readonly type: "string";
+                                                    readonly description: "The name of the parameter: a letter, then letters, digits, or underscores, so that it is a name in a script and in CSS alike (D78).";
+                                                    readonly pattern: "^[A-Za-z][A-Za-z0-9_]*$";
+                                                };
+                                                readonly type: {
+                                                    readonly type: "string";
+                                                    readonly const: "list";
+                                                };
+                                                readonly value: {
+                                                    readonly type: "array";
+                                                    readonly description: "The items, at most 10 000, each a value for each field (D94.4).";
+                                                    readonly maxItems: 10000;
+                                                    readonly items: {
+                                                        readonly type: "array";
+                                                        readonly description: "One item: a value for each field, in the order of the fields (D94.4).";
+                                                        readonly items: {
+                                                            readonly description: "The value of one field of one item, tagged with its key and type, as an item of a list input is stored: every item has the fields of the first, in the same order (D94.4).";
+                                                            readonly oneOf: readonly [
+                                                                import("./json-schema.js").ClosedObject<{
+                                                                    readonly key: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "The key of a field of the items of a list parameter, unique among its fields; the name of the field in each object (D94.4).";
+                                                                        readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                                    };
+                                                                    readonly type: {
+                                                                        readonly type: "string";
+                                                                        readonly const: "text";
+                                                                    };
+                                                                    readonly value: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "A text (D94.4).";
+                                                                    };
+                                                                }>,
+                                                                import("./json-schema.js").ClosedObject<{
+                                                                    readonly key: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "The key of a field of the items of a list parameter, unique among its fields; the name of the field in each object (D94.4).";
+                                                                        readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                                    };
+                                                                    readonly type: {
+                                                                        readonly type: "string";
+                                                                        readonly const: "number";
+                                                                    };
+                                                                    readonly value: {
+                                                                        readonly type: "number";
+                                                                        readonly description: "A number (D94.4).";
+                                                                        readonly minimum: number;
+                                                                        readonly maximum: 9007199254740991;
+                                                                    };
+                                                                }>,
+                                                                import("./json-schema.js").ClosedObject<{
+                                                                    readonly key: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "The key of a field of the items of a list parameter, unique among its fields; the name of the field in each object (D94.4).";
+                                                                        readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                                    };
+                                                                    readonly type: {
+                                                                        readonly type: "string";
+                                                                        readonly const: "boolean";
+                                                                    };
+                                                                    readonly value: {
+                                                                        readonly type: "boolean";
+                                                                        readonly description: "true or false (D94.4).";
+                                                                    };
+                                                                }>,
+                                                                import("./json-schema.js").ClosedObject<{
+                                                                    readonly key: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "The key of a field of the items of a list parameter, unique among its fields; the name of the field in each object (D94.4).";
+                                                                        readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                                    };
+                                                                    readonly type: {
+                                                                        readonly type: "string";
+                                                                        readonly const: "color";
+                                                                    };
+                                                                    readonly value: {
+                                                                        readonly type: "string";
+                                                                        readonly description: "Lowercase #rrggbb sRGB colour (D15).";
+                                                                        readonly pattern: "^#[0-9a-f]{6}$";
+                                                                    };
+                                                                }>
+                                                            ];
+                                                        };
+                                                    };
                                                 };
                                             }>
                                         ];
@@ -7365,7 +7464,7 @@ export type ParseCompositionResult = ParseOutcome<SchemaVersion>;
 export declare const SUPPORTED_SCHEMA_VERSIONS: readonly SchemaVersion[];
 
 ---- SchemaVersion
-export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32';
+export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32' | '0.33';
 
 ---- SerializeCompositionResult (type only)
 export type SerializeCompositionResult = {

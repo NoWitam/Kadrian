@@ -711,7 +711,6 @@ export function validateSemantics(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032
     | CompositionV032,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
@@ -1055,7 +1054,6 @@ function checkDefinitions(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032
     | CompositionV032,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -1457,7 +1455,6 @@ function checkElements(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032
     | CompositionV032,
   options: SemanticOptions,
 ): ValidationError[] {
@@ -2156,9 +2153,7 @@ function checkTemplate(
       // A list parameter takes a list input of text, number, boolean, and colour fields (D94.4).
       if (
         input.type === 'list' &&
-        input.fields.some(
-          (field) => !['text', 'number', 'boolean', 'color'].includes(field.type as string),
-        )
+        input.fields.some((field) => !['text', 'number', 'boolean', 'color'].includes(field.type))
       ) {
         push(
           'binding-type-mismatch',
@@ -2538,7 +2533,6 @@ function checkTransitions(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032
     | CompositionV032,
 ): ValidationError[] {
   const errors: ValidationError[] = [];

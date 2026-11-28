@@ -448,7 +448,19 @@ export function fillTemplate(
       const node = nodes.get(binding.nodeId);
       const parameters = node?.['parameters'] as Mutable[] | undefined;
       const parameter = parameters?.find((item) => item['key'] === binding.key);
-      if (parameter !== undefined) parameter['value'] = resolved.get(binding.inputId);
+      const input = result.template.inputs.find((candidate) => candidate.id === binding.inputId);
+      if (parameter !== undefined && input?.type === 'list') {
+        // A list parameter stores each item as its fields, in the order of the input's (D94.4).
+        parameter['value'] = itemsOf(binding.inputId).map((item) =>
+          input.fields.map((field) => ({
+            key: field.key,
+            type: field.type,
+            value: item[field.key],
+          })),
+        );
+      } else if (parameter !== undefined) {
+        parameter['value'] = resolved.get(binding.inputId);
+      }
     } else if (binding.kind === 'words') {
       // One timed word for each item, in the order of the items (D57, D77).
       const node = nodes.get(binding.nodeId);

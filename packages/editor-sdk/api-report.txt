@@ -1418,6 +1418,7 @@ export interface SetCustomHtmlArguments {
     readonly nodeId: string;
     readonly html: string;
     readonly fontAssetIds: readonly string[];
+    readonly assetIds: readonly string[];
     readonly parameters: readonly DocumentObject[];
 }
 
@@ -1433,6 +1434,14 @@ export interface SetCustomHtmlArgumentsSchema {
             readonly maxLength: number;
         };
         readonly fontAssetIds: {
+            readonly type: 'array';
+            readonly description: string;
+            readonly items: {
+                readonly type: 'string';
+                readonly description: string;
+            };
+        };
+        readonly assetIds: {
             readonly type: 'array';
             readonly description: string;
             readonly items: {

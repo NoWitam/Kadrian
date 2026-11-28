@@ -107,7 +107,8 @@ export interface EditorSession {
    * node hear a source, that the document did not use yet, and before placing
    * an image whose size the host needs. For an SVG asset, the sanitiser reads
    * its natural size and its view box, or refuses it with `svg-refused`
-   * (D74.6). Fonts have no facts and resolve with `null`.
+   * (D74.6). Fonts, data, and scripts have no facts and resolve with `null`
+   * (D94.3).
    */
   readMediaFacts(asset: PlayerAssetRequest): Promise<MediaFacts | null>;
   /** Calls `listener` with every event until the returned function is called. */
@@ -360,7 +361,7 @@ export async function createEditorSession(options: EditorSessionOptions): Promis
       if (type === 'audio') return readAudio(asset);
       if (type === 'image') return readImage(asset);
       if (type === 'svg') return readSvgFacts(asset);
-      if (type === 'font') return null;
+      if (type === 'font' || type === 'data' || type === 'script') return null;
       throw new PlayerError(
         'invalid-options',
         'readMediaFacts needs an asset { id, type, contentHash }.',

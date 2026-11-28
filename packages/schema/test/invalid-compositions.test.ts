@@ -68,6 +68,8 @@ const ERROR_CODES = [
   'speed-invalid',
   'invalid-corners',
   'invalid-number',
+  'duplicate-asset-reference',
+  'parameter-list-invalid',
 ] as const;
 
 describe('negative fixtures', () => {

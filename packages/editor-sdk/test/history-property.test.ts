@@ -250,6 +250,7 @@ function newNode(next: () => number, id: string): Json {
       height: 10,
       html: '<p>x</p>',
       fontAssetIds: [],
+      assetIds: [],
       parameters: [],
     };
   }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.32",
+  "schemaVersion": "0.33",
   "width": 400,
   "height": 300,
   "safeArea": {
@@ -474,6 +474,7 @@
           "height": 40,
           "html": "<p>E</p>",
           "fontAssetIds": [],
+          "assetIds": [],
           "parameters": []
         }
       ],

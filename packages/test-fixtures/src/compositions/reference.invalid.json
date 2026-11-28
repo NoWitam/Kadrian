@@ -91,7 +91,7 @@
       {
         "op": "replace",
         "path": "/schemaVersion",
-        "value": "0.33"
+        "value": "0.34"
       }
     ],
     "expectedErrors": [
@@ -12479,6 +12479,147 @@
     ],
     "expectedErrors": [
       { "code": "unresolved-asset-reference", "path": "/scenes/0/nodes/3/fontAssetIds/0" }
+    ]
+  },
+  {
+    "name": "custom-html-asset-duplicate",
+    "description": "A Custom HTML element lists each of its assets once (D94.3).",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/3/assetIds",
+        "value": ["asset-image", "asset-image"]
+      }
+    ],
+    "expectedErrors": [
+      { "code": "duplicate-asset-reference", "path": "/scenes/0/nodes/3/assetIds/1" }
+    ]
+  },
+  {
+    "name": "custom-html-asset-not-element-type",
+    "description": "The assets of a Custom HTML element are image, SVG, data, and script assets; a font goes in fontAssetIds (D94.3).",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/3/assetIds",
+        "value": ["asset-font"]
+      }
+    ],
+    "expectedErrors": [{ "code": "asset-type-mismatch", "path": "/scenes/0/nodes/3/assetIds/0" }]
+  },
+  {
+    "name": "custom-html-asset-unresolved",
+    "description": "An asset of a Custom HTML element names an asset of the document (D94.3).",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/3/assetIds",
+        "value": ["asset-missing"]
+      }
+    ],
+    "expectedErrors": [
+      { "code": "unresolved-asset-reference", "path": "/scenes/0/nodes/3/assetIds/0" }
+    ]
+  },
+  {
+    "name": "image-shows-data-asset",
+    "description": "Only a Custom HTML element uses a data asset: an image node shows an image asset (D94.3).",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/assets/-",
+        "value": {
+          "id": "asset-data",
+          "type": "data",
+          "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/1/children/0/assetId",
+        "value": "asset-data"
+      }
+    ],
+    "expectedErrors": [
+      { "code": "asset-type-mismatch", "path": "/scenes/0/nodes/1/children/0/assetId" }
+    ]
+  },
+  {
+    "name": "custom-html-list-uneven",
+    "description": "Every item of a list parameter has the fields of the first, keys and types in the same order (D94.4).",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/3/parameters",
+        "value": [
+          {
+            "key": "rows",
+            "type": "list",
+            "value": [
+              [
+                {
+                  "key": "label",
+                  "type": "text",
+                  "value": "a"
+                },
+                {
+                  "key": "size",
+                  "type": "number",
+                  "value": 1
+                }
+              ],
+              [
+                {
+                  "key": "size",
+                  "type": "number",
+                  "value": 2
+                },
+                {
+                  "key": "label",
+                  "type": "text",
+                  "value": "b"
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "expectedErrors": [
+      { "code": "parameter-list-invalid", "path": "/scenes/0/nodes/3/parameters/0/value/1" }
+    ]
+  },
+  {
+    "name": "custom-html-list-key-repeated",
+    "description": "An item of a list parameter has each key once (D94.4).",
+    "patch": [
+      {
+        "op": "replace",
+        "path": "/scenes/0/nodes/3/parameters",
+        "value": [
+          {
+            "key": "rows",
+            "type": "list",
+            "value": [
+              [
+                {
+                  "key": "size",
+                  "type": "number",
+                  "value": 1
+                },
+                {
+                  "key": "size",
+                  "type": "number",
+                  "value": 2
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "expectedErrors": [
+      { "code": "parameter-list-invalid", "path": "/scenes/0/nodes/3/parameters/0/value/0" }
     ]
   },
   {

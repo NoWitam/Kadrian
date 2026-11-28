@@ -38,6 +38,7 @@ function node(overrides: Partial<CustomHtmlNode> = {}): CustomHtmlNode {
     height: 100,
     html: '',
     fontAssetIds: [],
+    assetIds: [],
     parameters: [],
     ...overrides,
   };
@@ -46,7 +47,7 @@ function node(overrides: Partial<CustomHtmlNode> = {}): CustomHtmlNode {
 /** The script of the head, without its element. */
 function clockScript(head: string): string {
   const start = head.indexOf('<script>') + '<script>'.length;
-  return head.slice(start, head.lastIndexOf('</script>'));
+  return head.slice(start, head.indexOf('</script>', start));
 }
 
 interface Element {

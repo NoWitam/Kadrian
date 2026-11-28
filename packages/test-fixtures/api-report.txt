@@ -9,6 +9,15 @@ export declare const AUDIO_SAMPLE_RATE = 48000;
 ---- AUDIO_SECONDS
 export declare const AUDIO_SECONDS = 10;
 
+---- CHART_DATA
+export declare const CHART_DATA: Readonly<{
+    title: "Zürich";
+    bars: readonly number[];
+}>;
+
+---- CHART_LIBRARY
+export declare const CHART_LIBRARY: string;
+
 ---- ExpectedCustomHtmlExchange
 export interface ExpectedCustomHtmlExchange {
     readonly nodeId: string;
@@ -279,6 +288,9 @@ export declare const cornersComposition: unknown;
 ---- cornersGoldenTimestamps
 export declare const cornersGoldenTimestamps: readonly GoldenTimestamp[];
 
+---- customHtmlAssetsComposition
+export declare const customHtmlAssetsComposition: unknown;
+
 ---- customHtmlComposition
 export declare const customHtmlComposition: unknown;
 
@@ -323,6 +335,9 @@ export declare const framedTextComposition: unknown;
 
 ---- framedTextGoldenTimestamps
 export declare const framedTextGoldenTimestamps: readonly GoldenTimestamp[];
+
+---- generateCustomHtmlAssets
+export declare function generateCustomHtmlAssets(): readonly FixtureAsset[];
 
 ---- generateNumeralFont
 export declare function generateNumeralFont(): Uint8Array;
@@ -429,6 +444,9 @@ export declare const invalidCompositionCasesV030: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV031
 export declare const invalidCompositionCasesV031: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV032
+export declare const invalidCompositionCasesV032: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -524,6 +542,9 @@ export declare const migrationPair030To031: MigrationPair;
 
 ---- migrationPair031To032
 export declare const migrationPair031To032: MigrationPair;
+
+---- migrationPair032To033
+export declare const migrationPair032To033: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -647,6 +668,9 @@ export declare const referenceCompositionV030: unknown;
 
 ---- referenceCompositionV031
 export declare const referenceCompositionV031: unknown;
+
+---- referenceCompositionV032
+export declare const referenceCompositionV032: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

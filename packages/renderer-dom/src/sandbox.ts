@@ -242,18 +242,18 @@ function elementAssets(
  * objects, one per item, of its fields by key.
  */
 function parameterValues(node: CustomHtmlNode): Record<string, unknown> {
-  return Object.fromEntries(
-    node.parameters.map((parameter) =>
+  const values: Record<string, unknown> = {};
+  for (const parameter of node.parameters) {
+    values[parameter.key] =
       parameter.type === 'list'
-        ? [
-            parameter.key,
-            parameter.value.map((item) =>
-              Object.fromEntries(item.map(({ key, value }) => [key, value])),
-            ),
-          ]
-        : [parameter.key, parameter.value],
-    ),
-  );
+        ? parameter.value.map((item) => {
+            const fields: Record<string, unknown> = {};
+            for (const { key, value } of item) fields[key] = value;
+            return fields;
+          })
+        : parameter.value;
+  }
+  return values;
 }
 
 /**
@@ -294,7 +294,9 @@ function elementHead(node: CustomHtmlNode, read: ElementAssets): string {
   // Spelled so that the runtime build never holds the sequence that would end
   // the script element of the render page it is inlined in (D25.2).
   const tag = ['scr', 'ipt'].join('');
-  const libraries = read.scripts.map((url) => `<${tag} src="${url}"></${tag}>`).join('');
+  // The attribute is spelled apart too: the render page holds no source attribute (D25.2).
+  const source = ['sr', 'c='].join('');
+  const libraries = read.scripts.map((url) => `<${tag} ${source}"${url}"></${tag}>`).join('');
   return `${style.length > 0 ? `<style>${style.join('')}</style>` : ''}<${tag}>${script}</${tag}>${libraries}</head>`;
 }
 

@@ -948,6 +948,7 @@ describe('check_custom_html reads the html and lends the render to the host (D78
       nodeId: 'node-custom-html',
       html: '<script>setTimeout(function(){},10);fetch("x")</script>',
       fontAssetIds: [],
+      assetIds: [],
       parameters: [],
     });
     const { bus: tools, calls } = recording(bus);
