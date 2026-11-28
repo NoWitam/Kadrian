@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -54,16 +54,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-linear-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -73,6 +86,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -83,6 +104,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -104,8 +133,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -131,16 +164,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-hold-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -150,6 +196,14 @@
                   },
                   "easing": {
                     "kind": "hold"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -160,6 +214,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -181,8 +243,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -208,16 +274,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-ease-in-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -227,6 +306,14 @@
                   },
                   "easing": {
                     "kind": "ease-in"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -237,6 +324,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -258,8 +353,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -285,16 +384,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-ease-out-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -304,6 +416,14 @@
                   },
                   "easing": {
                     "kind": "ease-out"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -314,6 +434,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -335,8 +463,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -362,16 +494,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-ease-in-out-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -381,6 +526,14 @@
                   },
                   "easing": {
                     "kind": "ease-in-out"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -391,6 +544,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -412,8 +573,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -439,16 +604,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-back-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -462,6 +640,14 @@
                     "y1": 1.56,
                     "x2": 0.64,
                     "y2": 1
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -472,6 +658,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -493,8 +687,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -520,16 +718,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "motion-steps-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -541,6 +752,14 @@
                     "kind": "steps",
                     "count": 4,
                     "position": "end"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -551,6 +770,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -572,8 +799,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -616,10 +847,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
@@ -666,8 +909,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],

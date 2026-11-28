@@ -354,7 +354,7 @@ export async function openRenderSession(options: RenderSessionOptions): Promise<
       async load(documentJson, assets) {
         const visual = assets
           .filter(isBytesAsset)
-          .filter(({ type }) => type === 'image' || type === 'svg' || type === 'font');
+          .filter(({ type }) => type !== 'video' && type !== 'audio');
         const messages = visual.map(({ id, mediaType, bytes }) => ({
           id,
           mediaType,

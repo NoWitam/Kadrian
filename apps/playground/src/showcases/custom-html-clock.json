@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -54,18 +54,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "Kadrion is easy",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 64,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -113,10 +129,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -124,6 +152,7 @@
           "height": 320,
           "html": "<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1d2939}.ball{position:absolute;left:40px;top:30px;width:calc(var(--ball) * 1px);height:calc(var(--ball) * 1px);border-radius:50%;background:var(--accent);animation:slide 4s ease-in-out infinite alternate}@keyframes slide{to{transform:translateX(760px) rotate(180deg);border-radius:12px}}.label{position:absolute;left:40px;top:120px;font:48px \"asset-font\";color:#ffffff;animation:rise 2s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}.bar{position:absolute;left:40px;bottom:20px;width:880px;height:12px;background:#344054}.fill{width:100%;height:100%;background:var(--accent);transform-origin:0 0;animation:grow 6s linear both}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}</style><div class=\"ball\"></div><div class=\"label\">Kadrion</div><div class=\"bar\"><div class=\"fill\"></div></div>",
           "fontAssetIds": ["asset-font"],
+          "assetIds": [],
           "parameters": [
             {
               "key": "accent",

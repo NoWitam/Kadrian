@@ -423,7 +423,9 @@
                 "audio",
                 "font",
                 "video",
-                "svg"
+                "svg",
+                "data",
+                "script"
               ]
             },
             "contentHash": {
@@ -474,7 +476,7 @@
   },
   {
     "name": "add_animation",
-    "description": "Adds one complete animation to a node or an audio clip, at an index of its animations: an ID unused in the document; the property, which the node must not animate yet (position, scale, opacity, rotation, origin, or corners on every node but a background; size, crop, and cornerRadius on an image or a video; color on a text, captions, or a background, which has no other animation; number on a text that shows a number; size, fill (a solid fill only), stroke/color, stroke/width, trim/start, trim/end, and geometry on a shape; volume on a video or an audio clip, which has no other); and at least two keyframes in ascending time, each {timeUs, value, easing}, where the easing says how the value moves from this keyframe to the next one ({\"kind\":\"linear\"} for a constant speed, or any easing set_keyframe_easing describes; the easing of the last keyframe is never read). A position value is an offset {x, y} in pixels added to the base position, a scale value factors {x, y} multiplied with the base scale, an opacity value a factor from 0 to 1, a volume value a factor from 0 to 1 times the volume, moving linearly in decibels (in amplitude to or from 0), eased linear or hold only. The value depends on the property of the animation: rotation, a number of degrees added to the node's rotation; origin, {\"x\":…,\"y\":…} integers in per mille (-1000 to 1000) added to the node's origin; corners, {\"topLeft\":{\"x\":…,\"y\":…},\"topRight\":…,\"bottomRight\":…,\"bottomLeft\":…} offsets in composition pixels added to the node's corners, every frame whose quadrilateral is not convex drawing nothing of the node; size, {\"width\":…,\"height\":…} in composition pixels (rounded) that replaces the node's size; color, \"#rrggbb\" that replaces the node's colour; number, the value of a text's number (a finite number) that replaces it, rounded to its decimals only when written; crop, {\"top\":…,\"right\":…,\"bottom\":…,\"left\":…} integers in per mille that replaces the node's crop; cornerRadius, composition pixels (rounded) that replace the node's corner radius; fill and stroke/color, \"#rrggbb\" that replaces the colour of a shape's solid fill or of its stroke; stroke/width, composition pixels (0 to 1000) that replace the width of its stroke; trim/start and trim/end, integers in per mille (0 to 1000) of the outline that replace where its drawn part starts or ends; geometry, a complete geometry of the structure of the shape's own (its kind, its number of points, its commands in the same order with the same arc flags) that replaces it, every number moving on its own, so that a path morphs. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Refused with unknown-node, duplicate-animation-target, index-out-of-range, id-in-use, and invalid-result. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-custom-html\",\"index\":0,\"animation\":{\"id\":\"anim-html-opacity\",\"property\":\"opacity\",\"keyframes\":[{\"timeUs\":0,\"value\":0,\"easing\":{\"kind\":\"ease-out\"}},{\"timeUs\":1000000,\"value\":1,\"easing\":{\"kind\":\"linear\"}}]}}",
+    "description": "Adds one complete animation to a node or an audio clip, at an index of its animations: an ID unused in the document; the property, which the node must not animate yet (position, scale, opacity, rotation, origin, or corners on every node but a background; size, crop, and cornerRadius on an image or a video; color on a text, captions, or a background, which has no other animation; number on a text that shows a number; size, fill (a solid fill only), stroke/color, stroke/width, trim/start, trim/end, and geometry on a shape; volume on a video or an audio clip, which has no other); and at least two keyframes in ascending time, each {timeUs, value, easing}, where the easing says how the value moves from this keyframe to the next one ({\"kind\":\"linear\"} for a constant speed, or any easing set_keyframe_easing describes; the easing of the last keyframe is never read). A position value is an offset {x, y} in pixels added to the base position; a position animation may state orientToPath after its property and each of its keyframes inTangent and outTangent {x, y} after its easing (set_keyframe_tangents and set_position_orient describe them), and without them its keyframes get zero tangents, so it moves in straight lines, and it does not turn its node; a scale value factors {x, y} multiplied with the base scale, an opacity value a factor from 0 to 1, a volume value a factor from 0 to 1 times the volume, moving linearly in decibels (in amplitude to or from 0), eased linear or hold only. The value depends on the property of the animation: rotation, a number of degrees added to the node's rotation; origin, {\"x\":…,\"y\":…} integers in per mille (-1000 to 1000) added to the node's origin; corners, {\"topLeft\":{\"x\":…,\"y\":…},\"topRight\":…,\"bottomRight\":…,\"bottomLeft\":…} offsets in composition pixels added to the node's corners, every frame whose quadrilateral is not convex drawing nothing of the node; size, {\"width\":…,\"height\":…} in composition pixels (rounded) that replaces the node's size; color, \"#rrggbb\" that replaces the node's colour; number, the value of a text's number (a finite number) that replaces it, rounded to its decimals only when written; crop, {\"top\":…,\"right\":…,\"bottom\":…,\"left\":…} integers in per mille that replaces the node's crop; cornerRadius, composition pixels (rounded) that replace the node's corner radius; fill and stroke/color, \"#rrggbb\" that replaces the colour of a shape's solid fill or of its stroke; stroke/width, composition pixels (0 to 1000) that replace the width of its stroke; trim/start and trim/end, integers in per mille (0 to 1000) of the outline that replace where its drawn part starts or ends; geometry, a complete geometry of the structure of the shape's own (its kind, its number of points, its commands in the same order with the same arc flags) that replaces it, every number moving on its own, so that a path morphs. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Refused with unknown-node, duplicate-animation-target, index-out-of-range, id-in-use, and invalid-result. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-custom-html\",\"index\":0,\"animation\":{\"id\":\"anim-html-opacity\",\"property\":\"opacity\",\"keyframes\":[{\"timeUs\":0,\"value\":0,\"easing\":{\"kind\":\"ease-out\"}},{\"timeUs\":1000000,\"value\":1,\"easing\":{\"kind\":\"linear\"}}]}}",
     "inputSchema": {
       "type": "object",
       "description": "Inserts a complete animation into a node's animations.",
@@ -602,6 +604,96 @@
     }
   },
   {
+    "name": "set_keyframe_tangents",
+    "description": "Bends the path of a position animation at a keyframe: sets its in tangent, which pulls the end of the segment that arrives there, and its out tangent, which pulls the start of the segment that leaves it, as offsets {x, y} from the keyframe's value. Lengths and coordinates are composition pixels, rounded to integers. The segment between two keyframes is the cubic Bézier from the first value through the first value plus its out tangent and the second value plus its in tangent to the second value; when both are zero it is a straight line. The node moves along the length of the path, its speed set by the easing of the segment. Equal and opposite tangents make a smooth curve through the keyframe. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Refused with unknown-animation, animation-property-mismatch when the animation does not animate position, unknown-keyframe when it has no keyframe at that time, and invalid-result for a tangent outside -1000000 to 1000000. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"animationId\":\"anim-group-position\",\"timeUs\":7500000,\"inTangent\":{\"x\":-120,\"y\":0},\"outTangent\":{\"x\":0,\"y\":0}}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Sets the in and out tangents of the keyframe at a time of a position animation, which bend the path through it.",
+      "properties": {
+        "animationId": {
+          "type": "string",
+          "description": "The ID of an animation of the document. It must animate position.",
+          "minLength": 1
+        },
+        "timeUs": {
+          "type": "integer",
+          "description": "The scene time of an existing keyframe, in integer microseconds.",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "inTangent": {
+          "type": "object",
+          "description": "The tangent of the path arriving at the keyframe: the second control point of the segment that ends here is the value plus this offset. In composition pixels from the keyframe's value, from -1000000 to 1000000; each coordinate is rounded to an integer, halves towards +Infinity, and -0 becomes 0.",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "The horizontal offset, growing right."
+            },
+            "y": {
+              "type": "number",
+              "description": "The vertical offset, growing down."
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        },
+        "outTangent": {
+          "type": "object",
+          "description": "The tangent of the path leaving the keyframe: the first control point of the segment that starts here is the value plus this offset. In composition pixels from the keyframe's value, from -1000000 to 1000000; each coordinate is rounded to an integer, halves towards +Infinity, and -0 becomes 0.",
+          "properties": {
+            "x": {
+              "type": "number",
+              "description": "The horizontal offset, growing right."
+            },
+            "y": {
+              "type": "number",
+              "description": "The vertical offset, growing down."
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "animationId",
+        "timeUs",
+        "inTangent",
+        "outTangent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_position_orient",
+    "description": "Turns a node with its path, or stops it: with orientToPath true the node's rotation gains the angle of the direction of its position animation's path at each instant, 0 pointing right and 90 down, so an arrow drawn pointing right flies nose first; false keeps its own rotation. Refused with unknown-animation and animation-property-mismatch when the animation does not animate position. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"animationId\":\"anim-group-position\",\"orientToPath\":true}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Sets whether a position animation turns its node with the direction of its path.",
+      "properties": {
+        "animationId": {
+          "type": "string",
+          "description": "The ID of an animation of the document. It must animate position.",
+          "minLength": 1
+        },
+        "orientToPath": {
+          "type": "boolean",
+          "description": "true adds the angle of the path's direction at each instant to the node's rotation; false leaves the rotation as it is."
+        }
+      },
+      "required": [
+        "animationId",
+        "orientToPath"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "set_scale_keyframe",
     "description": "Sets the factors {x, y} of a scale animation at a time, from 0 to 1000, multiplied with the node's base scale: replaces the value of the keyframe at that time, or inserts one. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Use describe_document to read the IDs of animations and the times of their keyframes. Refused with unknown-animation and animation-property-mismatch when the animation does not animate scale. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"animationId\":\"anim-image-scale\",\"timeUs\":5000000,\"factor\":{\"x\":1.1,\"y\":1.1}}",
     "inputSchema": {
@@ -653,7 +745,7 @@
   },
   {
     "name": "add_keyframe",
-    "description": "Inserts one keyframe given exactly as the document stores it, {timeUs, value, easing}, into an animation, at the place its time gives it; the value must fit the animated property. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Use describe_document to read the IDs of animations and the times of their keyframes. Refused with unknown-animation, keyframe-exists when the time is taken, and invalid-result for a value of the wrong form. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"animationId\":\"anim-title-opacity\",\"keyframe\":{\"timeUs\":9000000,\"value\":0.5,\"easing\":{\"kind\":\"linear\"}}}",
+    "description": "Inserts one keyframe given exactly as the document stores it, {timeUs, value, easing}, into an animation, at the place its time gives it; the value must fit the animated property. A keyframe of a position animation may add inTangent and outTangent {x, y} after its easing, and gets zero tangents without them. Times are integer microseconds (1 second is 1000000), never rounded: a node's lifetime, a keyframe, and a scene's clip are in the time of its scene, from 0 at the scene's start; the composition's own clips are in composition time. Use describe_document to read the IDs of animations and the times of their keyframes. Refused with unknown-animation, keyframe-exists when the time is taken, and invalid-result for a value of the wrong form. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"animationId\":\"anim-title-opacity\",\"keyframe\":{\"timeUs\":9000000,\"value\":0.5,\"easing\":{\"kind\":\"linear\"}}}",
     "inputSchema": {
       "type": "object",
       "description": "Inserts a keyframe given as exact data at the place its time gives it; its value is judged by the document.",
@@ -3025,10 +3117,10 @@
   },
   {
     "name": "set_custom_html",
-    "description": "Replaces the html, the fonts, and the parameters of a Custom HTML element at once. A Custom HTML element is a sandboxed page of width x height pixels with no network: inline HTML, CSS, and scripts only, fonts from font assets alone (font-family is the asset's ID), and no storage. Its clock is the time of its scene, from the node's startUs: CSS animations and transitions, the Web Animations API, requestAnimationFrame (called once per frame, with the time in milliseconds), Date.now, new Date(), and performance.now all read that time, every frame is rendered as if the page had run from time 0, and Math.random restarts from the same seed at every frame, so plain CSS @keyframes animate deterministically without any script. setTimeout and setInterval do not follow it: do not use them. Parameters are read in a script as kadrion.parameters.<key>, and a number or colour also in CSS as var(--<key>); a template binds a parameter to an input of its type. An element that listens to message events speaks the time protocol itself and must answer every kadrion:time message. check_custom_html renders the element at sampled times twice and reports what fails or differs. Refused with invalid-argument when html is longer than 262144 characters, unknown-node, unsupported-node when the node is not Custom HTML, binding-in-use when a template binds a parameter whose value changes, and invalid-result when a font is no font asset of the document or listed twice, or the parameters are not sorted by key. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-custom-html\",\"html\":\"<style>html,body{margin:0;height:100%}#dot{width:40px;height:40px;border-radius:50%;background:var(--accent);animation:move 2s linear infinite alternate}@keyframes move{to{transform:translateX(200px)}}</style><div id=\\\"dot\\\"></div>\",\"fontAssetIds\":[],\"parameters\":[{\"key\":\"accent\",\"type\":\"color\",\"value\":\"#f79009\"}]}",
+    "description": "Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once. A Custom HTML element is a sandboxed page of width x height pixels with no network: inline HTML, CSS, and scripts only, fonts from font assets alone (font-family is the asset's ID), and no storage. Its clock is the time of its scene, from the node's startUs: CSS animations and transitions, the Web Animations API, requestAnimationFrame (called once per frame, with the time in milliseconds), Date.now, new Date(), and performance.now all read that time, every frame is rendered as if the page had run from time 0, and Math.random restarts from the same seed at every frame, so plain CSS @keyframes animate deterministically without any script. setTimeout and setInterval do not follow it: do not use them. Image and SVG assets listed in assetIds are read as kadrion.assets.<id> (a data: URL for an img src), data assets as kadrion.data.<id> (the parsed, frozen JSON), and script assets run in the order of assetIds before the html, after the managed clock. Parameters are read in a script as kadrion.parameters.<key> (a list as an array of objects of its fields by key), and a number or colour also in CSS as var(--<key>); a template binds a parameter to an input of its type. An element that listens to message events speaks the time protocol itself and must answer every kadrion:time message. check_custom_html renders the element at sampled times twice and reports what fails or differs. Refused with invalid-argument when html is longer than 262144 characters, unknown-node, unsupported-node when the node is not Custom HTML, binding-in-use when a template binds a parameter whose value changes, and invalid-result when a font is no font asset of the document or listed twice, an asset is no image, svg, data, or script asset or listed twice, the items of a list parameter differ in their fields, or the parameters are not sorted by key. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-custom-html\",\"html\":\"<style>html,body{margin:0;height:100%}#dot{width:40px;height:40px;border-radius:50%;background:var(--accent);animation:move 2s linear infinite alternate}@keyframes move{to{transform:translateX(200px)}}</style><div id=\\\"dot\\\"></div>\",\"fontAssetIds\":[],\"assetIds\":[],\"parameters\":[{\"key\":\"accent\",\"type\":\"color\",\"value\":\"#f79009\"}]}",
     "inputSchema": {
       "type": "object",
-      "description": "Replaces the html, the fonts, and the parameters of a Custom HTML element at once.",
+      "description": "Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once.",
       "properties": {
         "nodeId": {
           "type": "string",
@@ -3048,9 +3140,17 @@
             "description": "The ID of a font asset of the document."
           }
         },
+        "assetIds": {
+          "type": "array",
+          "description": "The IDs of the image, svg, data, and script assets the element uses, each once, in the order its scripts run; images and SVGs are read as kadrion.assets.<id> (a data: URL), data as kadrion.data.<id> (parsed JSON), and scripts run before the html; an empty list for none.",
+          "items": {
+            "type": "string",
+            "description": "The ID of an image, svg, data, or script asset of the document."
+          }
+        },
         "parameters": {
           "type": "array",
-          "description": "The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb); an empty list for none.",
+          "description": "The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb), or list with a value of items, each an array of {key, type, value} fields of those four types, every item with the fields of the first; an empty list for none.",
           "items": {
             "type": "object",
             "description": "One parameter, as the document stores it."
@@ -3061,6 +3161,7 @@
         "nodeId",
         "html",
         "fontAssetIds",
+        "assetIds",
         "parameters"
       ],
       "additionalProperties": false
@@ -3172,8 +3273,62 @@
     }
   },
   {
+    "name": "morph_shape",
+    "description": "Morphs a shape node through two or more geometries of any kinds — a rect, an ellipse, a polygon, or a path — over time, in one step. Every geometry, the shape's own first, is matched to one path of moves, cubic curves, and closes that draws what it drew (a rect and an ellipse in the shape's box of width and height), with as many curves in each, the start of every closed outline turned to the nearest point of the shape's own; the shape's geometry becomes its matched path, and the shape gets a geometry animation with animationId through the matched keyframes, each with its timeUs and its easing as any keyframe. A shape that already has a geometry animation is refused with duplicate-animation-target: remove_animation first. Use set_shape_geometry and add_animation instead when the geometries already share one structure. The fill rule is that of the shape's own geometry (nonzero for a rect, an ellipse, or a polygon). It is one step: all or nothing, and one undo reverts it. Times are integer microseconds of the time of the shape's scene (1 second is 1000000). Refused with invalid-argument (fewer than two keyframes, a geometry it cannot read, more than 1000 commands matched), unknown-node, unsupported-node for anything but a shape, duplicate-animation-target, id-in-use, and whatever set_shape_geometry and add_animation refuse; the error of a refused step names the index of its call. Returns the edited document and the IDs it created.\n\nExample arguments: {\"nodeId\":\"shape-ellipse\",\"animationId\":\"anim-ellipse-morph\",\"keyframes\":[{\"timeUs\":0,\"geometry\":{\"kind\":\"ellipse\"},\"easing\":{\"kind\":\"ease-in-out\"}},{\"timeUs\":1000000,\"geometry\":{\"kind\":\"polygon\",\"points\":[{\"x\":70,\"y\":0},{\"x\":140,\"y\":100},{\"x\":0,\"y\":100}]},\"easing\":{\"kind\":\"linear\"}}]}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Morphs a shape through two or more geometries of any kinds in one step: each is matched to one structure of cubic segments that draws what it drew, the shape's own geometry first, and the shape gets a geometry animation through the keyframes (D94.2).",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "The stable ID of a shape node without a geometry animation, a child of a group included.",
+          "minLength": 1
+        },
+        "animationId": {
+          "type": "string",
+          "description": "An ID unused in the document, for the new geometry animation.",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "keyframes": {
+          "type": "array",
+          "description": "At least two keyframes in ascending time, each a geometry the shape shows at that time: a rect (cornerRadius), an ellipse, a polygon (points), or a path (fillRule, commands, the first a move), in composition pixels of the node's box (D73). The shape's own geometry is matched too and keeps drawing what it drew.",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "timeUs": {
+                "type": "integer",
+                "description": "The keyframe's time in integer microseconds of the scene, as any keyframe (D18)."
+              },
+              "geometry": {
+                "type": "object",
+                "description": "The geometry at that time, of any kind (D73)."
+              },
+              "easing": {
+                "type": "object",
+                "description": "The easing towards the next keyframe, as any keyframe has, for example {\"kind\":\"linear\"} or {\"kind\":\"ease-in-out\"} (D67)."
+              }
+            },
+            "required": [
+              "timeUs",
+              "geometry",
+              "easing"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "nodeId",
+        "animationId",
+        "keyframes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "check_custom_html",
-    "description": "Checks one Custom HTML element of the current document and changes nothing. It reads its html for what the sandbox refuses or the managed clock does not drive — network requests and loaded resources (network), setTimeout and setInterval (timer), the document timeline and event time stamps (wall-clock), storage and cookies (storage), and navigation, links, and forms (navigation) — each with the offset and the text it matched; and where the host can render, it renders the element alone at sampled times of its lifetime twice, the second time in the reverse order, and reports a time it did not answer (no-acknowledgement), a document it navigated to (navigated), a frame that differs between the two renders (frames-differ, the mark of state kept from frame to frame or read from a clock it does not drive), and any other failure (render-failed). Returns the findings, and the render report or null when the host renders nothing. Call it after set_custom_html, and fix every finding before relying on the element. Refused with unknown-node when the document has no node of that ID, and with unsupported-node when the node is no Custom HTML.\n\nExample arguments: {\"nodeId\":\"node-custom-html\"}",
+    "description": "Checks one Custom HTML element of the current document and changes nothing. It reads its html for what the sandbox refuses or the managed clock does not drive — network requests and loaded resources, an image whose source is no data: URL among them (network), setTimeout and setInterval (timer), the document timeline and event time stamps (wall-clock), storage and cookies (storage), and navigation, links, and forms (navigation) — each with the offset and the text it matched; and where the host can render, it renders the element alone at sampled times of its lifetime twice, the second time in the reverse order, and reports a time it did not answer (no-acknowledgement), a document it navigated to (navigated), assets over the limits of an element (too-large), a frame that differs between the two renders (frames-differ, the mark of state kept from frame to frame or read from a clock it does not drive), and any other failure (render-failed). Returns the findings, and the render report or null when the host renders nothing. Call it after set_custom_html, and fix every finding before relying on the element. Refused with unknown-node when the document has no node of that ID, and with unsupported-node when the node is no Custom HTML.\n\nExample arguments: {\"nodeId\":\"node-custom-html\"}",
     "inputSchema": {
       "type": "object",
       "description": "The element to check.",
@@ -3228,6 +3383,8 @@
                   "remove_animation",
                   "set_opacity_keyframe",
                   "set_position_keyframe",
+                  "set_keyframe_tangents",
+                  "set_position_orient",
                   "set_scale_keyframe",
                   "add_keyframe",
                   "remove_keyframe",

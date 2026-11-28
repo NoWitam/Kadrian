@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -59,10 +59,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -123,10 +135,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -187,10 +211,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -251,10 +287,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -315,10 +363,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -379,10 +439,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],

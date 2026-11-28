@@ -7,12 +7,16 @@
  * and the frames of the fixture meet their golden frames (D26.5). The render
  * check of `check_custom_html` finds nothing in them, and finds the frames of an
  * element that counts its frames or reads the document timeline; so does the
- * command `kadrion check-custom-html` (D93).
+ * command `kadrion check-custom-html` (D93). An element with an image, an SVG,
+ * data, a script, and a list (D94.3, D94.4) renders the same way in both
+ * hosts, and the time to its first frame is measured for growing assets.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+
+import { createHash } from 'node:crypto';
 
 import {
   checkCustomHtml,
@@ -20,10 +24,14 @@ import {
   renderFrames,
   type LaunchedChromium,
 } from '@kadrion/producer';
+import { MAX_CUSTOM_HTML_ASSET_BYTES, MAX_CUSTOM_HTML_ELEMENT_BYTES } from '@kadrion/renderer-dom';
 import {
+  customHtmlAssetsComposition,
   customHtmlComposition,
   customHtmlGoldenTimestamps,
+  generateCustomHtmlAssets,
   generateReferenceAssets,
+  generateSvgAsset,
 } from '@kadrion/test-fixtures';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -295,4 +303,201 @@ describe('the golden frames of the Custom HTML fixture (D26.5)', () => {
       expect(found?.differingPixels, String(timeUs)).toBe(0);
     }
   }, 120_000);
+});
+
+/** The assets of `customHtmlAssetsComposition`: the reference image and font, the badge, data, and a script. */
+const CHART_ASSETS = [
+  ...generateReferenceAssets().filter(({ id }) => id !== 'asset-audio'),
+  generateSvgAsset(),
+  ...generateCustomHtmlAssets(),
+];
+const chartResolver = ({ id }: { readonly id: string }): (typeof CHART_ASSETS)[number] | null =>
+  CHART_ASSETS.find((asset) => asset.id === id) ?? null;
+const CHART_TIMES = [0, 200_000, 400_000, 800_000, 1_200_000, 1_566_666];
+
+describe('an element with an image, an SVG, data, a script, and a list (D94.3, D94.4)', () => {
+  async function chartFrames(timesUs: readonly number[]): Promise<Map<number, Uint8Array>> {
+    const { frames } = await renderFrames({
+      document: customHtmlAssetsComposition,
+      resolveAsset: chartResolver,
+      timesUs,
+      chromium,
+    });
+    return new Map(frames.map(({ timeUs, png }) => [timeUs, png]));
+  }
+
+  it('gives the same pixels forward, backward, and shuffled, and its bars grow', async () => {
+    const forward = await chartFrames(CHART_TIMES);
+    const backward = await chartFrames([...CHART_TIMES].reverse());
+    const shuffled = await chartFrames([
+      ...CHART_TIMES.filter((_, at) => at % 2 === 1),
+      ...CHART_TIMES.filter((_, at) => at % 2 === 0),
+    ]);
+    for (const timeUs of CHART_TIMES) {
+      const a = forward.get(timeUs);
+      const b = backward.get(timeUs);
+      const c = shuffled.get(timeUs);
+      if (a === undefined || b === undefined || c === undefined) {
+        throw new Error(`No frame at ${String(timeUs)}.`);
+      }
+      expect(samePixels(a, b), pixelReport(`backward at ${String(timeUs)}`, a, b)).toBe(true);
+      expect(samePixels(a, c), pixelReport(`shuffled at ${String(timeUs)}`, a, c)).toBe(true);
+    }
+    const early = forward.get(200_000);
+    const late = forward.get(800_000);
+    const end = forward.get(1_566_666);
+    const settled = forward.get(1_200_000);
+    if (early === undefined || late === undefined || end === undefined || settled === undefined) {
+      throw new Error('No frames.');
+    }
+    // The bars grow over the first second, from the data and by the script, and then stay.
+    expect(samePixels(early, late)).toBe(false);
+    expect(samePixels(settled, end)).toBe(true);
+    // The image, the badge, the title, and the rows are drawn from the first frame on.
+    const first = decodePng(forward.get(0) ?? new Uint8Array());
+    const background = decodePng(
+      (
+        await renderFrames({
+          document: withChartHtml(''),
+          resolveAsset: chartResolver,
+          timesUs: [0],
+          chromium,
+        })
+      ).frames[0]?.png ?? new Uint8Array(),
+    );
+    expect(difference(first, background).differingPixels).toBeGreaterThan(20_000);
+  }, 240_000);
+
+  it('finds nothing with the render check', async () => {
+    const check = await checkCustomHtml({
+      document: customHtmlAssetsComposition,
+      nodeId: 'html-chart',
+      resolveAsset: chartResolver,
+      chromium,
+    });
+    expect(check.problems).toEqual([]);
+  }, 120_000);
+
+  it('is shown by the Player pixel for pixel as the Producer renders it, seeking backward', async () => {
+    const host = await openConformanceHost(
+      chromium,
+      JSON.stringify(customHtmlAssetsComposition),
+      CHART_ASSETS,
+    );
+    try {
+      const produced = await chartFrames(CHART_TIMES);
+      const report: { timeUs: number; differingPixels: number }[] = [];
+      for (const timeUs of [...CHART_TIMES].reverse()) {
+        const shown = await seekAndCapture(host, timeUs, null);
+        const expected = produced.get(timeUs);
+        if (expected === undefined) throw new Error(`No frame at ${String(timeUs)}.`);
+        report.push({
+          timeUs,
+          differingPixels: difference(decodePng(expected), decodePng(shown.png)).differingPixels,
+        });
+      }
+      writeReport('custom-html-ai/assets-player-parity.json', {
+        environment: pinnedRun(chromium),
+        report,
+      });
+      expect(report.filter(({ differingPixels }) => differingPixels > 0)).toEqual([]);
+    } finally {
+      await closeConformanceHost(host);
+    }
+  }, 180_000);
+});
+
+/** The fixture of Custom HTML assets with the html of its element replaced. */
+function withChartHtml(html: string): unknown {
+  const draft = structuredClone(customHtmlAssetsComposition) as {
+    scenes: { nodes: { id: string; html?: string }[] }[];
+  };
+  const node = draft.scenes[0]?.nodes.find(({ id }) => id === 'html-chart');
+  if (node === undefined) throw new Error('No element.');
+  node.html = html;
+  return draft;
+}
+
+/**
+ * The limits of D94.3, measured (question 3 of D94): an element with one
+ * script and one data asset of `size` bytes each, rendered at its first frame;
+ * the time over that of the same element without assets.
+ */
+describe('the limits of the assets of an element (D94.3)', () => {
+  function sized(size: number): {
+    readonly document: unknown;
+    readonly assets: readonly { id: string; mediaType: string; bytes: Uint8Array }[];
+  } {
+    if (size === 0) return { document: withChartHtml('<div></div>'), assets: [] };
+    const script = new Uint8Array(size).fill(0x20);
+    script.set(new TextEncoder().encode('/*'), 0);
+    script.set(new TextEncoder().encode('*/'), size - 2);
+    const data = new Uint8Array(size).fill(0x61);
+    data[0] = 0x22;
+    data[size - 1] = 0x22;
+    const hash = (bytes: Uint8Array): string =>
+      `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+    const draft = structuredClone(customHtmlAssetsComposition) as {
+      assets: { id: string; type: string; contentHash: string }[];
+      scenes: { nodes: Record<string, unknown>[] }[];
+    };
+    draft.assets.push(
+      { id: 'asset-big-script', type: 'script', contentHash: hash(script) },
+      { id: 'asset-big-data', type: 'data', contentHash: hash(data) },
+    );
+    const node = draft.scenes[0]?.nodes.find(({ id }) => id === 'html-chart');
+    if (node === undefined) throw new Error('No element.');
+    node['html'] =
+      '<div id="n"></div><script>document.getElementById("n").textContent=String(kadrion.data["asset-big-data"].length)</script>';
+    node['fontAssetIds'] = [];
+    node['assetIds'] = ['asset-big-script', 'asset-big-data'];
+    return {
+      document: draft,
+      assets: [
+        { id: 'asset-big-script', mediaType: 'text/javascript', bytes: script },
+        { id: 'asset-big-data', mediaType: 'application/json', bytes: data },
+      ],
+    };
+  }
+
+  it('records the time to the first frame of growing assets, under a tenth of the acknowledgement timeout at the limits', async () => {
+    const rows: { size: number; elementBytes: number; milliseconds: number }[] = [];
+    const measure = async (size: number): Promise<number> => {
+      const { document, assets } = sized(size);
+      const times: number[] = [];
+      // The least of seven runs: what the assets cost, without the noise of the machine.
+      for (let run = 0; run < 7; run += 1) {
+        const started = performance.now();
+        await renderFrames({
+          document,
+          resolveAsset: ({ id }) =>
+            assets.find((asset) => asset.id === id) ?? chartResolver({ id }),
+          timesUs: [0],
+          chromium,
+        });
+        times.push(performance.now() - started);
+      }
+      return Math.min(...times);
+    };
+    const baseline = await measure(0);
+    for (const size of [
+      MAX_CUSTOM_HTML_ASSET_BYTES / 4,
+      MAX_CUSTOM_HTML_ASSET_BYTES / 2,
+      MAX_CUSTOM_HTML_ASSET_BYTES,
+    ]) {
+      const milliseconds = (await measure(size)) - baseline;
+      rows.push({ size, elementBytes: 2 * size, milliseconds: Math.round(milliseconds) });
+    }
+    writeReport('custom-html-ai/asset-limits.json', {
+      environment: pinnedRun(chromium),
+      baselineMilliseconds: Math.round(baseline),
+      maxAssetBytes: MAX_CUSTOM_HTML_ASSET_BYTES,
+      maxElementBytes: MAX_CUSTOM_HTML_ELEMENT_BYTES,
+      rows,
+    });
+    expect(2 * MAX_CUSTOM_HTML_ASSET_BYTES).toBeLessThanOrEqual(MAX_CUSTOM_HTML_ELEMENT_BYTES);
+    if (!pinnedRun(chromium).pinned) return;
+    const atLimit = rows.find(({ size }) => size === MAX_CUSTOM_HTML_ASSET_BYTES);
+    expect(atLimit?.milliseconds ?? Number.POSITIVE_INFINITY).toBeLessThan(200);
+  }, 600_000);
 });

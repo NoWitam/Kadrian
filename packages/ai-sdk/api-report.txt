@@ -19,7 +19,7 @@ export interface CustomHtmlRenderCheck {
 
 ---- CustomHtmlRenderProblem (type only)
 export interface CustomHtmlRenderProblem {
-    readonly code: 'no-acknowledgement' | 'navigated' | 'frames-differ' | 'render-failed';
+    readonly code: 'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
     readonly timeUs: number | null;
     readonly message: string;
 }
@@ -77,7 +77,7 @@ export interface ToolDefinition {
 }
 
 ---- ToolInputSchema (type only)
-export type ToolInputSchema = CommandArgumentsSchema | ClosedObjectSchema<never> | ClosedObjectSchema<'nodeId'> | RunTransactionInputSchema | ClipTransitionAtCutArgumentsSchema | FreezeFrameArgumentsSchema;
+export type ToolInputSchema = CommandArgumentsSchema | ClosedObjectSchema<never> | ClosedObjectSchema<'nodeId'> | RunTransactionInputSchema | ClipTransitionAtCutArgumentsSchema | FreezeFrameArgumentsSchema | ShapeMorphArgumentsSchema;
 
 ---- ToolResult (type only)
 export type ToolResult = {

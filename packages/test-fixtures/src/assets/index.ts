@@ -6,11 +6,13 @@
  * fails when a generator and a hash drift apart.
  */
 import { generateAudio } from './audio.js';
+import { generateChartData, generateChartLibrary } from './custom-html.js';
 import { generateFont, generateNumeralFont, generateProportionalFont } from './font.js';
 import { generateImage } from './image.js';
 import { generateSvg } from './svg.js';
 
 export { AUDIO_SAMPLE_RATE, AUDIO_SECONDS } from './audio.js';
+export { CHART_DATA, CHART_LIBRARY } from './custom-html.js';
 export {
   FONT_FAMILY_NAME,
   FONT_GLYPHS,
@@ -65,6 +67,17 @@ export function generateReferenceAssets(): readonly FixtureAsset[] {
  */
 export function generateSvgAsset(): FixtureAsset {
   return { id: 'asset-svg', mediaType: 'image/svg+xml', bytes: generateSvg() };
+}
+
+/**
+ * The data and script assets of the composition of Custom HTML assets
+ * (D94.3), apart from the reference assets: fresh bytes on every call.
+ */
+export function generateCustomHtmlAssets(): readonly FixtureAsset[] {
+  return [
+    { id: 'asset-chart-data', mediaType: 'application/json', bytes: generateChartData() },
+    { id: 'asset-chart-library', mediaType: 'text/javascript', bytes: generateChartLibrary() },
+  ];
 }
 
 /**

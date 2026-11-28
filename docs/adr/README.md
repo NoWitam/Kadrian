@@ -101,6 +101,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D91](D91-four-corners-and-a-number-in-text.md)               | Four corners of a node and a number in a text: schema 0.30 and 0.31                          | Accepted          |
 | [D92](D92-segment-keys-and-a-join-of-earlier-segments.md)     | The key of a segment, a grid of spans, and a join of segments of earlier renders             | Accepted          |
 | [D93](D93-the-command-check-custom-html.md)                   | The command `kadrion check-custom-html`                                                      | Accepted          |
+| [D94](D94-a-motion-path-a-morph-and-html-assets.md)           | A motion path, shapes matched for a morph, and assets and a list in Custom HTML              | Accepted          |
 
 ## Provenance of D01–D10
 

@@ -30,6 +30,19 @@ export type {
   FreezeFrameArgumentsSchema,
   FreezeFrameMode,
 } from './freeze.js';
+export {
+  MAX_MATCHED_COMMANDS,
+  matchShapeGeometries,
+  shapeMorph,
+  shapeMorphArgumentsSchema,
+} from './shape-morph.js';
+export type {
+  PathGeometry,
+  ShapeBox,
+  ShapeMorphArguments,
+  ShapeMorphArgumentsSchema,
+  ShapeMorphKeyframe,
+} from './shape-morph.js';
 export type {
   BusChange,
   BusListener,
@@ -73,6 +86,8 @@ export {
   setNodeSizeArgumentsSchema,
   setOpacityKeyframeArgumentsSchema,
   setPositionKeyframeArgumentsSchema,
+  setKeyframeTangentsArgumentsSchema,
+  setPositionOrientArgumentsSchema,
   setScaleKeyframeArgumentsSchema,
   setTextContentArgumentsSchema,
   setTextFontArgumentsSchema,
@@ -444,6 +459,12 @@ export type {
   SetPositionKeyframeArguments,
   SetPositionKeyframeArgumentsSchema,
   SetPositionKeyframeCommand,
+  SetKeyframeTangentsArguments,
+  SetKeyframeTangentsArgumentsSchema,
+  SetKeyframeTangentsCommand,
+  SetPositionOrientArguments,
+  SetPositionOrientArgumentsSchema,
+  SetPositionOrientCommand,
   SetScaleKeyframeArguments,
   SetScaleKeyframeArgumentsSchema,
   SetScaleKeyframeCommand,

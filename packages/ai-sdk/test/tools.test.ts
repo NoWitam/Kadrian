@@ -505,6 +505,8 @@ const SETUP: { readonly [T in Command['type']]: readonly Command[] } = {
   RemoveAnimation: [],
   SetOpacityKeyframe: [],
   SetPositionKeyframe: [],
+  SetKeyframeTangents: [],
+  SetPositionOrient: [],
   SetScaleKeyframe: [],
   AddKeyframe: [],
   RemoveKeyframe: [
@@ -932,7 +934,7 @@ describe('each tool accepts exactly what its inputSchema accepts (D31.9, D46.4)'
   );
 
   it('covers every command type', () => {
-    expect(TOOL_CATALOGUE.slice(1, -4).map(({ name }) => name)).toEqual(
+    expect(TOOL_CATALOGUE.slice(1, -5).map(({ name }) => name)).toEqual(
       COMMAND_TYPES.map(toolNameOf),
     );
   });
@@ -946,6 +948,7 @@ describe('check_custom_html reads the html and lends the render to the host (D78
       nodeId: 'node-custom-html',
       html: '<script>setTimeout(function(){},10);fetch("x")</script>',
       fontAssetIds: [],
+      assetIds: [],
       parameters: [],
     });
     const { bus: tools, calls } = recording(bus);

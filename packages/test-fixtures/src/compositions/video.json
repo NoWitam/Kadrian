@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -59,17 +59,32 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
-          "speed": { "num": 1, "den": 1 },
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
           "reverse": false,
           "width": 320,
           "height": 180,
@@ -89,8 +104,12 @@
           "fadeInUs": 0,
           "fadeOutUs": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -116,10 +135,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -139,8 +170,12 @@
           },
           "cornerRadius": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -166,17 +201,32 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
           "sourceStartUs": 500000,
           "sourceStartRemainder": 0,
-          "speed": { "num": 1, "den": 1 },
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
           "reverse": false,
           "width": 160,
           "height": 160,
@@ -196,8 +246,12 @@
           "fadeInUs": 0,
           "fadeOutUs": 0,
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -223,16 +277,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "anim-group-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -242,6 +309,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -252,6 +327,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
@@ -281,17 +364,32 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
               "assetId": "asset-video",
               "sourceStartUs": 1000000,
               "sourceStartRemainder": 0,
-              "speed": { "num": 1, "den": 1 },
+              "speed": {
+                "num": 1,
+                "den": 1
+              },
               "reverse": false,
               "width": 280,
               "height": 200,
@@ -311,8 +409,12 @@
               "fadeInUs": 0,
               "fadeOutUs": 0,
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             },
             {
@@ -338,10 +440,22 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
@@ -361,14 +475,22 @@
               },
               "cornerRadius": 0,
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],

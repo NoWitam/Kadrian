@@ -79,52 +79,56 @@ Added for this phase:
 The order puts the two pieces that can be measured without a schema change
 first, so that the schema step only wires what is already proven.
 
-| Order | PR     | Subject                                                   | Schema | Runtime build | Player dist | Q14 | Size |
-| ----: | ------ | --------------------------------------------------------- | ------ | ------------- | ----------- | --- | ---- |
-|     1 | PR-58  | D82 and this roadmap (documents only)                     | —      | —             | —           | —   | S    |
-|     2 | PR-59  | The time map and the stretch of sound (library only)      | —      | no (checked)  | —           | —   | M    |
-|     3 | PR-60  | Decoding backwards in the Player and the Producer         | —      | —             | yes         | yes | M    |
-|     4 | PR-61  | Schema `0.24`: speed, freeze, and reverse in both hosts   | `0.24` | yes           | yes         | yes | L    |
-|     5 | PR-62  | Commands and tools: speed, reverse, and a freeze frame    | —      | —             | —           | —   | M    |
-|     6 | PR-64  | D83 (documents only)                                      | —      | —             | —           | —   | S    |
-|     7 | PR-65  | Font metrics and measured lines (library only)            | —      | no (checked)  | —           | —   | M    |
-|     8 | PR-66  | Schema `0.25`: the frame, alignment, the width mode, W5   | `0.25` | yes           | yes         | yes | L    |
-|     9 | PR-67  | `SetNodeSize` on a text, descriptions, the budget of W6   | —      | —             | —           | —   | S    |
-|    10 | PR-63  | Showcases, the host guide, and the release                | —      | —             | —           | —   | S    |
-|    11 | PR-68  | The host guide and a showcase of D83 (with PR-63)         | —      | —             | —           | —   | S    |
-|    12 | PR-69  | D84 (documents only)                                      | —      | —             | —           | —   | S    |
-|    13 | PR-70  | Inflate and the WOFF container (library only)             | —      | no (checked)  | —           | —   | M    |
-|    14 | PR-71  | Brotli, the dictionary, and the WOFF2 container           | —      | no (checked)  | —           | —   | L    |
-|    15 | PR-72  | `fontMetrics` reads WOFF and WOFF2 in both hosts          | —      | yes           | yes         | yes | M    |
-|    16 | PR-73  | The host guide, the README, and the release               | —      | —             | —           | —   | S    |
-|    17 | PR-74  | D85 (documents only)                                      | —      | —             | —           | —   | S    |
-|    18 | PR-75  | The volume curve on the grid and the envelope (library)   | —      | no (checked)  | —           | —   | M    |
-|    19 | PR-76  | Schema `0.26`: a video's fades and volume curves, mixed   | `0.26` | yes           | yes         | yes | L    |
-|    20 | PR-77  | Commands and tools: fades of a video, a clip's animations | —      | —             | —           | —   | S    |
-|    21 | PR-78  | The host guide, ducking as keyframes, and the release     | —      | —             | —           | —   | S    |
-|    22 | PR-80  | D86 and D87 (documents only)                              | —      | —             | —           | —   | S    |
-|    23 | PR-79  | The reader of the decoder's output, one frame at a time   | —      | —             | —           | —   | S    |
-|    24 | PR-81  | D86: the mark of a frame, the test under load, `v0.9.1`   | —      | —             | —           | —\* | M    |
-|    25 | PR-82  | D87: the forward stream and the pool of workers           | —      | —             | yes         | —   | M    |
-|    26 | PR-83  | D87: protocol version 3 and the canvas of a video node    | —      | yes           | yes         | yes | M    |
-|    27 | PR-84  | D87: the host guide and the release                       | —      | —             | —           | —   | S    |
-|    28 | PR-85  | D88 and its roadmap rows (documents only)                 | —      | —             | —           | —   | S    |
-|    29 | PR-86  | D88: the fast capture of an export, manifest version 6    | —      | —             | —           | —   | M    |
-|    30 | PR-87  | D88: a first start that seeks in an export, host guide    | —      | —             | —           | —†  | M    |
-|    31 | PR-88  | D89 and its roadmap rows (documents only)                 | —      | —             | —           | —   | S    |
-|    32 | PR-89  | D89: schema `0.27`, the flip of a node and its command    | `0.27` | yes           | yes         | yes | M    |
-|    33 | PR-90  | D89: schema `0.28`, the clear and transparent stills      | `0.28` | yes           | yes         | yes | M    |
-|    34 | PR-91  | D89: schema `0.29`, a still canvas up to 8192             | `0.29` | yes           | yes         | yes | M    |
-|    35 | PR-92  | D89: the host guide and the release                       | —      | —             | —           | —   | S    |
-|    36 | PR-93  | D90: every changed tile rastered whole, `v0.12.1`         | —      | —             | —           | yes | S    |
-|    37 | PR-94  | D91 and its roadmap rows (documents only)                 | —      | —             | —           | —   | S    |
-|    38 | PR-95  | D91: schema `0.30`, four corners of a node and a command  | `0.30` | yes           | yes         | yes | M    |
-|    39 | PR-96  | D91: schema `0.31`, a number in a text and a command      | `0.31` | yes           | yes         | yes | L    |
-|    40 | PR-97  | D91: the host guide, a showcase, and `v0.13.0`            | —      | —             | —           | —   | S    |
-|    41 | PR-98  | D92 and D93 and their roadmap rows (documents only)       | —      | —             | —           | —   | S    |
-|    42 | PR-99  | D92: the keys of segments and `segment-keys`              | —      | —             | —           | —   | M    |
-|    43 | PR-100 | D92: a grid of spans and the join by keys                 | —      | —             | —           | —   | L    |
-|    44 | PR-101 | D93: `check-custom-html`, the host guide, `v0.14.0`       | —      | —             | —           | —   | S    |
+| Order | PR     | Subject                                                      | Schema | Runtime build | Player dist | Q14 | Size |
+| ----: | ------ | ------------------------------------------------------------ | ------ | ------------- | ----------- | --- | ---- |
+|     1 | PR-58  | D82 and this roadmap (documents only)                        | —      | —             | —           | —   | S    |
+|     2 | PR-59  | The time map and the stretch of sound (library only)         | —      | no (checked)  | —           | —   | M    |
+|     3 | PR-60  | Decoding backwards in the Player and the Producer            | —      | —             | yes         | yes | M    |
+|     4 | PR-61  | Schema `0.24`: speed, freeze, and reverse in both hosts      | `0.24` | yes           | yes         | yes | L    |
+|     5 | PR-62  | Commands and tools: speed, reverse, and a freeze frame       | —      | —             | —           | —   | M    |
+|     6 | PR-64  | D83 (documents only)                                         | —      | —             | —           | —   | S    |
+|     7 | PR-65  | Font metrics and measured lines (library only)               | —      | no (checked)  | —           | —   | M    |
+|     8 | PR-66  | Schema `0.25`: the frame, alignment, the width mode, W5      | `0.25` | yes           | yes         | yes | L    |
+|     9 | PR-67  | `SetNodeSize` on a text, descriptions, the budget of W6      | —      | —             | —           | —   | S    |
+|    10 | PR-63  | Showcases, the host guide, and the release                   | —      | —             | —           | —   | S    |
+|    11 | PR-68  | The host guide and a showcase of D83 (with PR-63)            | —      | —             | —           | —   | S    |
+|    12 | PR-69  | D84 (documents only)                                         | —      | —             | —           | —   | S    |
+|    13 | PR-70  | Inflate and the WOFF container (library only)                | —      | no (checked)  | —           | —   | M    |
+|    14 | PR-71  | Brotli, the dictionary, and the WOFF2 container              | —      | no (checked)  | —           | —   | L    |
+|    15 | PR-72  | `fontMetrics` reads WOFF and WOFF2 in both hosts             | —      | yes           | yes         | yes | M    |
+|    16 | PR-73  | The host guide, the README, and the release                  | —      | —             | —           | —   | S    |
+|    17 | PR-74  | D85 (documents only)                                         | —      | —             | —           | —   | S    |
+|    18 | PR-75  | The volume curve on the grid and the envelope (library)      | —      | no (checked)  | —           | —   | M    |
+|    19 | PR-76  | Schema `0.26`: a video's fades and volume curves, mixed      | `0.26` | yes           | yes         | yes | L    |
+|    20 | PR-77  | Commands and tools: fades of a video, a clip's animations    | —      | —             | —           | —   | S    |
+|    21 | PR-78  | The host guide, ducking as keyframes, and the release        | —      | —             | —           | —   | S    |
+|    22 | PR-80  | D86 and D87 (documents only)                                 | —      | —             | —           | —   | S    |
+|    23 | PR-79  | The reader of the decoder's output, one frame at a time      | —      | —             | —           | —   | S    |
+|    24 | PR-81  | D86: the mark of a frame, the test under load, `v0.9.1`      | —      | —             | —           | —\* | M    |
+|    25 | PR-82  | D87: the forward stream and the pool of workers              | —      | —             | yes         | —   | M    |
+|    26 | PR-83  | D87: protocol version 3 and the canvas of a video node       | —      | yes           | yes         | yes | M    |
+|    27 | PR-84  | D87: the host guide and the release                          | —      | —             | —           | —   | S    |
+|    28 | PR-85  | D88 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    29 | PR-86  | D88: the fast capture of an export, manifest version 6       | —      | —             | —           | —   | M    |
+|    30 | PR-87  | D88: a first start that seeks in an export, host guide       | —      | —             | —           | —†  | M    |
+|    31 | PR-88  | D89 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    32 | PR-89  | D89: schema `0.27`, the flip of a node and its command       | `0.27` | yes           | yes         | yes | M    |
+|    33 | PR-90  | D89: schema `0.28`, the clear and transparent stills         | `0.28` | yes           | yes         | yes | M    |
+|    34 | PR-91  | D89: schema `0.29`, a still canvas up to 8192                | `0.29` | yes           | yes         | yes | M    |
+|    35 | PR-92  | D89: the host guide and the release                          | —      | —             | —           | —   | S    |
+|    36 | PR-93  | D90: every changed tile rastered whole, `v0.12.1`            | —      | —             | —           | yes | S    |
+|    37 | PR-94  | D91 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    38 | PR-95  | D91: schema `0.30`, four corners of a node and a command     | `0.30` | yes           | yes         | yes | M    |
+|    39 | PR-96  | D91: schema `0.31`, a number in a text and a command         | `0.31` | yes           | yes         | yes | L    |
+|    40 | PR-97  | D91: the host guide, a showcase, and `v0.13.0`               | —      | —             | —           | —   | S    |
+|    41 | PR-98  | D92 and D93 and their roadmap rows (documents only)          | —      | —             | —           | —   | S    |
+|    42 | PR-99  | D92: the keys of segments and `segment-keys`                 | —      | —             | —           | —   | M    |
+|    43 | PR-100 | D92: a grid of spans and the join by keys                    | —      | —             | —           | —   | L    |
+|    44 | PR-101 | D93: `check-custom-html`, the host guide, `v0.14.0`          | —      | —             | —           | —   | S    |
+|    45 | PR-102 | D94 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    46 | PR-103 | D94.1: schema `0.32`, a motion path and two commands         | `0.32` | yes           | yes         | yes | L    |
+|    47 | PR-104 | D94.3, D94.4: schema `0.33`, assets and lists in Custom HTML | `0.33` | yes           | yes         | yes | L    |
+|    48 | PR-105 | D94.2: shapes matched for a morph, host guide, `v0.15.0`     | —      | —             | —           | —   | M    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -955,6 +959,86 @@ join --composition --assets --spans-us`) joins by keys; the readings where
   `0.14.0`; the runtime build and the Player's dist tree keep the bytes of
   PR-96, and no golden file, parity record, or pinned file changes.
 
+### PR-102 to PR-105 — a motion path, shapes matched for a morph, and assets and lists in Custom HTML: D94
+
+A host draws routes and arrows along curves, morphs one shape into another,
+and lets a model write a chart in Custom HTML with its data and a library.
+[D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md)
+decides tangents of position keyframes and a node turned with its path
+(D94.1), a pure function that brings geometries to one structure (D94.2),
+image, SVG, data, and script assets of a Custom HTML element (D94.3), and a
+list parameter (D94.4). The host's proposal was accepted on 2026-11-27; the
+owner approved D94 and PR-102 to PR-105 on 2026-11-28, without a separate
+approval of each.
+
+- **PR-102** (D94, documents only): the ADR, its row in the index of ADRs,
+  and these entries. Acceptance: `node --run format:check` and
+  `tests/repo/adr.test.ts` pass. No code; no impact on Q14, the runtime
+  build, parity, or golden frames.
+- **PR-103** (D94.1, schema `0.32`): `inTangent`, `outTangent`, and
+  `orientToPath` in `packages/schema/src/composition-schema.ts`, the frozen
+  `0.31`, `step031To032`, the pair `migration-0-31-to-0-32`, the corpus
+  `compatibility/v0-32`; `atan2Degrees` in the schema; the curved segment, its
+  length, and the turn in `packages/runtime/src/motion-path.ts`;
+  `SetKeyframeTangents` and `SetPositionOrient` with their tools. Acceptance:
+  a straight segment gives the bits of `0.31` (every golden PNG file keeps
+  its bytes); the unit tests of D94.1; `tests/pinned/motion-path.pinned.test.ts`
+  with golden frames of the fixture `motion-path`, exact in both hosts;
+  parity measured again. A new pinned file, so `REQUIRED_PINNED_FILES` and
+  the Q14 artifact list grow.
+  Status: done in this branch. The tangents are integer pixels, as a
+  position is, and `SetKeyframeTangents` rounds them; the fixture moves an
+  arrow, an image, and a text (D94.1). Every earlier golden PNG file came
+  out byte for byte as committed and the twenty-three earlier manifests
+  changed in the three fields of D42 alone. The runtime build is
+  `sha256:27502896558fbe5c057f98b3aeca9116b5c3c968e149627744681c4af934a209`
+  (545 890 bytes) and the Player's dist tree
+  `sha256:27f971b268d24565b1371b37653fffae82b4aa53b5e5133283f3dd8a7121fcf9`
+  (88 files); the parity records (every row 0/0) were measured again by
+  the pinned gates of the motion path, the golden frames, the parity, and
+  the Player's video (35 of 35 tests). The full pinned run and its Q14
+  evidence were not repeated for this branch.
+- **PR-104** (D94.3 and D94.4, schema `0.33`): the asset types `data` and
+  `script`, `assetIds`, and the list parameter in the schema, the frozen
+  `0.32`, `step032To033`, the pair `migration-0-32-to-0-33`, the corpus
+  `compatibility/v0-33`; the shell, both policies, the limits, and the
+  verification of data and script bytes in `packages/renderer-dom`;
+  `SetCustomHtml` with `assetIds`; the static check; `too-large` in the
+  render check; `check-custom-html` reading every asset of the element.
+  Acceptance: the unit tests of D94.3 and D94.4; the limits measured in the
+  pinned container and recorded in D94 (question 3); an element with an
+  image, data, a script, and a list gives the same pixels forward and
+  backward and in both hosts in `tests/pinned/custom-html-ai.pinned.test.ts`;
+  every golden PNG file keeps its bytes.
+  Status: done in this branch. The limits are 512 KiB for one asset and
+  1 MiB for all the assets of an element, fonts counting toward neither
+  (D94, implementation notes). Every golden PNG file came out byte for byte
+  as committed and the twenty-four manifests changed in the three fields of
+  D42 alone. The runtime build is
+  `sha256:fcbc3e79a7d7e8889377ec5dc933e0913b95468e5d6c5e33cc80865a7b756ebb`
+  (554 844 bytes) and the Player's dist tree
+  `sha256:331424eb9ec1569f0b9ed059616ff30aaaf1c1cd195c1b113651773ea84f47d1`
+  (88 files); the parity records (every row 0/0) were measured again by
+  the pinned gates of the golden frames, the parity, the Player's video, the
+  motion path, and Custom HTML. The full pinned run and its Q14 evidence
+  were not repeated for this branch.
+- **PR-105** (D94.2 and the release): `matchShapeGeometries` and
+  `shapeMorph` in `packages/editor-sdk`, the tool `morph_shape`; the host
+  guide (the steps from `0.31`, tangents and the turn, handles from
+  `motionPathSegments`, the morph, the assets and their policy, the limits, a
+  list parameter); every package at `0.15.0` for the release `v0.15.0`, whose
+  tag the owner pushes from `main`. No runtime build, Player dist tree, or
+  pinned file changes.
+  Status: done in this branch. `matchShapeGeometries`, `shapeMorph`,
+  `shapeMorphArgumentsSchema`, and `MAX_MATCHED_COMMANDS` in
+  `packages/editor-sdk/src/shape-morph.ts`; `morph_shape` after
+  `freeze_frame` (110 tools); a shape that already morphs is refused with
+  `duplicate-animation-target` (D94, implementation notes). The host guide
+  carries the steps from `0.31`, the tangents and the turn, the handles from
+  `motionPathSegments`, the morph, the assets and their policy and limits,
+  and the list parameter. Every package is `0.15.0`; the runtime build and
+  the Player's dist tree keep the bytes of PR-104.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1006,6 +1090,13 @@ join --composition --assets --spans-us`) joins by keys; the readings where
   keep their bytes. PR-100 and PR-101 add measurements to existing pinned
   files, whose pinned runs are their evidence; `REQUIRED_PINNED_FILES` does
   not change.
+- PR-103 and PR-104 (D94.1, D94.3, D94.4) are schema steps and change the
+  runtime build, so Q14 reopens in each and parity is measured again; every
+  existing golden PNG file keeps its bytes, and golden manifests change in
+  the three fields of D42 alone. PR-103 adds a pinned file with golden
+  frames, so `REQUIRED_PINNED_FILES` and the Q14 artifact list grow; PR-104
+  adds measurements to an existing pinned file. PR-105 changes no runtime
+  build or Player dist tree.
 
 ## Debts carried into this phase
 
@@ -1047,4 +1138,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it.

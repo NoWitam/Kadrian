@@ -84,16 +84,26 @@ function reordered(): ReturnType<typeof validated> {
     const animations = node['animations'] as Record<string, unknown>[] | undefined;
     if (animations !== undefined) {
       node['animations'] = animations.map((item) => ({
-        keyframes: (item['keyframes'] as { timeUs: number; value: unknown; easing: unknown }[]).map(
-          ({ timeUs, value, easing }) => ({
-            value:
-              typeof value === 'object' && value !== null
-                ? { y: (value as { y: number }).y, x: (value as { x: number }).x }
-                : value,
-            easing,
-            timeUs,
-          }),
-        ),
+        keyframes: (
+          item['keyframes'] as {
+            timeUs: number;
+            value: unknown;
+            easing: unknown;
+            inTangent?: unknown;
+            outTangent?: unknown;
+          }[]
+        ).map(({ timeUs, value, easing, inTangent, outTangent }) => ({
+          value:
+            typeof value === 'object' && value !== null
+              ? { y: (value as { y: number }).y, x: (value as { x: number }).x }
+              : value,
+          easing,
+          // The tangents of a position keyframe stay after its easing (D94.1).
+          ...(inTangent === undefined ? {} : { inTangent, outTangent }),
+          timeUs,
+        })),
+        // A position animation keeps its turn, which stays after its property.
+        ...('orientToPath' in item ? { orientToPath: item['orientToPath'] } : {}),
         property: item['property'],
         id: item['id'],
       }));

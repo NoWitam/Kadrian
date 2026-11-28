@@ -32,12 +32,29 @@ type KeyframeValue<Property extends DraftAnimation['property']> = Extract<
   { property: Property }
 >['keyframes'][number]['value'];
 
-/** A linear animation from `[timeUs, value]` pairs. */
+/**
+ * A linear animation from `[timeUs, value]` pairs; a position animation goes
+ * straight and does not turn: zero tangents and `orientToPath: false` (D94.1).
+ */
 export function animation<Property extends DraftAnimation['property']>(
   id: string,
   property: Property,
   ...keyframes: [timeUs: number, value: KeyframeValue<Property>][]
 ): DraftAnimation {
+  if (property === 'position') {
+    return {
+      id,
+      property,
+      orientToPath: false,
+      keyframes: keyframes.map(([timeUs, value]) => ({
+        timeUs,
+        value,
+        easing: { kind: 'linear' },
+        inTangent: { x: 0, y: 0 },
+        outTangent: { x: 0, y: 0 },
+      })),
+    } as DraftAnimation;
+  }
   return {
     id,
     property,

@@ -89,6 +89,20 @@ interface ExpectedAnimation<Property extends string, Value> {
 
 type ExpectedVec2 = { readonly x: number; readonly y: number };
 
+/** A position row: tangents on each keyframe and orientToPath (D94.1). */
+interface ExpectedPositionAnimation {
+  readonly id: string;
+  readonly property: 'position';
+  readonly orientToPath: boolean;
+  readonly keyframes: readonly {
+    readonly timeUs: number;
+    readonly value: Vec2;
+    readonly easing: ExpectedEasing;
+    readonly inTangent: ExpectedVec2;
+    readonly outTangent: ExpectedVec2;
+  }[];
+}
+
 interface ExpectedAmountEffect<Kind extends string> {
   readonly id: string;
   readonly kind: Kind;
@@ -256,7 +270,7 @@ interface ExpectedCrop {
 
 type ExpectedTransformAnimation =
   | ExpectedAnimation<'opacity', number>
-  | ExpectedAnimation<'position', Vec2>
+  | ExpectedPositionAnimation
   | ExpectedAnimation<'scale', Vec2>
   | ExpectedAnimation<'rotation', number>
   | ExpectedAnimation<'origin', Vec2>
@@ -533,12 +547,21 @@ interface ExpectedTextNode extends ExpectedTransform<
   readonly blendMode: ExpectedBlendMode;
 }
 
-/** A parameter of a Custom HTML element (D78). */
-type ExpectedCustomHtmlParameter =
+/** A field of an item of a list parameter (D94.4). */
+type ExpectedListField =
   | { readonly key: string; readonly type: 'text'; readonly value: string }
   | { readonly key: string; readonly type: 'number'; readonly value: number }
   | { readonly key: string; readonly type: 'boolean'; readonly value: boolean }
   | { readonly key: string; readonly type: 'color'; readonly value: string };
+
+/** A parameter of a Custom HTML element (D78, D94.4). */
+type ExpectedCustomHtmlParameter =
+  | ExpectedListField
+  | {
+      readonly key: string;
+      readonly type: 'list';
+      readonly value: readonly (readonly ExpectedListField[])[];
+    };
 
 interface ExpectedCustomHtmlNode extends ExpectedTransform {
   readonly id: string;
@@ -547,6 +570,7 @@ interface ExpectedCustomHtmlNode extends ExpectedTransform {
   readonly height: number;
   readonly html: string;
   readonly fontAssetIds: readonly string[];
+  readonly assetIds: readonly string[];
   readonly parameters: readonly ExpectedCustomHtmlParameter[];
 }
 
@@ -685,7 +709,7 @@ type ExpectedDefinitionNode = Exclude<
 
 interface ExpectedAsset {
   readonly id: string;
-  readonly type: 'image' | 'audio' | 'font' | 'video' | 'svg';
+  readonly type: 'image' | 'audio' | 'font' | 'video' | 'svg' | 'data' | 'script';
   readonly contentHash: string;
 }
 
@@ -918,7 +942,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.31';
+  readonly schemaVersion: '0.33';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

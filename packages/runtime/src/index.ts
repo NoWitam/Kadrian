@@ -23,6 +23,14 @@ export { effectsAt } from './effects.js';
 export { cornersWarnings, evaluateComposition } from './evaluate.js';
 export type { CornersWarning } from './evaluate.js';
 export { fragmentSteps, textFragments } from './fragments.js';
+export {
+  motionPathSegments,
+  PATH_STEPS,
+  pathAngleAt,
+  positionAt,
+  positionOffsetAt,
+} from './motion-path.js';
+export type { MotionPathSegment, PositionSample } from './motion-path.js';
 export { UNICODE_VERSION } from './grapheme-table.js';
 export { graphemes, isWhiteSpace, textLayout } from './graphemes.js';
 export {

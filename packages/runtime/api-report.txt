@@ -389,6 +389,17 @@ export interface MeasuredLine {
     readonly units: number;
 }
 
+---- MotionPathSegment (type only)
+export interface MotionPathSegment {
+    readonly startUs: number;
+    readonly endUs: number;
+    readonly p0: Vec2;
+    readonly p1: Vec2;
+    readonly p2: Vec2;
+    readonly p3: Vec2;
+    readonly straight: boolean;
+}
+
 ---- NodeState (type only)
 export type NodeState = InstanceNodeState | BackgroundNodeState | GroupNodeState | ImageNodeState | TextNodeState | LeafNodeState<'custom-html'> | VideoNodeState | CaptionsNodeState | ShapeNodeState;
 
@@ -435,6 +446,9 @@ export type NumberTextNode = TextNode & {
     readonly number: TextNumberFormat;
 };
 
+---- PATH_STEPS
+export declare const PATH_STEPS = 64;
+
 ---- PathCommandState (type only)
 export type PathCommandState = {
     readonly kind: 'move' | 'line';
@@ -472,6 +486,12 @@ export interface PictureState {
     readonly size: Size;
     readonly crop: CropState;
     readonly cornerRadius: number;
+}
+
+---- PositionSample (type only)
+export interface PositionSample {
+    readonly offset: Vec2;
+    readonly angle: number;
 }
 
 ---- SampleFade (type only)
@@ -739,6 +759,9 @@ export declare function measureText(text: string, metrics: FontMetrics): number;
 ---- measuredFontIds
 export declare function measuredFontIds(composition: Pick<Composition, 'scenes' | 'definitions'>): string[];
 
+---- motionPathSegments
+export declare function motionPathSegments(animation: PositionAnimation): readonly MotionPathSegment[];
+
 ---- numberExtremes
 export declare function numberExtremes(node: NumberTextNode): number[];
 
@@ -750,6 +773,15 @@ export declare function numberTextLayout(node: NumberTextNode, value: number, me
 
 ---- numberValueAt
 export declare function numberValueAt(node: NumberTextNode, timeUs: number): number;
+
+---- pathAngleAt
+export declare function pathAngleAt(animation: PositionAnimation, timeUs: number): number;
+
+---- positionAt
+export declare function positionAt(animation: PositionAnimation, timeUs: number): PositionSample;
+
+---- positionOffsetAt
+export declare function positionOffsetAt(animation: PositionAnimation, timeUs: number): Vec2;
 
 ---- sampleAt
 export declare function sampleAt(timeUs: bigint): bigint;

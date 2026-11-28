@@ -134,8 +134,8 @@ function srcdocs(): string[] {
 }
 
 /**
- * D78: the managed clock of an element without fonts and parameters, one
- * script element. Its program is stated by the ADR, not derived here: it is
+ * D78, D94.3: the managed clock of an element without fonts, assets, and
+ * parameters, one script element. Its program is stated by the ADR, not derived here: it is
  * read from the fixture, and only its frame is checked by hand.
  */
 function clock(nodeId: string, startUs: number): string {
@@ -144,7 +144,7 @@ function clock(nodeId: string, startUs: number): string {
   const script = first.slice(start.length, first.indexOf('</head>'));
   expect(
     script.startsWith(
-      `<script>(function(){"use strict";var INSTANCE="${nodeId}",START=${String(startUs)},PARAMETERS={},FONTS=[];`,
+      `<script>(function(){"use strict";var INSTANCE="${nodeId}",START=${String(startUs)},PARAMETERS={},FONTS=[],ASSETS={},DATA={};`,
     ),
   ).toBe(true);
   expect(script.endsWith('})();</script>')).toBe(true);

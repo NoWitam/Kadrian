@@ -4,6 +4,7 @@
 - Date: 2026-09-21
 - Amended by: PR-28a (D50) on 2026-10-31: the asset type `video`, with the entry shape of every asset (D50.1)
 - Amended by: PR-53 (D74) on 2026-11-09: the asset type `svg`, whose bytes the sanitiser `readSvg` reads (D74.1, D74.3)
+- Amended by: PR-104 (D94) on 2026-11-28: the asset types `data` (one JSON value in UTF-8, `application/json`) and `script` (a classic script in UTF-8, `text/javascript`), whose bytes the resolver verifies as text, and which only a Custom HTML element uses (D94.3)
 - Related: D01, D02, D10, [specification](../spike/vertical-spike.md) §5 P1, §8
   and open question Q6
 

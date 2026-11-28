@@ -380,6 +380,7 @@ export const SHOWCASES: readonly Showcase[] = [
         nodeId: 'html-clock',
         html: '<style>html,body{margin:0;height:100%;background:#1d2939}#dot{width:80px;height:80px;border-radius:50%;background:var(--accent);animation:move 2s ease-in-out infinite alternate}@keyframes move{to{transform:translateX(800px)}}</style><div id="dot"></div>',
         fontAssetIds: [],
+        assetIds: [],
         parameters: [{ key: 'accent', type: 'color', value: '#12b76a' }],
       },
     },

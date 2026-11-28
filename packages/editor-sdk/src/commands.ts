@@ -276,6 +276,35 @@ export interface SetPositionKeyframeCommand extends SetPositionKeyframeArguments
   readonly type: 'SetPositionKeyframe';
 }
 
+/** What a caller states for `SetKeyframeTangents` (D94.1). */
+export interface SetKeyframeTangentsArguments {
+  readonly animationId: string;
+  readonly timeUs: number;
+  readonly inTangent: CommandPosition;
+  readonly outTangent: CommandPosition;
+}
+
+/**
+ * Sets the in and out tangents of the keyframe at a time of a position
+ * animation (D94.1): offsets in composition pixels from its value, so that the
+ * path through it is a cubic Bézier; both zero on each side make a segment a
+ * straight line.
+ */
+export interface SetKeyframeTangentsCommand extends SetKeyframeTangentsArguments {
+  readonly type: 'SetKeyframeTangents';
+}
+
+/** What a caller states for `SetPositionOrient` (D94.1). */
+export interface SetPositionOrientArguments {
+  readonly animationId: string;
+  readonly orientToPath: boolean;
+}
+
+/** Whether a position animation turns its node with the direction of its path (D94.1). */
+export interface SetPositionOrientCommand extends SetPositionOrientArguments {
+  readonly type: 'SetPositionOrient';
+}
+
 /** What a caller states for `SetScaleKeyframe` (D41.1). */
 export interface SetScaleKeyframeArguments {
   readonly animationId: string;
@@ -1366,11 +1395,16 @@ export interface SetCustomHtmlArguments {
   readonly html: string;
   /** The font assets the element may use, each its family by its asset ID. */
   readonly fontAssetIds: readonly string[];
+  /**
+   * The image, SVG, data, and script assets the element may use, each once,
+   * in the order its scripts run (D94.3).
+   */
+  readonly assetIds: readonly string[];
   /** The parameters, as the document stores them, sorted by key. */
   readonly parameters: readonly DocumentObject[];
 }
 
-/** Replaces the html, the fonts, and the parameters of a Custom HTML element at once (D78). */
+/** Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once (D78, D94.3). */
 export interface SetCustomHtmlCommand extends SetCustomHtmlArguments {
   readonly type: 'SetCustomHtml';
 }
@@ -1395,6 +1429,8 @@ export type Command =
   | RemoveAnimationCommand
   | SetOpacityKeyframeCommand
   | SetPositionKeyframeCommand
+  | SetKeyframeTangentsCommand
+  | SetPositionOrientCommand
   | SetScaleKeyframeCommand
   | AddKeyframeCommand
   | RemoveKeyframeCommand
@@ -2201,6 +2237,11 @@ export interface SetCustomHtmlArgumentsSchema {
       readonly description: string;
       readonly items: { readonly type: 'string'; readonly description: string };
     };
+    readonly assetIds: {
+      readonly type: 'array';
+      readonly description: string;
+      readonly items: { readonly type: 'string'; readonly description: string };
+    };
     readonly parameters: OpenArraySchema;
   };
   readonly required: readonly (keyof SetCustomHtmlArguments)[];
@@ -2264,6 +2305,20 @@ export type SetOpacityKeyframeArgumentsSchema = ClosedObjectSchema<
 export type SetPositionKeyframeArgumentsSchema = ClosedObjectSchema<
   keyof SetPositionKeyframeArguments
 >;
+export type SetKeyframeTangentsArgumentsSchema = ClosedObjectSchema<
+  keyof SetKeyframeTangentsArguments
+>;
+/** The argument schema of `SetPositionOrient` (D94.1). */
+export interface SetPositionOrientArgumentsSchema {
+  readonly type: 'object';
+  readonly description: string;
+  readonly properties: {
+    readonly animationId: ArgumentSchema;
+    readonly orientToPath: { readonly type: 'boolean'; readonly description: string };
+  };
+  readonly required: readonly (keyof SetPositionOrientArguments)[];
+  readonly additionalProperties: false;
+}
 export type SetScaleKeyframeArgumentsSchema = ClosedObjectSchema<keyof SetScaleKeyframeArguments>;
 export type RemoveKeyframeArgumentsSchema = ClosedObjectSchema<keyof RemoveKeyframeArguments>;
 export type MoveKeyframeArgumentsSchema = ClosedObjectSchema<keyof MoveKeyframeArguments>;
@@ -2986,6 +3041,66 @@ export const setPositionKeyframeArgumentsSchema: SetPositionKeyframeArgumentsSch
     },
   },
   required: ['animationId', 'timeUs', 'offset'],
+  additionalProperties: false,
+});
+
+/** The schema of one tangent in the arguments of `SetKeyframeTangents` (D94.1). */
+function tangentArgument(description: string): ArgumentSchema {
+  return {
+    type: 'object',
+    description: `${description} In composition pixels from the keyframe's value, from -1000000 to 1000000; each coordinate is rounded to an integer, halves towards +Infinity, and -0 becomes 0.`,
+    properties: {
+      x: { type: 'number', description: 'The horizontal offset, growing right.' },
+      y: { type: 'number', description: 'The vertical offset, growing down.' },
+    },
+    required: ['x', 'y'],
+    additionalProperties: false,
+  };
+}
+
+/** The JSON Schema of the arguments of `SetKeyframeTangents` (D94.1). */
+export const setKeyframeTangentsArgumentsSchema: SetKeyframeTangentsArgumentsSchema = deepFreeze({
+  type: 'object',
+  description:
+    'Sets the in and out tangents of the keyframe at a time of a position animation, which bend the path through it.',
+  properties: {
+    animationId: {
+      type: 'string',
+      description: `${ANIMATION_ID} It must animate position.`,
+      minLength: 1,
+    },
+    timeUs: {
+      ...TIME,
+      description: 'The scene time of an existing keyframe, in integer microseconds.',
+    },
+    inTangent: tangentArgument(
+      'The tangent of the path arriving at the keyframe: the second control point of the segment that ends here is the value plus this offset.',
+    ),
+    outTangent: tangentArgument(
+      'The tangent of the path leaving the keyframe: the first control point of the segment that starts here is the value plus this offset.',
+    ),
+  },
+  required: ['animationId', 'timeUs', 'inTangent', 'outTangent'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `SetPositionOrient` (D94.1). */
+export const setPositionOrientArgumentsSchema: SetPositionOrientArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Sets whether a position animation turns its node with the direction of its path.',
+  properties: {
+    animationId: {
+      type: 'string',
+      description: `${ANIMATION_ID} It must animate position.`,
+      minLength: 1,
+    },
+    orientToPath: {
+      type: 'boolean',
+      description:
+        "true adds the angle of the path's direction at each instant to the node's rotation; false leaves the rotation as it is.",
+    },
+  },
+  required: ['animationId', 'orientToPath'],
   additionalProperties: false,
 });
 
@@ -4340,7 +4455,8 @@ export const MAX_CUSTOM_HTML_LENGTH = 262_144;
 /** The JSON Schema of the arguments of `SetCustomHtml` (D78): the parameters are the document's to judge. */
 export const setCustomHtmlArgumentsSchema: SetCustomHtmlArgumentsSchema = deepFreeze({
   type: 'object',
-  description: 'Replaces the html, the fonts, and the parameters of a Custom HTML element at once.',
+  description:
+    'Replaces the html, the fonts, the assets, and the parameters of a Custom HTML element at once.',
   properties: {
     nodeId: { type: 'string', description: 'The stable ID of a Custom HTML node.', minLength: 1 },
     html: {
@@ -4355,14 +4471,23 @@ export const setCustomHtmlArgumentsSchema: SetCustomHtmlArgumentsSchema = deepFr
         'The IDs of the font assets the element uses, each once; in its CSS the family of a font is its asset ID.',
       items: { type: 'string', description: 'The ID of a font asset of the document.' },
     },
+    assetIds: {
+      type: 'array',
+      description:
+        'The IDs of the image, svg, data, and script assets the element uses, each once, in the order its scripts run; images and SVGs are read as kadrion.assets.<id> (a data: URL), data as kadrion.data.<id> (parsed JSON), and scripts run before the html; an empty list for none.',
+      items: {
+        type: 'string',
+        description: 'The ID of an image, svg, data, or script asset of the document.',
+      },
+    },
     parameters: {
       type: 'array',
       description:
-        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb); an empty list for none.',
+        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb), or list with a value of items, each an array of {key, type, value} fields of those four types, every item with the fields of the first; an empty list for none.',
       items: { type: 'object', description: 'One parameter, as the document stores it.' },
     },
   },
-  required: ['nodeId', 'html', 'fontAssetIds', 'parameters'],
+  required: ['nodeId', 'html', 'fontAssetIds', 'assetIds', 'parameters'],
   additionalProperties: false,
 });
 
@@ -5078,6 +5203,51 @@ export function parseSetPositionKeyframe(value: unknown): SetPositionKeyframeCom
       x: integerPixels(offset['x'], '`offset`.x'),
       y: integerPixels(offset['y'], '`offset`.y'),
     }),
+  });
+}
+
+/**
+ * The fields of a `SetKeyframeTangents` (D94.1): each tangent rounded like a
+ * position (D15); whether it lies in the bounds is the document's to judge
+ * (`invalid-result`).
+ */
+export function parseSetKeyframeTangents(value: unknown): SetKeyframeTangentsCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'animationId', 'timeUs', 'inTangent', 'outTangent'],
+    'The command `SetKeyframeTangents`',
+  );
+  const tangent = (key: 'inTangent' | 'outTangent'): CommandPosition => {
+    const point = fieldsOf(fields[key], ['x', 'y'], `\`${key}\``);
+    return Object.freeze({
+      x: integerPixels(point['x'], `\`${key}\`.x`),
+      y: integerPixels(point['y'], `\`${key}\`.y`),
+    });
+  };
+  return Object.freeze({
+    type: 'SetKeyframeTangents',
+    animationId: nodeIdOf(fields, 'animationId'),
+    timeUs: timeOf(fields['timeUs'], '`timeUs`'),
+    inTangent: tangent('inTangent'),
+    outTangent: tangent('outTangent'),
+  });
+}
+
+/** The fields of a `SetPositionOrient` (D94.1). */
+export function parseSetPositionOrient(value: unknown): SetPositionOrientCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'animationId', 'orientToPath'],
+    'The command `SetPositionOrient`',
+  );
+  const orientToPath = fields['orientToPath'];
+  if (typeof orientToPath !== 'boolean') {
+    throw new EditorError('invalid-argument', '`orientToPath` must be true or false.');
+  }
+  return Object.freeze({
+    type: 'SetPositionOrient',
+    animationId: nodeIdOf(fields, 'animationId'),
+    orientToPath,
   });
 }
 
@@ -6474,14 +6644,14 @@ export function parseClearInstanceInput(value: unknown): ClearInstanceInputComma
 }
 
 /**
- * The fields of a `SetCustomHtml` (D78): the html is a string of at most
- * `MAX_CUSTOM_HTML_LENGTH` code units and the fonts strings; the document's
- * validation judges the fonts and the parameters.
+ * The fields of a `SetCustomHtml` (D78, D94.3): the html is a string of at
+ * most `MAX_CUSTOM_HTML_LENGTH` code units, and the fonts and assets strings;
+ * the document's validation judges the fonts, the assets, and the parameters.
  */
 export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
   const fields = fieldsOf(
     value,
-    ['type', 'nodeId', 'html', 'fontAssetIds', 'parameters'],
+    ['type', 'nodeId', 'html', 'fontAssetIds', 'assetIds', 'parameters'],
     'The command `SetCustomHtml`',
   );
   const nodeId = nodeIdOf(fields);
@@ -6499,6 +6669,10 @@ export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
   if (!Array.isArray(fonts) || (fonts as unknown[]).some((item) => typeof item !== 'string')) {
     throw new EditorError('invalid-argument', '`fontAssetIds` must be an array of strings.');
   }
+  const assets: unknown = fields['assetIds'];
+  if (!Array.isArray(assets) || (assets as unknown[]).some((item) => typeof item !== 'string')) {
+    throw new EditorError('invalid-argument', '`assetIds` must be an array of strings.');
+  }
   const parameters: unknown = fields['parameters'];
   if (!Array.isArray(parameters)) {
     throw new EditorError('invalid-argument', '`parameters` must be an array of parameters.');
@@ -6508,6 +6682,7 @@ export function parseSetCustomHtml(value: unknown): SetCustomHtmlCommand {
     nodeId,
     html,
     fontAssetIds: Object.freeze([...(fonts as string[])]),
+    assetIds: Object.freeze([...(assets as string[])]),
     parameters: deepFreeze(
       (parameters as readonly unknown[]).map((item, at) =>
         dataOf(item, `parameters/${String(at)}`),

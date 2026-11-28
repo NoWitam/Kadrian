@@ -4,8 +4,9 @@
  * nothing else (D31.3); `run_transaction` is one `dispatchTransaction` of the
  * commands its calls name; `describe_document` reads the current document and
  * writes nothing; `add_clip_transition_at_cut` is one `dispatchTransaction` of
- * the commands `clipTransitionAtCut` builds (D66), and `freeze_frame` of those
- * `freezeFrame` builds (D82.9). Failures are the bus's own `EditorError` (D31.6), and a
+ * the commands `clipTransitionAtCut` builds (D66), `freeze_frame` of those
+ * `freezeFrame` builds (D82.9), and `morph_shape` of those `shapeMorph` builds
+ * (D94.2). Failures are the bus's own `EditorError` (D31.6), and a
  * refused call leaves the document and the history as they were.
  */
 import {
@@ -14,6 +15,7 @@ import {
   describeDocument,
   EditorError,
   freezeFrame,
+  shapeMorph,
   type CommandBus,
   type CommandResult,
   type CustomHtmlFinding,
@@ -27,6 +29,7 @@ import {
   commandTypeOf,
   DESCRIBE_DOCUMENT,
   FREEZE_FRAME,
+  MORPH_SHAPE,
   RUN_TRANSACTION,
 } from './catalogue.js';
 
@@ -55,7 +58,8 @@ export type ToolBus = Pick<CommandBus, 'getDocument' | 'dispatch' | 'dispatchTra
 
 /** One problem a render of a Custom HTML element showed (D78). */
 export interface CustomHtmlRenderProblem {
-  readonly code: 'no-acknowledgement' | 'navigated' | 'frames-differ' | 'render-failed';
+  readonly code:
+    'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
   /** The time of the element, from its start, it concerns; `null` when it concerns no one time. */
   readonly timeUs: number | null;
   readonly message: string;
@@ -213,8 +217,8 @@ function checkCustomHtml(bus: ToolBus, args: unknown): Promise<CustomHtmlCheckRe
 
 /**
  * Runs the tool `name` with `args` on the host's bus (D46.4): a command tool is
- * exactly one `dispatch`, `run_transaction`, `add_clip_transition_at_cut`, and
- * `freeze_frame` exactly one `dispatchTransaction`,
+ * exactly one `dispatch`, `run_transaction`, `add_clip_transition_at_cut`,
+ * `freeze_frame`, and `morph_shape` exactly one `dispatchTransaction`,
  * `describe_document` one `getDocument`, and `check_custom_html` one
  * `getDocument` and the host's render check, if it lends one (D78). An unknown name is refused with
  * `unknown-command`; arguments the tool's schema refuses with
@@ -246,6 +250,12 @@ export function executeTool(bus: ToolBus, name: unknown, args: unknown): ToolRes
     return Object.freeze({
       kind: 'transaction',
       result: bus.dispatchTransaction(freezeFrame(bus.getDocument(), args)),
+    });
+  }
+  if (name === MORPH_SHAPE) {
+    return Object.freeze({
+      kind: 'transaction',
+      result: bus.dispatchTransaction(shapeMorph(bus.getDocument(), args)),
     });
   }
   if (name === CHECK_CUSTOM_HTML) {

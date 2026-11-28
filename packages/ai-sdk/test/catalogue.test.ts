@@ -15,7 +15,7 @@ import { TOOL_CATALOGUE, toolNameOf, type ToolDefinition } from '../src/index.js
 
 import { isDeepFrozen } from './support.js';
 
-const COMMAND_TOOLS = TOOL_CATALOGUE.slice(1, -4);
+const COMMAND_TOOLS = TOOL_CATALOGUE.slice(1, -5);
 
 function ajv(): Ajv2020 {
   return new Ajv2020({ strict: true, strictNumbers: true });
@@ -30,17 +30,18 @@ function exampleOf(tool: ToolDefinition): unknown {
 }
 
 describe('the catalogue covers the command registry exactly (D46.2)', () => {
-  it('offers describe_document, one tool per command in registry order, the transition at a cut, the freeze frame, the Custom HTML check, and run_transaction', () => {
+  it('offers describe_document, one tool per command in registry order, the transition at a cut, the freeze frame, the morph, the Custom HTML check, and run_transaction', () => {
     expect(TOOL_CATALOGUE.map(({ name }) => name)).toEqual([
       'describe_document',
       ...COMMAND_TYPES.map(toolNameOf),
       'add_clip_transition_at_cut',
       'freeze_frame',
+      'morph_shape',
       'check_custom_html',
       'run_transaction',
     ]);
-    expect(COMMAND_TOOLS).toHaveLength(102);
-    expect(TOOL_CATALOGUE).toHaveLength(107);
+    expect(COMMAND_TOOLS).toHaveLength(104);
+    expect(TOOL_CATALOGUE).toHaveLength(110);
   });
 
   it('offers speed, reverse, and the freeze frame, so a model can do each edit of D82 (D82.9)', () => {
@@ -70,11 +71,15 @@ describe('the catalogue covers the command registry exactly (D46.2)', () => {
   });
 
   it('gives the transition at a cut the very argument schema editor-sdk exports for it (D66)', () => {
-    expect(TOOL_CATALOGUE.at(-4)?.inputSchema).toBe(editorSdk.clipTransitionAtCutArgumentsSchema);
+    expect(TOOL_CATALOGUE.at(-5)?.inputSchema).toBe(editorSdk.clipTransitionAtCutArgumentsSchema);
   });
 
   it('gives the freeze frame the very argument schema editor-sdk exports for it (D82.9)', () => {
-    expect(TOOL_CATALOGUE.at(-3)?.inputSchema).toBe(editorSdk.freezeFrameArgumentsSchema);
+    expect(TOOL_CATALOGUE.at(-4)?.inputSchema).toBe(editorSdk.freezeFrameArgumentsSchema);
+  });
+
+  it('gives the morph the very argument schema editor-sdk exports for it (D94.2)', () => {
+    expect(TOOL_CATALOGUE.at(-3)?.inputSchema).toBe(editorSdk.shapeMorphArgumentsSchema);
   });
 
   it('offers the edit tools, and no other, inside run_transaction', () => {
@@ -108,6 +113,7 @@ describe('the catalogue is data a model API can take (D46.2)', () => {
     }
     for (const tool of [
       ...COMMAND_TOOLS,
+      TOOL_CATALOGUE.at(-5),
       TOOL_CATALOGUE.at(-4),
       TOOL_CATALOGUE.at(-3),
       TOOL_CATALOGUE.at(-2),
@@ -183,6 +189,18 @@ const CATALOGUE_LENGTH_OF_0_29 = 236_443;
  */
 const CATALOGUE_LENGTH_OF_0_30 = 242_215;
 
+/**
+ * The catalogue of schema `0.31` (the committed snapshot of `main` before
+ * PR-103), measured the same way: from where the motion path of D94.1 is measured.
+ */
+const CATALOGUE_LENGTH_OF_0_31 = 245_898;
+
+/**
+ * The length of the catalogue of schema 0.32 (D94.1, PR-103), measured the
+ * same way: from where the assets and the list of D94.3 and D94.4 are measured.
+ */
+const CATALOGUE_LENGTH_OF_0_32 = 250_890;
+
 /** The length of the JSON of every tool's entry, all tools together (D83.10). */
 function catalogueLength(catalogue: readonly ToolDefinition[]): number {
   return catalogue.reduce((sum, tool) => sum + JSON.stringify(tool).length, 0);
@@ -244,16 +262,63 @@ describe('the corners of D91.1 in the catalogue (D46.5)', () => {
 });
 
 describe('the number of D91.2 in the catalogue (D46.5)', () => {
-  it('grows the catalogue over the snapshot of 0.30 by set_text_number, its name in run_transaction, and the number of add_node, add_animation, and set_keyframe_value alone', () => {
+  it('grew the catalogue from the snapshot of 0.30 to that of 0.31 by set_text_number, its name in run_transaction, and the number of add_node, add_animation, and set_keyframe_value alone', () => {
     const number = TOOL_CATALOGUE.find(({ name }) => name === 'set_text_number');
     if (number === undefined) throw new Error('No set_text_number.');
-    const others = catalogueLength(TOOL_CATALOGUE) - JSON.stringify(number).length;
+    const others = CATALOGUE_LENGTH_OF_0_31 - JSON.stringify(number).length;
     // `"set_text_number",` in the names run_transaction takes (18); in
     // add_node a text's number in its text and the number none in its
     // example (115); in add_animation the row in its text (154); in
     // set_keyframe_value the row in its text and the value of a number
     // keyframe in its text and in the schema of its value (240), escaped as JSON.
     expect(others - CATALOGUE_LENGTH_OF_0_30).toBe(18 + 115 + 154 + 240);
+  });
+});
+
+describe('the motion path of D94.1 in the catalogue (D46.5)', () => {
+  it('grew the catalogue from the snapshot of 0.31 to that of 0.32 by set_keyframe_tangents, set_position_orient, their names in run_transaction, and the path of add_animation and add_keyframe alone', () => {
+    const added = ['set_keyframe_tangents', 'set_position_orient'].map((name) => {
+      const tool = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+      if (tool === undefined) throw new Error(`No ${name}.`);
+      return JSON.stringify(tool).length;
+    });
+    // `"set_keyframe_tangents",` and `"set_position_orient",` in the names
+    // run_transaction takes (24 + 22); in add_animation the turn and the
+    // tangents of a position animation in its text (313); in add_keyframe the
+    // tangents of a position keyframe in its text (130).
+    expect(CATALOGUE_LENGTH_OF_0_32 - added.reduce((sum, length) => sum + length)).toBe(
+      CATALOGUE_LENGTH_OF_0_31 + 24 + 22 + 313 + 130,
+    );
+  });
+});
+
+describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
+  it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
+    const length = (name: string): number => {
+      const tool = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+      if (tool === undefined) throw new Error(`No ${name}.`);
+      return JSON.stringify(tool).length;
+    };
+    // set_custom_html: assetIds in its text, its schema, and its example, the
+    // list parameter and what an element reads (3192 → 4224); check_custom_html:
+    // an image of a data: URL and too-large (1474 → 1574); add_asset:
+    // `,"data","script"` in the enum of its type (1927 → 1943).
+    expect(length('set_custom_html')).toBe(4224);
+    expect(length('check_custom_html')).toBe(1574);
+    expect(length('add_asset')).toBe(1943);
+    const morph = length('morph_shape');
+    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_32 - morph).toBe(
+      4224 - 3192 + (1574 - 1474) + (1943 - 1927),
+    );
+  });
+});
+
+describe('the morph of D94.2 in the catalogue (D46.5)', () => {
+  it('grows the catalogue over that of 0.33 by morph_shape alone', () => {
+    const tool = TOOL_CATALOGUE.find(({ name }) => name === 'morph_shape');
+    if (tool === undefined) throw new Error('No morph_shape.');
+    const lengthOf033 = CATALOGUE_LENGTH_OF_0_32 + 4224 - 3192 + (1574 - 1474) + (1943 - 1927);
+    expect(catalogueLength(TOOL_CATALOGUE) - lengthOf033).toBe(JSON.stringify(tool).length);
   });
 });
 

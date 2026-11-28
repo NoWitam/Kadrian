@@ -33,6 +33,7 @@ const EDIT = {
   nodeId: ELEMENT,
   html: '<div style="color:var(--accent);font-family:\'asset-font\'">Kadrion</div>',
   fontAssetIds: ['asset-font'],
+  assetIds: [],
   parameters: [
     { key: 'accent', type: 'color', value: '#f79009' },
     { key: 'speed', type: 'number', value: 2 },
@@ -81,6 +82,8 @@ describe('SetCustomHtml (D78)', () => {
       { ...EDIT, html: 1 },
       { ...EDIT, fontAssetIds: [1] },
       { ...EDIT, fontAssetIds: 'asset-font' },
+      { ...EDIT, assetIds: [1] },
+      { ...EDIT, assetIds: undefined },
       { ...EDIT, parameters: {} },
       { ...EDIT, extra: true },
     ]) {
@@ -100,6 +103,55 @@ describe('SetCustomHtml (D78)', () => {
       expect(codeOf(() => bus.dispatch(edit))).toBe('invalid-result');
       expect(bus.getDocument()).toBe(before);
     }
+  });
+
+  it('replaces the assets and a list parameter, in their places, and one undo restores them (D94.3, D94.4)', () => {
+    const bus = createCommandBus(referenceComposition);
+    const before = JSON.stringify(bus.getDocument());
+    const rows = [
+      [
+        { key: 'label', type: 'text', value: 'a' },
+        { key: 'value', type: 'number', value: 1 },
+      ],
+    ];
+    bus.dispatch({
+      ...EDIT,
+      assetIds: ['asset-image'],
+      parameters: [...EDIT.parameters, { key: 'table', type: 'list', value: rows }],
+    });
+    const element = elementOf(bus);
+    expect(Object.keys(element).slice(-3)).toEqual(['fontAssetIds', 'assetIds', 'parameters']);
+    expect(element['assetIds']).toEqual(['asset-image']);
+    expect(element['parameters']).toEqual([
+      ...EDIT.parameters,
+      { key: 'table', type: 'list', value: rows },
+    ]);
+    bus.undo();
+    expect(JSON.stringify(bus.getDocument())).toBe(before);
+  });
+
+  it('leaves to the document which assets an element may list (D94.3)', () => {
+    const bus = createCommandBus(referenceComposition);
+    for (const assetIds of [['asset-font'], ['asset-image', 'asset-image'], ['asset-none']]) {
+      expect(codeOf(() => bus.dispatch({ ...EDIT, assetIds }))).toBe('invalid-result');
+    }
+  });
+
+  it('gives an element added without assetIds an empty list after its fonts (D94.3)', () => {
+    const bus = createCommandBus(referenceComposition);
+    const element = elementOf(bus);
+    const given = Object.fromEntries(
+      Object.entries({ ...element, id: 'node-custom-html-2' }).filter(
+        ([key]) => key !== 'assetIds',
+      ),
+    );
+    bus.dispatch({ type: 'AddNode', parentId: 'scene-main', index: 0, node: given });
+    const added = bus
+      .getDocument()
+      .scenes.flatMap((scene) => scene.nodes)
+      .find(({ id }) => id === 'node-custom-html-2') as Record<string, unknown> | undefined;
+    expect(Object.keys(added ?? {})).toEqual(Object.keys(element));
+    expect(added?.['assetIds']).toEqual([]);
   });
 
   it('refuses to remove a parameter a binding writes', () => {
@@ -144,7 +196,7 @@ describe('checkCustomHtmlSource (D78)', () => {
       ['storage', 'localStorage'],
       ['navigation', 'location.href'],
       ['wall-clock', 'document.timeline'],
-      ['network', '<img'],
+      ['network', '<img src='],
     ]);
     for (const { at, match, message } of findings) {
       expect(html.slice(at, at + match.length)).toBe(match);
@@ -167,5 +219,16 @@ describe('checkCustomHtmlSource (D78)', () => {
     expect(codes('<script src="a.js"></script>')).toEqual(['network']);
     expect(codes('<form></form>')).toEqual(['navigation']);
     expect(codes('<a href="x">x</a>')).toEqual(['navigation']);
+  });
+
+  it('reads an image of a data: URL as no request, and any other source as one (D94.3)', () => {
+    const codes = (html: string): string[] => checkCustomHtmlSource(html).map(({ code }) => code);
+    expect(codes('<img id="a"><script>a.src=kadrion.assets["asset-image"]</script>')).toEqual([]);
+    expect(codes('<img src="data:image/png;base64,AA==">')).toEqual([]);
+    expect(codes("<svg><image href='data:image/png;base64,AA=='/></svg>")).toEqual([]);
+    expect(codes('<img alt="x" src="https://example.com/a.png">')).toEqual(['network']);
+    expect(codes('<img srcset="a.png 2x">')).toEqual(['network']);
+    expect(codes('<svg><image xlink:href="a.png"/></svg>')).toEqual(['network']);
+    expect(codes('<iframe></iframe>')).toEqual(['network']);
   });
 });

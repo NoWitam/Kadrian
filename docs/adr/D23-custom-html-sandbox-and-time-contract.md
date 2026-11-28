@@ -9,6 +9,7 @@
   policy: 23.1, 23.4, and 23.8 hold for a trusted element; a disabled one has no frame)
 - Amended by: PR-30 (D54) on 2026-11-01: 23.4: an element is pushed the time of its scene, and nothing while its scene is not evaluated (D54.3)
 - Amended by: PR-56 (D78) on 2026-11-10: 23.2: the shell ends with the faces of the element's fonts, its parameters, and the managed clock, and its policy admits `font-src data:`; 23.3: the protocol stays version 1, and the clock answers for an element that does not listen to messages (D78.1–D78.3)
+- Amended by: PR-104 (D94) on 2026-11-28: 23.2: the policy of an element admits `img-src data:` when it lists an image or SVG asset and `data:` in `script-src` when it lists a script asset, and the shell gives it `kadrion.assets`, `kadrion.data`, and one script element per script asset after the managed clock (D94.3)
 - Related: D05, D14, D16, D19, D20, D21, D22,
   [specification](../spike/vertical-spike.md) §5 P1–P2, §7, and open questions
   Q13 and Q16

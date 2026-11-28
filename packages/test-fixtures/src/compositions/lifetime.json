@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 400,
   "height": 300,
   "safeArea": {
@@ -54,10 +54,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -85,18 +97,34 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
               "text": "A",
-              "number": { "kind": "none" },
+              "number": {
+                "kind": "none"
+              },
               "fontAssetId": "asset-font",
               "fontSize": 40,
-              "frame": { "kind": "none" },
+              "frame": {
+                "kind": "none"
+              },
               "color": "#ffffff",
               "style": {
                 "stroke": {
@@ -113,8 +141,12 @@
               },
               "textAnimations": [],
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             },
             {
@@ -140,18 +172,34 @@
                 "y": false
               },
               "corners": {
-                "topLeft": { "x": 0, "y": 0 },
-                "topRight": { "x": 0, "y": 0 },
-                "bottomRight": { "x": 0, "y": 0 },
-                "bottomLeft": { "x": 0, "y": 0 }
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
               },
               "opacity": 1,
               "animations": [],
               "text": "B",
-              "number": { "kind": "none" },
+              "number": {
+                "kind": "none"
+              },
               "fontAssetId": "asset-font",
               "fontSize": 40,
-              "frame": { "kind": "none" },
+              "frame": {
+                "kind": "none"
+              },
               "color": "#ffffff",
               "style": {
                 "stroke": {
@@ -168,14 +216,22 @@
               },
               "textAnimations": [],
               "effects": [],
-              "mask": { "kind": "none" },
-              "matte": { "kind": "none" },
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
               "blendMode": "normal"
             }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -201,16 +257,29 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [
             {
               "id": "life-text-position",
               "property": "position",
+              "orientToPath": false,
               "keyframes": [
                 {
                   "timeUs": 0,
@@ -220,6 +289,14 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 },
                 {
@@ -230,16 +307,28 @@
                   },
                   "easing": {
                     "kind": "linear"
+                  },
+                  "inTangent": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "outTangent": {
+                    "x": 0,
+                    "y": 0
                   }
                 }
               ]
             }
           ],
           "text": "C",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 40,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -256,8 +345,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -283,18 +376,34 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "D",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 40,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
             "stroke": {
@@ -311,8 +420,12 @@
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -338,10 +451,22 @@
             "y": false
           },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -349,6 +474,7 @@
           "height": 40,
           "html": "<p>E</p>",
           "fontAssetIds": [],
+          "assetIds": [],
           "parameters": []
         }
       ],

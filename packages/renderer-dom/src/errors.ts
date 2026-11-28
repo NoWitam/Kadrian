@@ -14,6 +14,11 @@ export type RenderErrorCode =
   | 'custom-html-timeout'
   /** The frame of a Custom HTML element loaded another document than its shell (D23.9). */
   | 'custom-html-navigated'
+  /**
+   * An asset of a Custom HTML element is larger than `MAX_CUSTOM_HTML_ASSET_BYTES`,
+   * or its assets together than `MAX_CUSTOM_HTML_ELEMENT_BYTES` (D94.3).
+   */
+  | 'custom-html-too-large'
   /** The host stated no Custom HTML policy, or not exactly one of its forms (D36). */
   | 'invalid-options'
   /** The host's request ID is not a non-negative safe integer (D23.3). */

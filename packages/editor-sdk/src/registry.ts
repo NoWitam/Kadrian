@@ -122,6 +122,8 @@ import {
   parseSetNodeSize,
   parseSetOpacityKeyframe,
   parseSetPositionKeyframe,
+  parseSetKeyframeTangents,
+  parseSetPositionOrient,
   parseSetScaleKeyframe,
   parseSetTextContent,
   parseSetTextFont,
@@ -657,6 +659,71 @@ function pairValue(
 }
 
 /**
+ * A keyframe of a position animation with a zero `inTangent` and `outTangent`
+ * after its easing where it has none (D94.1): a keyframe a caller gives without
+ * them, as before schema 0.32, lies on a straight segment. A keyframe that has
+ * either keeps it, and its keys their places.
+ */
+function withTangents(keyframe: DocumentObject): DocumentObject {
+  if (Object.hasOwn(keyframe, 'inTangent') && Object.hasOwn(keyframe, 'outTangent')) {
+    return keyframe;
+  }
+  const entries = Object.entries(keyframe);
+  const easingAt = entries.findIndex(([key]) => key === 'easing');
+  const missing = (['inTangent', 'outTangent'] as const)
+    .filter((key) => !Object.hasOwn(keyframe, key))
+    .map((key): [string, unknown] => [key, { x: 0, y: 0 }]);
+  const at = easingAt < 0 ? entries.length : easingAt + 1;
+  return Object.fromEntries([...entries.slice(0, at), ...missing, ...entries.slice(at)]);
+}
+
+/**
+ * A position animation with `orientToPath: false` after its property where it
+ * has none, and every keyframe with its tangents (D94.1): an animation a caller
+ * gives as before schema 0.32 follows straight segments and does not turn.
+ */
+function withPath(animation: DocumentObject): DocumentObject {
+  if (animation['property'] !== 'position') return animation;
+  const entries = Object.entries(animation).map(([key, child]): [string, unknown] => [
+    key,
+    key === 'keyframes' && Array.isArray(child)
+      ? (child as readonly unknown[]).map((keyframe) =>
+          isObject(keyframe) ? withTangents(keyframe) : keyframe,
+        )
+      : child,
+  ]);
+  if (Object.hasOwn(animation, 'orientToPath')) return Object.fromEntries(entries);
+  const propertyAt = entries.findIndex(([key]) => key === 'property');
+  const at = propertyAt < 0 ? entries.length : propertyAt + 1;
+  return Object.fromEntries([
+    ...entries.slice(0, at),
+    ['orientToPath', false],
+    ...entries.slice(at),
+  ]);
+}
+
+/**
+ * A Custom HTML node with `assetIds: []` after its `fontAssetIds` where it has
+ * none, and the children of a group so in turn (D94.3): an element a caller
+ * gives as before schema 0.33 lists no assets.
+ */
+function withAssetList(node: DocumentObject): DocumentObject {
+  if (node['type'] === 'group' && Array.isArray(node['children'])) {
+    return {
+      ...node,
+      children: (node['children'] as readonly unknown[]).map((child) =>
+        isObject(child) ? withAssetList(child) : child,
+      ),
+    };
+  }
+  if (node['type'] !== 'custom-html' || Object.hasOwn(node, 'assetIds')) return node;
+  const entries = Object.entries(node);
+  const fontsAt = entries.findIndex(([key]) => key === 'fontAssetIds');
+  const at = fontsAt < 0 ? entries.length : fontsAt + 1;
+  return Object.fromEntries([...entries.slice(0, at), ['assetIds', []], ...entries.slice(at)]);
+}
+
+/**
  * The easing a keyframe inserted at `timeUs` takes (D67.7): a copy of that of
  * the keyframe before it, whose segment it splits, or linear before the first.
  */
@@ -703,7 +770,9 @@ function setKeyframe(
       removedIds: [],
     };
   }
-  const inserted = { timeUs, value: value.fresh, easing: inheritedEasing(keyframes, timeUs) };
+  const created = { timeUs, value: value.fresh, easing: inheritedEasing(keyframes, timeUs) };
+  // A keyframe a command creates on a path has zero tangents (D94.1).
+  const inserted = property === 'position' ? withTangents(created) : created;
   return {
     document: withKeyframes(document, location, placedByTime(keyframes, inserted, timeUs)),
     invert: () => parseRemoveKeyframe({ type: 'RemoveKeyframe', animationId, timeUs }),
@@ -1356,7 +1425,7 @@ const DEFINITIONS = deepFreeze<Definitions>({
         document: replaceList(
           document,
           parent.address,
-          inserted(parent.list, command.index, command.node),
+          inserted(parent.list, command.index, withAssetList(command.node)),
         ),
         // The node validated by now, so its `id` is an ID of the document's form.
         invert: () => parseRemoveNode({ type: 'RemoveNode', nodeId: command.node['id'] }),
@@ -1609,7 +1678,7 @@ const DEFINITIONS = deepFreeze<Definitions>({
       return {
         document: holder.put({
           ...holder.owner,
-          animations: inserted(list, command.index, command.animation),
+          animations: inserted(list, command.index, withPath(command.animation)),
         }),
         // The animation validated by now, so its `id` is an ID of the document's form.
         invert: () => parseRemoveAnimation({ type: 'RemoveAnimation', animationId: id }),
@@ -1658,6 +1727,62 @@ const DEFINITIONS = deepFreeze<Definitions>({
         pairValue(command.offset, (offset) => parseSetPositionKeyframe({ ...command, offset })),
       ),
   },
+  SetKeyframeTangents: {
+    parse: parseSetKeyframeTangents,
+    edit(document, command) {
+      const location = locatedAnimation(document, command.animationId);
+      requireProperty(location, command.animationId, 'position');
+      const keyframes = keyframesOf(location.animation);
+      const at = keyframeIndex(keyframes, command.timeUs);
+      const keyframe = keyframes[at];
+      if (!isObject(keyframe)) throw unknownKeyframe(command.animationId, command.timeUs);
+      const pointOf = (key: 'inTangent' | 'outTangent'): { x: number; y: number } => {
+        const point = keyframe[key];
+        return isObject(point)
+          ? { x: Number(point['x']), y: Number(point['y']) }
+          : { x: Number.NaN, y: Number.NaN };
+      };
+      const inTangent = pointOf('inTangent');
+      const outTangent = pointOf('outTangent');
+      const same = (a: { x: number; y: number }, b: { readonly x: number; readonly y: number }) =>
+        a.x === b.x && a.y === b.y;
+      if (same(inTangent, command.inTangent) && same(outTangent, command.outTangent)) return null;
+      const inverse = parseSetKeyframeTangents({ ...command, inTangent, outTangent });
+      return {
+        // The keys keep their places; the value and the easing their identity (D94.1).
+        document: withKeyframes(
+          document,
+          location,
+          keyframes.map((stored, index) =>
+            index === at
+              ? { ...keyframe, inTangent: command.inTangent, outTangent: command.outTangent }
+              : stored,
+          ),
+        ),
+        invert: () => inverse,
+        createdIds: [],
+        removedIds: [],
+      };
+    },
+  },
+  SetPositionOrient: {
+    parse: parseSetPositionOrient,
+    edit(document, command) {
+      const location = locatedAnimation(document, command.animationId);
+      requireProperty(location, command.animationId, 'position');
+      const stored: unknown = location.animation['orientToPath'];
+      if (stored === command.orientToPath) return null;
+      return {
+        document: replaceAnimation(document, location, {
+          ...location.animation,
+          orientToPath: command.orientToPath,
+        }),
+        invert: () => parseSetPositionOrient({ ...command, orientToPath: stored === true }),
+        createdIds: [],
+        removedIds: [],
+      };
+    },
+  },
   SetScaleKeyframe: {
     parse: parseSetScaleKeyframe,
     edit: (document, command) =>
@@ -1676,12 +1801,13 @@ const DEFINITIONS = deepFreeze<Definitions>({
       const timeUs = Number(command.keyframe['timeUs']);
       const keyframes = keyframesOf(location.animation);
       if (keyframeIndex(keyframes, timeUs) >= 0) throw keyframeExists(command.animationId, timeUs);
+      // A keyframe given without tangents lies on straight segments (D94.1).
+      const keyframe =
+        location.animation['property'] === 'position'
+          ? withTangents(command.keyframe)
+          : command.keyframe;
       return {
-        document: withKeyframes(
-          document,
-          location,
-          placedByTime(keyframes, command.keyframe, timeUs),
-        ),
+        document: withKeyframes(document, location, placedByTime(keyframes, keyframe, timeUs)),
         invert: () =>
           parseRemoveKeyframe({ type: 'RemoveKeyframe', animationId: command.animationId, timeUs }),
         createdIds: [],
@@ -3749,11 +3875,13 @@ const DEFINITIONS = deepFreeze<Definitions>({
         const before = {
           html: node['html'],
           fontAssetIds: node['fontAssetIds'],
+          assetIds: node['assetIds'],
           parameters: node['parameters'],
         };
         const after = {
           html: command.html,
           fontAssetIds: command.fontAssetIds,
+          assetIds: command.assetIds,
           parameters: command.parameters,
         };
         if (sameData(before, after)) return null;

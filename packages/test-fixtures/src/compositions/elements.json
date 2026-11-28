@@ -1,8 +1,13 @@
 {
-  "schemaVersion": "0.31",
+  "schemaVersion": "0.33",
   "width": 640,
   "height": 360,
-  "safeArea": { "fromTop": 0, "fromRight": 0, "fromBottom": 0, "fromLeft": 0 },
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
   "clear": "white",
   "fps": 30,
   "durationUs": 2000000,
@@ -31,31 +36,67 @@
           "type": "instance",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 20, "y": 20 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 20,
+            "y": 20
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "definitionId": "lower-third",
           "inputs": [
-            { "inputId": "accent", "type": "color", "value": "#12b76a" },
-            { "inputId": "title", "type": "text", "value": "Dance" }
+            {
+              "inputId": "accent",
+              "type": "color",
+              "value": "#12b76a"
+            },
+            {
+              "inputId": "title",
+              "type": "text",
+              "value": "Dance"
+            }
           ],
           "sourceStartUs": 0,
           "width": 360,
           "height": 80,
           "fit": "fill",
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -63,31 +104,67 @@
           "type": "instance",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 20, "y": 120 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 20,
+            "y": 120
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "definitionId": "lower-third",
           "inputs": [
-            { "inputId": "show-badge", "type": "boolean", "value": false },
-            { "inputId": "title", "type": "text", "value": "Kadrion design" }
+            {
+              "inputId": "show-badge",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "inputId": "title",
+              "type": "text",
+              "value": "Kadrion design"
+            }
           ],
           "sourceStartUs": 0,
           "width": 360,
           "height": 80,
           "fit": "fill",
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -95,50 +172,138 @@
           "type": "instance",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 0, "y": 230 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 0,
+            "y": 230
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "definitionId": "speech",
           "inputs": [
-            { "inputId": "style", "type": "text", "value": "bold" },
+            {
+              "inputId": "style",
+              "type": "text",
+              "value": "bold"
+            },
             {
               "inputId": "words",
               "type": "list",
               "value": [
                 [
-                  { "key": "text", "type": "text", "value": "Dance" },
-                  { "key": "startUs", "type": "number", "value": 0 },
-                  { "key": "durationUs", "type": "number", "value": 400000 }
+                  {
+                    "key": "text",
+                    "type": "text",
+                    "value": "Dance"
+                  },
+                  {
+                    "key": "startUs",
+                    "type": "number",
+                    "value": 0
+                  },
+                  {
+                    "key": "durationUs",
+                    "type": "number",
+                    "value": 400000
+                  }
                 ],
                 [
-                  { "key": "text", "type": "text", "value": "on" },
-                  { "key": "startUs", "type": "number", "value": 400000 },
-                  { "key": "durationUs", "type": "number", "value": 300000 }
+                  {
+                    "key": "text",
+                    "type": "text",
+                    "value": "on"
+                  },
+                  {
+                    "key": "startUs",
+                    "type": "number",
+                    "value": 400000
+                  },
+                  {
+                    "key": "durationUs",
+                    "type": "number",
+                    "value": 300000
+                  }
                 ],
                 [
-                  { "key": "text", "type": "text", "value": "time" },
-                  { "key": "startUs", "type": "number", "value": 700000 },
-                  { "key": "durationUs", "type": "number", "value": 500000 }
+                  {
+                    "key": "text",
+                    "type": "text",
+                    "value": "time"
+                  },
+                  {
+                    "key": "startUs",
+                    "type": "number",
+                    "value": 700000
+                  },
+                  {
+                    "key": "durationUs",
+                    "type": "number",
+                    "value": 500000
+                  }
                 ],
                 [
-                  { "key": "text", "type": "text", "value": "and" },
-                  { "key": "startUs", "type": "number", "value": 1200000 },
-                  { "key": "durationUs", "type": "number", "value": 300000 }
+                  {
+                    "key": "text",
+                    "type": "text",
+                    "value": "and"
+                  },
+                  {
+                    "key": "startUs",
+                    "type": "number",
+                    "value": 1200000
+                  },
+                  {
+                    "key": "durationUs",
+                    "type": "number",
+                    "value": 300000
+                  }
                 ],
                 [
-                  { "key": "text", "type": "text", "value": "design" },
-                  { "key": "startUs", "type": "number", "value": 1500000 },
-                  { "key": "durationUs", "type": "number", "value": 500000 }
+                  {
+                    "key": "text",
+                    "type": "text",
+                    "value": "design"
+                  },
+                  {
+                    "key": "startUs",
+                    "type": "number",
+                    "value": 1500000
+                  },
+                  {
+                    "key": "durationUs",
+                    "type": "number",
+                    "value": 500000
+                  }
                 ]
               ]
             }
@@ -148,8 +313,12 @@
           "height": 120,
           "fit": "fill",
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -181,36 +350,74 @@
           "type": "text",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 16, "y": 20 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 16,
+            "y": 20
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "text": "{{title}}",
-          "number": { "kind": "none" },
+          "number": {
+            "kind": "none"
+          },
           "fontAssetId": "asset-font",
           "fontSize": 36,
-          "frame": { "kind": "none" },
+          "frame": {
+            "kind": "none"
+          },
           "color": "#ffffff",
           "style": {
-            "stroke": { "kind": "none" },
-            "shadow": { "kind": "none" },
-            "box": { "kind": "none" },
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "none"
+            },
+            "box": {
+              "kind": "none"
+            },
             "align": "left",
             "verticalAlign": "top"
           },
           "textAnimations": [],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -218,28 +425,70 @@
           "type": "shape",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 312, "y": 24 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 312,
+            "y": 24
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
           "width": 32,
           "height": 32,
-          "geometry": { "kind": "ellipse" },
-          "fill": { "kind": "solid", "color": "#ffffff" },
-          "stroke": { "color": "#ffffff", "width": 0, "dash": [], "cap": "round", "join": "round" },
-          "trim": { "start": 0, "end": 1000 },
+          "geometry": {
+            "kind": "ellipse"
+          },
+          "fill": {
+            "kind": "solid",
+            "color": "#ffffff"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 0,
+            "dash": [],
+            "cap": "round",
+            "join": "round"
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -247,9 +496,23 @@
       "transitions": [],
       "template": {
         "inputs": [
-          { "id": "title", "type": "text", "minLength": 1, "maxLength": 40, "default": "Kadrion" },
-          { "id": "accent", "type": "color", "default": "#f79009" },
-          { "id": "show-badge", "type": "boolean", "default": true }
+          {
+            "id": "title",
+            "type": "text",
+            "minLength": 1,
+            "maxLength": 40,
+            "default": "Kadrion"
+          },
+          {
+            "id": "accent",
+            "type": "color",
+            "default": "#f79009"
+          },
+          {
+            "id": "show-badge",
+            "type": "boolean",
+            "default": true
+          }
         ],
         "bindings": [
           {
@@ -259,7 +522,11 @@
             "property": "color",
             "inputId": "accent"
           },
-          { "id": "lt-title-text", "kind": "placeholders", "nodeId": "lt-title" }
+          {
+            "id": "lt-title-text",
+            "kind": "placeholders",
+            "nodeId": "lt-title"
+          }
         ],
         "conditions": [
           {
@@ -284,16 +551,40 @@
           "type": "captions",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 20, "y": 10 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 20,
+            "y": 10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -308,30 +599,64 @@
               "color": "#ffd400",
               "scale": 1,
               "tracks": [],
-              "underline": { "kind": "none" },
-              "box": { "kind": "none" },
-              "stroke": { "kind": "none" },
-              "shadow": { "kind": "none" }
+              "underline": {
+                "kind": "none"
+              },
+              "box": {
+                "kind": "none"
+              },
+              "stroke": {
+                "kind": "none"
+              },
+              "shadow": {
+                "kind": "none"
+              }
             },
             "align": "center",
             "verticalAlign": "bottom",
             "maxLineLength": 16,
             "maxLines": 2,
             "lineBreak": "characters",
-            "stroke": { "kind": "none" },
-            "shadow": { "kind": "none" },
-            "box": { "kind": "none" },
-            "pageIn": { "kind": "none" },
-            "pageOut": { "kind": "none" }
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "none"
+            },
+            "box": {
+              "kind": "none"
+            },
+            "pageIn": {
+              "kind": "none"
+            },
+            "pageOut": {
+              "kind": "none"
+            }
           },
           "words": [
-            { "text": "Kadrion", "startUs": 0, "durationUs": 500000 },
-            { "text": "renders", "startUs": 500000, "durationUs": 500000 },
-            { "text": "scenes", "startUs": 1000000, "durationUs": 1000000 }
+            {
+              "text": "Kadrion",
+              "startUs": 0,
+              "durationUs": 500000
+            },
+            {
+              "text": "renders",
+              "startUs": 500000,
+              "durationUs": 500000
+            },
+            {
+              "text": "scenes",
+              "startUs": 1000000,
+              "durationUs": 1000000
+            }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         },
         {
@@ -339,16 +664,40 @@
           "type": "captions",
           "startUs": 0,
           "durationUs": 2000000,
-          "position": { "x": 20, "y": 10 },
-          "scale": { "x": 1, "y": 1 },
+          "position": {
+            "x": 20,
+            "y": 10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
           "rotation": 0,
-          "origin": { "x": 0, "y": 0 },
-          "flip": { "x": false, "y": false },
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
           "corners": {
-            "topLeft": { "x": 0, "y": 0 },
-            "topRight": { "x": 0, "y": 0 },
-            "bottomRight": { "x": 0, "y": 0 },
-            "bottomLeft": { "x": 0, "y": 0 }
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
           },
           "opacity": 1,
           "animations": [],
@@ -363,30 +712,64 @@
               "color": "#f04438",
               "scale": 1,
               "tracks": [],
-              "underline": { "kind": "none" },
-              "box": { "kind": "none" },
-              "stroke": { "kind": "none" },
-              "shadow": { "kind": "none" }
+              "underline": {
+                "kind": "none"
+              },
+              "box": {
+                "kind": "none"
+              },
+              "stroke": {
+                "kind": "none"
+              },
+              "shadow": {
+                "kind": "none"
+              }
             },
             "align": "center",
             "verticalAlign": "bottom",
             "maxLineLength": 16,
             "maxLines": 2,
             "lineBreak": "characters",
-            "stroke": { "kind": "none" },
-            "shadow": { "kind": "none" },
-            "box": { "kind": "none" },
-            "pageIn": { "kind": "none" },
-            "pageOut": { "kind": "none" }
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "none"
+            },
+            "box": {
+              "kind": "none"
+            },
+            "pageIn": {
+              "kind": "none"
+            },
+            "pageOut": {
+              "kind": "none"
+            }
           },
           "words": [
-            { "text": "Kadrion", "startUs": 0, "durationUs": 500000 },
-            { "text": "renders", "startUs": 500000, "durationUs": 500000 },
-            { "text": "scenes", "startUs": 1000000, "durationUs": 1000000 }
+            {
+              "text": "Kadrion",
+              "startUs": 0,
+              "durationUs": 500000
+            },
+            {
+              "text": "renders",
+              "startUs": 500000,
+              "durationUs": 500000
+            },
+            {
+              "text": "scenes",
+              "startUs": 1000000,
+              "durationUs": 1000000
+            }
           ],
           "effects": [],
-          "mask": { "kind": "none" },
-          "matte": { "kind": "none" },
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
           "blendMode": "normal"
         }
       ],
@@ -400,33 +783,100 @@
             "minItems": 1,
             "maxItems": 50,
             "fields": [
-              { "key": "text", "type": "text", "minLength": 1, "maxLength": 20 },
-              { "key": "startUs", "type": "number", "minimum": 0, "maximum": 2000000 },
-              { "key": "durationUs", "type": "number", "minimum": 1, "maximum": 2000000 }
+              {
+                "key": "text",
+                "type": "text",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              {
+                "key": "startUs",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2000000
+              },
+              {
+                "key": "durationUs",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 2000000
+              }
             ],
             "default": [
               [
-                { "key": "text", "type": "text", "value": "Kadrion" },
-                { "key": "startUs", "type": "number", "value": 0 },
-                { "key": "durationUs", "type": "number", "value": 500000 }
+                {
+                  "key": "text",
+                  "type": "text",
+                  "value": "Kadrion"
+                },
+                {
+                  "key": "startUs",
+                  "type": "number",
+                  "value": 0
+                },
+                {
+                  "key": "durationUs",
+                  "type": "number",
+                  "value": 500000
+                }
               ],
               [
-                { "key": "text", "type": "text", "value": "renders" },
-                { "key": "startUs", "type": "number", "value": 500000 },
-                { "key": "durationUs", "type": "number", "value": 500000 }
+                {
+                  "key": "text",
+                  "type": "text",
+                  "value": "renders"
+                },
+                {
+                  "key": "startUs",
+                  "type": "number",
+                  "value": 500000
+                },
+                {
+                  "key": "durationUs",
+                  "type": "number",
+                  "value": 500000
+                }
               ],
               [
-                { "key": "text", "type": "text", "value": "scenes" },
-                { "key": "startUs", "type": "number", "value": 1000000 },
-                { "key": "durationUs", "type": "number", "value": 1000000 }
+                {
+                  "key": "text",
+                  "type": "text",
+                  "value": "scenes"
+                },
+                {
+                  "key": "startUs",
+                  "type": "number",
+                  "value": 1000000
+                },
+                {
+                  "key": "durationUs",
+                  "type": "number",
+                  "value": 1000000
+                }
               ]
             ]
           },
-          { "id": "style", "type": "text", "minLength": 0, "maxLength": 10, "default": "plain" }
+          {
+            "id": "style",
+            "type": "text",
+            "minLength": 0,
+            "maxLength": 10,
+            "default": "plain"
+          }
         ],
         "bindings": [
-          { "id": "sp-plain-words", "kind": "words", "nodeId": "sp-plain", "inputId": "words" },
-          { "id": "sp-bold-words", "kind": "words", "nodeId": "sp-bold", "inputId": "words" }
+          {
+            "id": "sp-plain-words",
+            "kind": "words",
+            "nodeId": "sp-plain",
+            "inputId": "words"
+          },
+          {
+            "id": "sp-bold-words",
+            "kind": "words",
+            "nodeId": "sp-bold",
+            "inputId": "words"
+          }
         ],
         "conditions": [
           {
@@ -448,5 +898,10 @@
       }
     }
   ],
-  "template": { "inputs": [], "bindings": [], "conditions": [], "repeats": [] }
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
 }

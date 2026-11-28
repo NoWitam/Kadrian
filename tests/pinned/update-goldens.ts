@@ -39,6 +39,8 @@ import {
   generateReferenceAssets,
   generateSvgAsset,
   goldenTimestamps,
+  motionPathComposition,
+  motionPathGoldenTimestamps,
   numberComposition,
   numberGoldenTimestamps,
   referenceComposition,
@@ -543,6 +545,24 @@ try {
       `${JSON.stringify({ render: cornersResult.manifest, environment, frames: cornersFrames }, null, 2)}\n`,
     );
     for (const frame of cornersFrames) console.log(`${frame.file} ${frame.sha256}`);
+
+    // A motion path: curved position keyframes, a node turned to its path (D94.1).
+    const motionPathResult = await renderFrames({
+      document: motionPathComposition,
+      resolveAsset: ({ id }) => assets[id] ?? null,
+      timesUs: motionPathGoldenTimestamps.map(({ timeUs }) => timeUs),
+      chromium,
+    });
+    const motionPathFrames = motionPathResult.frames.map(({ index, timeUs, png }) => {
+      const file = `motion-path-${String(timeUs)}.png`;
+      writeFileSync(join(directory, file), png);
+      return { file, timeUs, index, sha256: sha256(png) };
+    });
+    writeFileSync(
+      join(directory, 'motion-path.golden-frames.json'),
+      `${JSON.stringify({ render: motionPathResult.manifest, environment, frames: motionPathFrames }, null, 2)}\n`,
+    );
+    for (const frame of motionPathFrames) console.log(`${frame.file} ${frame.sha256}`);
 
     // A number in a text: its digits in cells, its box that of its widest text (D91.2).
     const numberResult = await renderFrames({

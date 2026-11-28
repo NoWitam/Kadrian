@@ -37,6 +37,7 @@ const GOLDEN_MANIFESTS = [
   'clear',
   'corners',
   'number',
+  'motion-path',
 ].map((name) => `${GOLDEN_DIRECTORY}${name}.golden-frames.json`);
 
 interface ReferenceComposition {

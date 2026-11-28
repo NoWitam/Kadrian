@@ -32,7 +32,7 @@ interface Rule {
 }
 
 const NETWORK =
-  'The sandbox has no network: nothing is loaded, fetched, or sent, and a request fails. Put CSS and scripts inline, and use font assets for fonts.';
+  'The sandbox has no network: nothing is loaded, fetched, or sent, and a request fails. Put CSS and scripts inline, use font assets for fonts, and list images, SVGs, data, and scripts in assetIds (kadrion.assets, kadrion.data).';
 const TIMER =
   'A timer runs on the wall clock, not on the time of the composition, so the frame depends on how long the render took. Derive the state from the time instead: CSS animations, requestAnimationFrame, Date.now, and performance.now follow it.';
 const WALL_CLOCK =
@@ -56,7 +56,13 @@ const RULES: readonly Rule[] = [
   },
   {
     code: 'network',
-    pattern: /<(?:link|img|iframe|object|embed|video|audio|source|track|image)\b/gi,
+    pattern: /<(?:link|iframe|object|embed|video|audio|source|track)\b/gi,
+    message: NETWORK,
+  },
+  // An image of an element's own assets is a `data:` URL (D94.3); any other source is a request.
+  {
+    code: 'network',
+    pattern: /<(?:img|image)\b[^>]*?\b(?:src|srcset|href)\s*=\s*(?!['"]?\s*data:)/gi,
     message: NETWORK,
   },
   { code: 'network', pattern: /<script\b[^>]*\bsrc\s*=/gi, message: NETWORK },

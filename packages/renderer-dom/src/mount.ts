@@ -941,7 +941,7 @@ function nodeElement(
         );
       }
       const placeholder = create(document, 'div', address, styles);
-      placeholder.append(sandboxFrame(document, node, assetUrls));
+      placeholder.append(sandboxFrame(document, node, assetUrls, composition.assets));
       return placeholder;
     }
     default:
