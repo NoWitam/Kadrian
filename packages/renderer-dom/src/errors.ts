@@ -16,7 +16,7 @@ export type RenderErrorCode =
   | 'custom-html-navigated'
   /**
    * An asset of a Custom HTML element is larger than `MAX_CUSTOM_HTML_ASSET_BYTES`,
-   * or its fonts and assets together than `MAX_CUSTOM_HTML_ELEMENT_BYTES` (D94.3).
+   * or its assets together than `MAX_CUSTOM_HTML_ELEMENT_BYTES` (D94.3).
    */
   | 'custom-html-too-large'
   /** The host stated no Custom HTML policy, or not exactly one of its forms (D36). */

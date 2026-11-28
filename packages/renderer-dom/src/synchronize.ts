@@ -13,7 +13,12 @@ import { RenderError } from './errors.js';
 import { NODE_ATTRIBUTE } from './mount.js';
 import { CUSTOM_HTML_ATTRIBUTE, CUSTOM_HTML_DISABLED } from './policy.js';
 import { mountedNodes } from './render.js';
-import { FRAME_ATTRIBUTES, NAVIGATED_ATTRIBUTE, SANDBOX_TOKENS, sandboxShell } from './sandbox.js';
+import {
+  FRAME_ATTRIBUTES,
+  NAVIGATED_ATTRIBUTE,
+  SANDBOX_TOKENS,
+  startsWithShell,
+} from './sandbox.js';
 
 /** Protocol version 1 (D23.3): what the host posts. */
 export const TIME_MESSAGE = 'kadrion:time';
@@ -116,7 +121,7 @@ function frameOf(placeholder: HTMLElement, nodeId: string): HTMLIFrameElement {
     frame?.localName !== 'iframe' ||
     frame.getAttributeNames().sort().join(',') !== FRAME_ATTRIBUTES ||
     frame.getAttribute('sandbox') !== SANDBOX_TOKENS ||
-    frame.getAttribute('srcdoc')?.startsWith(sandboxShell(nodeId)) !== true
+    !startsWithShell(frame.getAttribute('srcdoc') ?? '', nodeId)
   ) {
     throw new RenderError(
       'not-mounted',

@@ -295,13 +295,13 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
     };
     // set_custom_html: assetIds in its text, its schema, and its example, the
     // list parameter and what an element reads (3192 → 4224); check_custom_html:
-    // an image of a data: URL and too-large (1474 → 1584); add_asset:
+    // an image of a data: URL and too-large (1474 → 1574); add_asset:
     // `,"data","script"` in the enum of its type (1927 → 1943).
     expect(length('set_custom_html')).toBe(4224);
-    expect(length('check_custom_html')).toBe(1584);
+    expect(length('check_custom_html')).toBe(1574);
     expect(length('add_asset')).toBe(1943);
     expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_32).toBe(
-      4224 - 3192 + (1584 - 1474) + (1943 - 1927),
+      4224 - 3192 + (1574 - 1474) + (1943 - 1927),
     );
   });
 });

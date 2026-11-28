@@ -401,8 +401,8 @@ Unknown fields are errors. This one shows a text that fades in:
   each `script` asset (`text/javascript`) runs in the order of `assetIds`
   after the managed clock and before the html. The element's policy admits
   `img-src data:` and `script-src data:` only when it lists such assets, and
-  one asset holds at most 4 MiB, all of an element's fonts and assets at most
-  8 MiB (`custom-html-too-large`, D94.3). A host page of the Player admits
+  one asset holds at most 512 KiB, all the assets of an element at most
+  1 MiB (fonts count toward neither; `custom-html-too-large`, D94.3). A host page of the Player admits
   `img-src data:` and `script-src data:` too. A binding of kind `parameter` writes a template
   input into one parameter. `SetCustomHtml` replaces the html, the fonts, the
   assets, and the parameters in one step, and the tool `check_custom_html` reports what

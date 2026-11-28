@@ -41,7 +41,7 @@ export type ProducerErrorCode =
   | 'custom-html-timeout'
   /** A Custom HTML element loaded another document than its shell; the render ends (D23.9). */
   | 'custom-html-navigated'
-  /** The fonts and assets of a Custom HTML element are over the limits of D94.3. */
+  /** The assets of a Custom HTML element are over the limits of D94.3. */
   | 'custom-html-too-large'
   /** The render page did not answer within the Producer's timeout (D28.6). */
   | 'page-timeout'

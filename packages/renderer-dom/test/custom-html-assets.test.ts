@@ -19,7 +19,14 @@ import {
   RENDER_PAGE_POLICY,
 } from '../src/index.js';
 import { assetText } from '../src/resolve.js';
-import { CONTENT_SECURITY_POLICY, elementPolicy, sandboxFrame, shellHead } from '../src/sandbox.js';
+import {
+  CONTENT_SECURITY_POLICY,
+  elementPolicy,
+  sandboxFrame,
+  sandboxShell,
+  shellHead,
+  startsWithShell,
+} from '../src/sandbox.js';
 
 const ASSETS: readonly Pick<Asset, 'id' | 'type'>[] = [
   { id: 'asset-font', type: 'font' },
@@ -133,6 +140,18 @@ describe('the policy of an element (D94.3)', () => {
   });
 });
 
+describe('the shell a synchronization recognises (D23.4, D94.3)', () => {
+  it('is the shell of the node under any policy an element can have, and nothing else', () => {
+    const dom = new JSDOM('<!doctype html><html><body></body></html>');
+    for (const assetIds of [[], ['asset-image'], ['asset-lib'], ['asset-svg', 'asset-lib']]) {
+      const frame = sandboxFrame(dom.window.document, node({ assetIds }), URLS, ASSETS);
+      expect(startsWithShell(frame.getAttribute('srcdoc') ?? '', 'html-node')).toBe(true);
+      expect(startsWithShell(frame.getAttribute('srcdoc') ?? '', 'other-node')).toBe(false);
+    }
+    expect(startsWithShell(sandboxShell('html-node', 'default-src *'), 'html-node')).toBe(false);
+  });
+});
+
 describe('the assets in the shell (D94.3)', () => {
   const head = shellHead(
     node({
@@ -198,7 +217,7 @@ describe('the assets in the shell (D94.3)', () => {
     );
   });
 
-  it('refuses an asset past MAX_CUSTOM_HTML_ASSET_BYTES, and all of them past MAX_CUSTOM_HTML_ELEMENT_BYTES, before the frame exists', () => {
+  it('refuses an asset past MAX_CUSTOM_HTML_ASSET_BYTES, and all of them past MAX_CUSTOM_HTML_ELEMENT_BYTES, before the frame exists; fonts count toward neither', () => {
     expect(MAX_CUSTOM_HTML_ASSET_BYTES * 2).toBeLessThanOrEqual(MAX_CUSTOM_HTML_ELEMENT_BYTES);
     const ofBytes = (bytes: number): string =>
       `data:text/javascript;base64,${Buffer.alloc(bytes, 0x20).toString('base64')}`;
@@ -225,6 +244,16 @@ describe('the assets in the shell (D94.3)', () => {
       ),
     ).toBe('custom-html-too-large');
     expect(dom.window.document.querySelectorAll('iframe')).toHaveLength(0);
+    // A font keeps the rule of D78: it counts toward neither limit.
+    const font = `data:font/ttf;base64,${Buffer.alloc(MAX_CUSTOM_HTML_ELEMENT_BYTES + 1).toString('base64')}`;
+    expect(
+      codeOf(() =>
+        shellHead(node({ fontAssetIds: ['f'], assetIds: ['a'] }), { f: font, a: ofBytes(at) }, [
+          ...assets,
+          { id: 'f', type: 'font' },
+        ]),
+      ),
+    ).toBe(null);
   });
 });
 

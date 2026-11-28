@@ -1010,6 +1010,18 @@ approval of each.
   image, data, a script, and a list gives the same pixels forward and
   backward and in both hosts in `tests/pinned/custom-html-ai.pinned.test.ts`;
   every golden PNG file keeps its bytes.
+  Status: done in this branch. The limits are 512 KiB for one asset and
+  1 MiB for all the assets of an element, fonts counting toward neither
+  (D94, implementation notes). Every golden PNG file came out byte for byte
+  as committed and the twenty-four manifests changed in the three fields of
+  D42 alone. The runtime build is
+  `sha256:fcbc3e79a7d7e8889377ec5dc933e0913b95468e5d6c5e33cc80865a7b756ebb`
+  (554 844 bytes) and the Player's dist tree
+  `sha256:331424eb9ec1569f0b9ed059616ff30aaaf1c1cd195c1b113651773ea84f47d1`
+  (88 files); the parity records (every row 0/0) were measured again by
+  the pinned gates of the golden frames, the parity, the Player's video, the
+  motion path, and Custom HTML. The full pinned run and its Q14 evidence
+  were not repeated for this branch.
 - **PR-105** (D94.2 and the release): `matchShapeGeometries` and
   `shapeMorph` in `packages/editor-sdk`, the tool `morph_shape`; the host
   guide (the steps from `0.31`, tangents and the turn, handles from

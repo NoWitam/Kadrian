@@ -28,10 +28,13 @@ import { HOST_ENTRIES, HOST_MODULES, HOST_PACKAGES } from '../parity/parity.js';
 import { expectedTree, inSinglePrecision, repoRoot, shownTree } from './support.js';
 
 const ORIGIN = 'http://localhost:4522';
-/** The host's policy; the render page is its `srcdoc` and inherits it (D23.6). */
+/**
+ * The host's policy; the render page is its `srcdoc` and inherits it (D23.6),
+ * so it admits the `data:` scripts of Custom HTML too (D94.3).
+ */
 const POLICY = [
   "default-src 'none'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' data:",
   "style-src 'unsafe-inline'",
   'img-src data:',
   'font-src data:',

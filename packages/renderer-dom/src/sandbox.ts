@@ -46,13 +46,14 @@ export function elementPolicy(types: readonly Asset['type'][]): string {
 }
 
 /**
- * The most bytes of one asset of an element, and of all its fonts and assets
- * together (D94.3), measured in the pinned container: the largest round sizes
- * whose first acknowledged frame stays under a tenth of the acknowledgement
- * timeout of D28, one asset at most half of the total.
+ * The most bytes of one asset of `assetIds`, and of all of them together
+ * (D94.3), measured in the pinned container: the largest round sizes whose
+ * first frame stays under a tenth of the acknowledgement timeout of D28 (two
+ * assets of 512 KiB add 136 ms, two of 1 MiB 362 ms), one asset at most half
+ * of the total. Fonts keep the rule of D78 and count toward neither.
  */
-export const MAX_CUSTOM_HTML_ASSET_BYTES = 4 * 1024 * 1024;
-export const MAX_CUSTOM_HTML_ELEMENT_BYTES = 8 * 1024 * 1024;
+export const MAX_CUSTOM_HTML_ASSET_BYTES = 512 * 1024;
+export const MAX_CUSTOM_HTML_ELEMENT_BYTES = 1024 * 1024;
 
 /** The name of the `meta` element that tells an element its instance ID (D23.3). */
 export const INSTANCE_META = 'kadrion-instance';
@@ -65,6 +66,19 @@ export const INSTANCE_META = 'kadrion-instance';
  */
 export function sandboxShell(nodeId: string, policy: string = CONTENT_SECURITY_POLICY): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="${INSTANCE_META}" content="${nodeId}">`;
+}
+
+/** The policies an element can have: that of D78, and as it grows by its assets (D94.3). */
+const ELEMENT_POLICIES: readonly string[] = [
+  elementPolicy([]),
+  elementPolicy(['image']),
+  elementPolicy(['script']),
+  elementPolicy(['image', 'script']),
+];
+
+/** Whether a `srcdoc` starts with the shell of `nodeId` under one of the policies of an element. */
+export function startsWithShell(srcdoc: string, nodeId: string): boolean {
+  return ELEMENT_POLICIES.some((policy) => srcdoc.startsWith(sandboxShell(nodeId, policy)));
 }
 
 /**
@@ -180,8 +194,9 @@ function fitsUrl(type: Asset['type'], mediaType: string): boolean {
 /**
  * Reads the fonts and assets of an element from their URLs: each must be a
  * `data:` URL of base64 bytes of its asset's kind (`asset-url-invalid`, D78.2,
- * D94.3), one asset at most `MAX_CUSTOM_HTML_ASSET_BYTES` and all of them
- * together at most `MAX_CUSTOM_HTML_ELEMENT_BYTES` (`custom-html-too-large`).
+ * D94.3); one asset of `assetIds` at most `MAX_CUSTOM_HTML_ASSET_BYTES` and
+ * all of them together at most `MAX_CUSTOM_HTML_ELEMENT_BYTES`
+ * (`custom-html-too-large`). Fonts count toward neither (D78).
  */
 function elementAssets(
   node: CustomHtmlNode,
@@ -203,6 +218,7 @@ function elementAssets(
         `The ${kind} "${assetId}" of the Custom HTML element "${node.id}" needs a data: URL of base64 bytes${type === undefined || type === 'font' ? '' : ' of its media type'} (D78, D94.3).`,
       );
     }
+    if (type === 'font') return url;
     const size = base64Bytes(match[2] ?? '');
     total += size;
     if (size > MAX_CUSTOM_HTML_ASSET_BYTES) {
@@ -231,7 +247,7 @@ function elementAssets(
   if (total > MAX_CUSTOM_HTML_ELEMENT_BYTES) {
     throw new RenderError(
       'custom-html-too-large',
-      `The fonts and assets of the Custom HTML element "${node.id}" have ${String(total)} bytes; an element has at most ${String(MAX_CUSTOM_HTML_ELEMENT_BYTES)} (D94.3).`,
+      `The assets of the Custom HTML element "${node.id}" have ${String(total)} bytes; an element has at most ${String(MAX_CUSTOM_HTML_ELEMENT_BYTES)} (D94.3).`,
     );
   }
   return { faces, images, data, scripts, types };

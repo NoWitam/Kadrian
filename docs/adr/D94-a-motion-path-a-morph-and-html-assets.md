@@ -329,3 +329,26 @@ inside a definition (D76.1), and a list as a CSS property.
   segment and a hold, and a text turned along an overshooting curve and then
   in four steps. The catalogue grows from 107 to 109 entries (D46). Every
   earlier golden PNG file keeps its bytes.
+- **PR-104 (D94.3, D94.4).** As decided, with these details. The limits
+  (question 3), measured in the pinned container with one script and one
+  data asset of a size each, the time to the first frame over that of the
+  same element without assets (about 0.5 s). A first pass, the median of
+  three renders, had two assets of 256 KiB add 70 ms, of 512 KiB 136 ms, of
+  1 MiB 362 ms, of 2 MiB 618 ms, and of 4 MiB 1335 ms; a tenth of the
+  acknowledgement timeout is 200 ms. So `MAX_CUSTOM_HTML_ASSET_BYTES` is
+  512 KiB and `MAX_CUSTOM_HTML_ELEMENT_BYTES` 1 MiB. The median of three
+  proved noisy (a second pass gave 255 ms at the limit), so the pinned check
+  takes the least of seven renders and keeps the limit under 200 ms (128 ms
+  when it was recorded, in `custom-html-ai/asset-limits.json`). Unlike the text of D94.3, fonts count toward neither
+  limit: they had none under D78, and a font of a script over 1 MiB would
+  otherwise stop rendering in `0.33` what rendered in `0.32`. An image asset
+  is `kadrion.assets.<id>` only if its media type is `image/*` other than
+  SVG; an SVG asset only `image/svg+xml`. A data or script asset with a
+  UTF-8 BOM is refused with `asset-url-invalid`. `AddNode` gives a Custom
+  HTML element written without `assetIds` an empty list after
+  `fontAssetIds`, as PR-103 does for the fields of a path, and
+  `SetCustomHtml` requires it. A frame whose policy grew by its assets is
+  still recognised as the shell of its element (`startsWithShell`), so the
+  Player keeps it in place while it plays. The catalogue keeps its 109
+  entries and grows by 1148 characters (`set_custom_html`,
+  `check_custom_html`, `add_asset`). Every golden PNG file keeps its bytes.
