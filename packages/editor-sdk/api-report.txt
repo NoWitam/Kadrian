@@ -528,7 +528,7 @@ export interface ClosedObjectSchema<K extends string> {
 }
 
 ---- Command (type only)
-export type Command = SetNodePositionCommand | SetNodeOpacityCommand | SetTextContentCommand | AddNodeCommand | RemoveNodeCommand | DuplicateNodeCommand | ReorderNodeCommand | SetNodeScaleCommand | SetNodeSizeCommand | SetNodeColorCommand | SetTextFontSizeCommand | SetTextFontCommand | SetImageAssetCommand | AddAssetCommand | RemoveAssetCommand | AddAnimationCommand | RemoveAnimationCommand | SetOpacityKeyframeCommand | SetPositionKeyframeCommand | SetKeyframeTangentsCommand | SetPositionOrientCommand | SetScaleKeyframeCommand | AddKeyframeCommand | RemoveKeyframeCommand | MoveKeyframeCommand | SetKeyframeEasingCommand | SetKeyframeValueCommand | SetNodeLifetimeCommand | SetNodeFitCommand | SetNodeFocusCommand | SetNodeRotationCommand | SetNodeOriginCommand | SetNodeFlipCommand | SetNodeCornersCommand | SetNodeCropCommand | SetNodeCornerRadiusCommand | SetVideoAssetCommand | SetVideoSourceCommand | SetVideoVolumeCommand | AddAudioClipCommand | RemoveAudioClipCommand | SetClipVolumeCommand | SetClipFadesCommand | SetClipSourceCommand | AddSceneCommand | RemoveSceneCommand | DuplicateSceneCommand | ReorderSceneCommand | SetSceneDurationCommand | MoveNodeToSceneCommand | AddSceneAudioClipCommand | MoveClipCommand | TrimClipStartCommand | TrimClipEndCommand | SplitClipCommand | JoinClipsCommand | SetClipSpeedCommand | SetClipReverseCommand | AddSceneTransitionCommand | AddClipTransitionCommand | RemoveTransitionCommand | SetTransitionDurationCommand | SetTransitionEffectCommand | SetTransitionEasingCommand | SetCaptionWordsCommand | SetCaptionWordCommand | SetCaptionStyleCommand | SetTextStyleCommand | SetTextNumberCommand | SetShapeGeometryCommand | SetShapeFillCommand | SetShapeStrokeCommand | SetShapeTrimCommand | SetBlendModeCommand | SetNodeMaskCommand | SetNodeMatteCommand | AddTextAnimationCommand | RemoveTextAnimationCommand | SetTextAnimationCommand | SetCaptionHighlightCommand | SetCaptionPageAnimationCommand | SetSafeAreaCommand | SetCompositionClearCommand | AddEffectCommand | RemoveEffectCommand | ReorderEffectCommand | SetEffectCommand | AddTemplateInputCommand | RemoveTemplateInputCommand | SetTemplateInputCommand | AddTemplateBindingCommand | RemoveTemplateBindingCommand | AddTemplateConditionCommand | RemoveTemplateConditionCommand | AddTemplateRepeatCommand | RemoveTemplateRepeatCommand | AddDefinitionCommand | RemoveDefinitionCommand | ConvertToDefinitionCommand | ExpandInstanceCommand | SetInstanceInputCommand | ClearInstanceInputCommand | ReplaceDefinitionCommand | SetCustomHtmlCommand;
+export type Command = SetNodePositionCommand | SetNodeOpacityCommand | SetTextContentCommand | AddNodeCommand | RemoveNodeCommand | DuplicateNodeCommand | ReorderNodeCommand | SetNodeScaleCommand | SetNodeSizeCommand | SetNodeColorCommand | SetTextFontSizeCommand | SetTextFontCommand | SetImageAssetCommand | AddAssetCommand | RemoveAssetCommand | AddAnimationCommand | RemoveAnimationCommand | SetOpacityKeyframeCommand | SetPositionKeyframeCommand | SetKeyframeTangentsCommand | SetPositionOrientCommand | SetScaleKeyframeCommand | AddKeyframeCommand | RemoveKeyframeCommand | MoveKeyframeCommand | SetKeyframeEasingCommand | SetKeyframeValueCommand | SetNodeLifetimeCommand | SetNodeFitCommand | SetNodeFocusCommand | SetNodeRotationCommand | SetNodeOriginCommand | SetNodeFlipCommand | SetNodeCornersCommand | SetNodeCropCommand | SetNodeCornerRadiusCommand | SetVideoAssetCommand | SetVideoSourceCommand | SetVideoVolumeCommand | AddAudioClipCommand | RemoveAudioClipCommand | SetClipVolumeCommand | SetClipFadesCommand | SetClipSourceCommand | AddSceneCommand | RemoveSceneCommand | DuplicateSceneCommand | ReorderSceneCommand | SetSceneDurationCommand | MoveNodeToSceneCommand | AddSceneAudioClipCommand | MoveClipCommand | TrimClipStartCommand | TrimClipEndCommand | SplitClipCommand | JoinClipsCommand | SetClipSpeedCommand | SetClipReverseCommand | AddSceneTransitionCommand | AddClipTransitionCommand | RemoveTransitionCommand | SetTransitionDurationCommand | SetTransitionEffectCommand | SetTransitionEasingCommand | SetCaptionWordsCommand | SetCaptionWordCommand | SetCaptionStyleCommand | SetTextStyleCommand | SetTextNumberCommand | SetShapeGeometryCommand | SetShapeFillCommand | SetShapeStrokeCommand | SetShapeTrimCommand | MoveShapePointCommand | InsertShapePointCommand | DeleteShapePointCommand | SetShapeSegmentCurveCommand | SetBlendModeCommand | SetNodeMaskCommand | SetNodeMatteCommand | AddTextAnimationCommand | RemoveTextAnimationCommand | SetTextAnimationCommand | SetCaptionHighlightCommand | SetCaptionPageAnimationCommand | SetSafeAreaCommand | SetCompositionClearCommand | AddEffectCommand | RemoveEffectCommand | ReorderEffectCommand | SetEffectCommand | AddTemplateInputCommand | RemoveTemplateInputCommand | SetTemplateInputCommand | AddTemplateBindingCommand | RemoveTemplateBindingCommand | AddTemplateConditionCommand | RemoveTemplateConditionCommand | AddTemplateRepeatCommand | RemoveTemplateRepeatCommand | AddDefinitionCommand | RemoveDefinitionCommand | ConvertToDefinitionCommand | ExpandInstanceCommand | SetInstanceInputCommand | ClearInstanceInputCommand | ReplaceDefinitionCommand | SetCustomHtmlCommand;
 
 ---- CommandArguments (type only)
 export type CommandArguments<T extends Command['type']> = T extends 'SetClipSpeed' ? SetClipSpeedArguments : T extends 'SetTextNumber' ? SetTextNumberArguments : Omit<Extract<Command, {
@@ -536,7 +536,7 @@ export type CommandArguments<T extends Command['type']> = T extends 'SetClipSpee
 }>, 'type'>;
 
 ---- CommandArgumentsSchema (type only)
-export type CommandArgumentsSchema = ClosedObjectSchema<string> | AddNodeArgumentsSchema | AddAnimationArgumentsSchema | AddKeyframeArgumentsSchema | AddAudioClipArgumentsSchema | AddSceneArgumentsSchema | AddSceneAudioClipArgumentsSchema | AddSceneTransitionArgumentsSchema | AddClipTransitionArgumentsSchema | SetTransitionEffectArgumentsSchema | SetTransitionEasingArgumentsSchema | SetKeyframeEasingArgumentsSchema | SetKeyframeValueArgumentsSchema | SetCaptionWordsArgumentsSchema | SetCaptionWordArgumentsSchema | SetCaptionStyleArgumentsSchema | SetTextStyleArgumentsSchema | SetTextNumberArgumentsSchema | SetShapeGeometryArgumentsSchema | SetShapeFillArgumentsSchema | SetBlendModeArgumentsSchema | SetNodeMaskArgumentsSchema | SetNodeMatteArgumentsSchema | SetShapeStrokeArgumentsSchema | AddTextAnimationArgumentsSchema | RemoveTextAnimationArgumentsSchema | SetTextAnimationArgumentsSchema | SetCaptionHighlightArgumentsSchema | SetCaptionPageAnimationArgumentsSchema | SetSafeAreaArgumentsSchema | SetCompositionClearArgumentsSchema | AddEffectArgumentsSchema | SetEffectArgumentsSchema | AddTemplateInputArgumentsSchema | SetTemplateInputArgumentsSchema | AddTemplateBindingArgumentsSchema | AddTemplateConditionArgumentsSchema | AddTemplateRepeatArgumentsSchema | AddDefinitionArgumentsSchema | SetInstanceInputArgumentsSchema | ReplaceDefinitionArgumentsSchema | SetCustomHtmlArgumentsSchema | SetClipSpeedArgumentsSchema | SetClipReverseArgumentsSchema | SetNodeFlipArgumentsSchema | SetNodeCornersArgumentsSchema | SetPositionOrientArgumentsSchema;
+export type CommandArgumentsSchema = ClosedObjectSchema<string> | AddNodeArgumentsSchema | AddAnimationArgumentsSchema | AddKeyframeArgumentsSchema | AddAudioClipArgumentsSchema | AddSceneArgumentsSchema | AddSceneAudioClipArgumentsSchema | AddSceneTransitionArgumentsSchema | AddClipTransitionArgumentsSchema | SetTransitionEffectArgumentsSchema | SetTransitionEasingArgumentsSchema | SetKeyframeEasingArgumentsSchema | SetKeyframeValueArgumentsSchema | SetCaptionWordsArgumentsSchema | SetCaptionWordArgumentsSchema | SetCaptionStyleArgumentsSchema | SetTextStyleArgumentsSchema | SetTextNumberArgumentsSchema | SetShapeSegmentCurveArgumentsSchema | SetShapeGeometryArgumentsSchema | SetShapeFillArgumentsSchema | SetBlendModeArgumentsSchema | SetNodeMaskArgumentsSchema | SetNodeMatteArgumentsSchema | SetShapeStrokeArgumentsSchema | AddTextAnimationArgumentsSchema | RemoveTextAnimationArgumentsSchema | SetTextAnimationArgumentsSchema | SetCaptionHighlightArgumentsSchema | SetCaptionPageAnimationArgumentsSchema | SetSafeAreaArgumentsSchema | SetCompositionClearArgumentsSchema | AddEffectArgumentsSchema | SetEffectArgumentsSchema | AddTemplateInputArgumentsSchema | SetTemplateInputArgumentsSchema | AddTemplateBindingArgumentsSchema | AddTemplateConditionArgumentsSchema | AddTemplateRepeatArgumentsSchema | AddDefinitionArgumentsSchema | SetInstanceInputArgumentsSchema | ReplaceDefinitionArgumentsSchema | SetCustomHtmlArgumentsSchema | SetClipSpeedArgumentsSchema | SetClipReverseArgumentsSchema | SetNodeFlipArgumentsSchema | SetNodeCornersArgumentsSchema | SetPositionOrientArgumentsSchema;
 
 ---- CommandBus (type only)
 export interface CommandBus {
@@ -645,6 +645,20 @@ export interface DefinitionDescription {
         readonly conditions: readonly unknown[];
         readonly repeats: readonly unknown[];
     };
+}
+
+---- DeleteShapePointArguments (type only)
+export interface DeleteShapePointArguments {
+    readonly nodeId: string;
+    readonly index: number;
+}
+
+---- DeleteShapePointArgumentsSchema (type only)
+export type DeleteShapePointArgumentsSchema = ClosedObjectSchema<keyof DeleteShapePointArguments>;
+
+---- DeleteShapePointCommand (type only)
+export interface DeleteShapePointCommand extends DeleteShapePointArguments {
+    readonly type: 'DeleteShapePoint';
 }
 
 ---- DocumentDescription (type only)
@@ -781,6 +795,21 @@ export interface ImageFacts {
     readonly height: number;
 }
 
+---- InsertShapePointArguments (type only)
+export interface InsertShapePointArguments {
+    readonly nodeId: string;
+    readonly segment: number;
+    readonly at: number;
+}
+
+---- InsertShapePointArgumentsSchema (type only)
+export type InsertShapePointArgumentsSchema = ClosedObjectSchema<keyof InsertShapePointArguments>;
+
+---- InsertShapePointCommand (type only)
+export interface InsertShapePointCommand extends InsertShapePointArguments {
+    readonly type: 'InsertShapePoint';
+}
+
 ---- JoinClipsArguments (type only)
 export interface JoinClipsArguments {
     readonly clipId: string;
@@ -883,6 +912,23 @@ export type MoveNodeToSceneArgumentsSchema = ClosedObjectSchema<keyof MoveNodeTo
 ---- MoveNodeToSceneCommand (type only)
 export interface MoveNodeToSceneCommand extends MoveNodeToSceneArguments {
     readonly type: 'MoveNodeToScene';
+}
+
+---- MoveShapePointArguments (type only)
+export interface MoveShapePointArguments {
+    readonly nodeId: string;
+    readonly index: number;
+    readonly part: ShapePointPart;
+    readonly x: number;
+    readonly y: number;
+}
+
+---- MoveShapePointArgumentsSchema (type only)
+export type MoveShapePointArgumentsSchema = ClosedObjectSchema<keyof MoveShapePointArguments>;
+
+---- MoveShapePointCommand (type only)
+export interface MoveShapePointCommand extends MoveShapePointArguments {
+    readonly type: 'MoveShapePoint';
 }
 
 ---- NodeDescription (type only)
@@ -2067,6 +2113,42 @@ export interface SetShapeGeometryCommand extends SetShapeGeometryArguments {
     readonly type: 'SetShapeGeometry';
 }
 
+---- SetShapeSegmentCurveArguments (type only)
+export interface SetShapeSegmentCurveArguments {
+    readonly nodeId: string;
+    readonly segment: number;
+    readonly curve: ShapeSegmentCurve | null;
+}
+
+---- SetShapeSegmentCurveArgumentsSchema (type only)
+export interface SetShapeSegmentCurveArgumentsSchema {
+    readonly type: 'object';
+    readonly description: string;
+    readonly properties: {
+        readonly nodeId: ArgumentSchema;
+        readonly segment: ArgumentSchema;
+        readonly curve: {
+            readonly type: readonly [
+                'object',
+                'null'
+            ];
+            readonly description: string;
+            readonly properties: {
+                readonly [K in keyof ShapeSegmentCurve]: ArgumentSchema;
+            };
+            readonly required: readonly (keyof ShapeSegmentCurve)[];
+            readonly additionalProperties: false;
+        };
+    };
+    readonly required: readonly (keyof SetShapeSegmentCurveArguments)[];
+    readonly additionalProperties: false;
+}
+
+---- SetShapeSegmentCurveCommand (type only)
+export interface SetShapeSegmentCurveCommand extends SetShapeSegmentCurveArguments {
+    readonly type: 'SetShapeSegmentCurve';
+}
+
 ---- SetShapeStrokeArguments (type only)
 export interface SetShapeStrokeArguments {
     readonly nodeId: string;
@@ -2423,6 +2505,17 @@ export interface ShapeMorphKeyframe {
     readonly easing: unknown;
 }
 
+---- ShapePointPart (type only)
+export type ShapePointPart = 'point' | 'control1' | 'control2';
+
+---- ShapeSegmentCurve (type only)
+export interface ShapeSegmentCurve {
+    readonly x1: number;
+    readonly y1: number;
+    readonly x2: number;
+    readonly y2: number;
+}
+
 ---- ShapeTrim (type only)
 export interface ShapeTrim {
     readonly start: number;
@@ -2605,6 +2698,9 @@ export declare const convertToDefinitionArgumentsSchema: ConvertToDefinitionArgu
 ---- createCommandBus
 export declare function createCommandBus(document: unknown, options?: CommandBusOptions): CommandBus;
 
+---- deleteShapePointArgumentsSchema
+export declare const deleteShapePointArgumentsSchema: DeleteShapePointArgumentsSchema;
+
 ---- describeDocument
 export declare function describeDocument(document: ValidatedComposition, mediaFactsOf?: (contentHash: string) => MediaFacts | null): DocumentDescription;
 
@@ -2623,6 +2719,9 @@ export declare function freezeFrame(document: ValidatedComposition, args: unknow
 ---- freezeFrameArgumentsSchema
 export declare const freezeFrameArgumentsSchema: FreezeFrameArgumentsSchema;
 
+---- insertShapePointArgumentsSchema
+export declare const insertShapePointArgumentsSchema: InsertShapePointArgumentsSchema;
+
 ---- joinClipsArgumentsSchema
 export declare const joinClipsArgumentsSchema: JoinClipsArgumentsSchema;
 
@@ -2637,6 +2736,9 @@ export declare const moveKeyframeArgumentsSchema: MoveKeyframeArgumentsSchema;
 
 ---- moveNodeToSceneArgumentsSchema
 export declare const moveNodeToSceneArgumentsSchema: MoveNodeToSceneArgumentsSchema;
+
+---- moveShapePointArgumentsSchema
+export declare const moveShapePointArgumentsSchema: MoveShapePointArgumentsSchema;
 
 ---- parseCommand
 export declare function parseCommand(value: unknown): Command;
@@ -2823,6 +2925,9 @@ export declare const setShapeFillArgumentsSchema: SetShapeFillArgumentsSchema;
 
 ---- setShapeGeometryArgumentsSchema
 export declare const setShapeGeometryArgumentsSchema: SetShapeGeometryArgumentsSchema;
+
+---- setShapeSegmentCurveArgumentsSchema
+export declare const setShapeSegmentCurveArgumentsSchema: SetShapeSegmentCurveArgumentsSchema;
 
 ---- setShapeStrokeArgumentsSchema
 export declare const setShapeStrokeArgumentsSchema: SetShapeStrokeArgumentsSchema;

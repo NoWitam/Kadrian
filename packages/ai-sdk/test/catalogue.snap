@@ -2387,6 +2387,182 @@
     }
   },
   {
+    "name": "move_shape_point",
+    "description": "Moves one point of a shape whose geometry is a polygon or a path to x, y in composition pixels of its box, the rest of the geometry kept. The points of a polygon are numbered in order; the points of a path are the end points of its commands, numbered by the command (a close has none). part \"point\" moves the end point and, by the same offset, the control points of the cubics on either side of it, so that its curves keep their tangents; \"control1\" moves the control point of a quadratic or the first of a cubic, \"control2\" the second of a cubic. A polygon has points only. The geometry stored on the node is edited; the keyframes of a geometry animation are not. Refused with invalid-argument (also for a part the point has not), unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such point, and invalid-result. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-shape\",\"index\":1,\"part\":\"point\",\"x\":100,\"y\":20}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Moves one point of a polygon or a path, or a control point of a path command.",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "ID of a shape node whose geometry is a polygon or a path; a rect or an ellipse has no points.",
+          "minLength": 1
+        },
+        "index": {
+          "type": "integer",
+          "description": "A point: in a polygon the index of one of its points; in a path the index of a command (move, line, quadratic, cubic, or arc) whose end point it is, a close having none. describe_document shows the geometry's points and commands in order.",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "part": {
+          "type": "string",
+          "description": "point the end point, which takes the control points of the cubics on either side of it along; control1 the control point of a quadratic or the first of a cubic; control2 the second of a cubic. A polygon has points only.",
+          "enum": [
+            "point",
+            "control1",
+            "control2"
+          ]
+        },
+        "x": {
+          "type": "number",
+          "description": "Where the point goes, x, in composition pixels of the node's box, from -1000000 to 1000000.",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "description": "Where the point goes, y, in composition pixels of the node's box, from -1000000 to 1000000.",
+          "minimum": -1000000,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "nodeId",
+        "index",
+        "part",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "insert_shape_point",
+    "description": "Inserts a point into one segment of a shape whose geometry is a polygon or a path, at at per mille (1 to 999) of the segment's parameter from its start, so that what is drawn does not change: a polygon gains a point after point segment; in a path a line becomes two lines, a quadratic two quadratics, and a cubic two cubics (split by de Casteljau), an arc its cubics of at most a quarter turn with one of them split, and a close a line to the new point before it. The segment of a polygon runs from point segment to the next, the last back to the first; the segment of a path is the command that draws it (a move draws none). The new point of a path is the command at index segment (after an arc, the cubic that ends at it). A geometry animation keeps the structure of its keyframes, so inserting into an animated geometry is refused. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such segment, and invalid-result (more than 1000 points or commands, or an animated geometry). The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-shape\",\"segment\":1,\"at\":500}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Splits one segment of a polygon or a path at a new point.",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "ID of a shape node whose geometry is a polygon or a path; a rect or an ellipse has no points.",
+          "minLength": 1
+        },
+        "segment": {
+          "type": "integer",
+          "description": "A segment: in a polygon its index i, from point i to the next, the last back to the first; in a path the index of the command (line, quadratic, cubic, arc, or close) that draws it from the point before, a close back to the start of its subpath, a move drawing none.",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "at": {
+          "type": "integer",
+          "description": "Where the new point lies, an integer from 1 to 999 per mille of the segment's parameter from its start; the segment keeps its shape.",
+          "minimum": 1,
+          "maximum": 999
+        }
+      },
+      "required": [
+        "nodeId",
+        "segment",
+        "at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_shape_point",
+    "description": "Deletes one point of a shape whose geometry is a polygon or a path. The points of a polygon are numbered in order; the points of a path are the end points of its commands, numbered by the command (a close has none). In a path the command that ends at the point is removed, and the segment after it then starts from the point before; the leading move is not deleted. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such point or the leading move, and invalid-result (a polygon of fewer than 3 points, or an animated geometry). The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-shape\",\"index\":1}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Deletes one point of a polygon or a path.",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "ID of a shape node whose geometry is a polygon or a path; a rect or an ellipse has no points.",
+          "minLength": 1
+        },
+        "index": {
+          "type": "integer",
+          "description": "A point: in a polygon the index of one of its points; in a path the index of a command (move, line, quadratic, cubic, or arc) whose end point it is, a close having none. describe_document shows the geometry's points and commands in order. The leading move of a path is not deleted.",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "nodeId",
+        "index"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_shape_segment_curve",
+    "description": "Makes one segment of a shape whose geometry is a polygon or a path a cubic with the control points curve {x1, y1, x2, y2} (x1, y1 near its start, x2, y2 near its end) in composition pixels of its box, or a straight line for curve null; its ends stay. The segment of a polygon runs from point segment to the next, the last back to the first; the segment of a path is the command that draws it (line, quadratic, cubic, arc, or close; a move draws none). A polygon given a curve becomes the path that draws it, filled by the non-zero rule as before; a close given a curve gets a cubic back to the start of its subpath before it. A segment that is already a line stays as it is for null. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such segment, and invalid-result (an animated geometry whose structure would change). The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-shape\",\"segment\":1,\"curve\":{\"x1\":20,\"y1\":0,\"x2\":80,\"y2\":0}}",
+    "inputSchema": {
+      "type": "object",
+      "description": "Makes one segment of a polygon or a path a cubic curve or a straight line.",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "description": "ID of a shape node whose geometry is a polygon or a path; a rect or an ellipse has no points.",
+          "minLength": 1
+        },
+        "segment": {
+          "type": "integer",
+          "description": "A segment: in a polygon its index i, from point i to the next, the last back to the first; in a path the index of the command (line, quadratic, cubic, arc, or close) that draws it from the point before, a close back to the start of its subpath, a move drawing none.",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "curve": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The control points of the cubic the segment becomes, keeping its ends, or null for a straight line.",
+          "properties": {
+            "x1": {
+              "type": "number",
+              "description": "The first control point, near the start, x, in composition pixels of the node's box, from -1000000 to 1000000.",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "y1": {
+              "type": "number",
+              "description": "The first control point, y, in composition pixels of the node's box, from -1000000 to 1000000.",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "x2": {
+              "type": "number",
+              "description": "The second control point, near the end, x, in composition pixels of the node's box, from -1000000 to 1000000.",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "y2": {
+              "type": "number",
+              "description": "The second control point, y, in composition pixels of the node's box, from -1000000 to 1000000.",
+              "minimum": -1000000,
+              "maximum": 1000000
+            }
+          },
+          "required": [
+            "x1",
+            "y1",
+            "x2",
+            "y2"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "nodeId",
+        "segment",
+        "curve"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "set_blend_mode",
     "description": "Sets how an image, video, text, captions, shape, group, or instance node blends with what lies below it in its scene or group: \"normal\" lays it over; \"multiply\" darkens (white leaves what lies below, black makes black); \"screen\" lightens (black leaves it, white makes white); \"overlay\", \"soft-light\", and \"hard-light\" raise contrast; \"darken\" and \"lighten\" keep the darker or lighter channel; \"color-dodge\" and \"color-burn\" brighten or darken what lies below by the node; \"difference\" and \"exclusion\" subtract; \"hue\", \"saturation\", \"color\", and \"luminosity\" take that part of the node and the rest from what lies below. A scene or group holding a node that blends is composited on its own, so a node never blends with another scene or with what lies outside its group. The blend mode applies last, after the mask, matte, opacity, and transform. Refused with invalid-argument, unknown-node, and unsupported-node for a background or a Custom HTML node. The edit goes through the host's command bus, as the same edit in the editor does: the result is validated in full, a refused call changes nothing, and the host can undo it. Returns the edited document and the IDs the call created.\n\nExample arguments: {\"nodeId\":\"node-title\",\"blendMode\":\"screen\"}",
     "inputSchema": {
@@ -3437,6 +3613,10 @@
                   "set_shape_fill",
                   "set_shape_stroke",
                   "set_shape_trim",
+                  "move_shape_point",
+                  "insert_shape_point",
+                  "delete_shape_point",
+                  "set_shape_segment_curve",
                   "set_blend_mode",
                   "set_node_mask",
                   "set_node_matte",

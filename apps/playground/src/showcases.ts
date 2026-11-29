@@ -441,4 +441,23 @@ export const SHOWCASES: readonly Showcase[] = [
     },
     templateValues: null,
   },
+  {
+    id: 'strokes',
+    title: 'Dashes in pixels, heads, and the points of a shape',
+    description:
+      'A dashed connector between two boxes draws itself on with an arrow at its end: its dashes are pixels, so they keep their length while the line grows. A curve grows wider, and its circle and triangle grow with it as per cent of its width; a segment with a bar at each end runs round an arc; and a line of dots, dashes of 0 pixels under a round cap, ends in an arrow at each end. The tool call bends the connector into a curve, and its arrow turns with the new end (D73, D96).',
+    features: ['D65', 'D73', 'D96'],
+    url: '/app/showcases/strokes.json',
+    sourceFile: 'apps/playground/src/showcases/strokes.json',
+    dragNodeId: 'flow-connector',
+    toolCall: {
+      name: 'set_shape_segment_curve',
+      arguments: {
+        nodeId: 'flow-connector',
+        segment: 1,
+        curve: { x1: 220, y1: -60, x2: 440, y2: 120 },
+      },
+    },
+    templateValues: null,
+  },
 ];

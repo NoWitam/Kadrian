@@ -82,6 +82,20 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.16`:** the current schema is `0.35` since `v0.17.0`. A document
+  of `0.33`, as `v0.15.0` and `v0.16.0` save it, migrates by two steps:
+  `0.33` → `0.34` replaces the `dash` array `a` of every shape's stroke with
+  `{ "unit": "permille", "lengths": a }`, and `0.34` → `0.35` writes
+  `heads` of `{ "kind": "none" }` at the start and the end of every stroke,
+  after its `join`; both in scenes, groups, and definitions. The migrated
+  document renders byte for byte as before: a shape is measured by the
+  runtime only when it has dashes in pixels or a head (section 5).
+  Validation has two new codes, `stroke-dash-zero` (dashes in pixels that are
+  all 0) and `head-on-closed-outline`, and the bus four new commands (section
+  5): a host that switches over codes or command types exhaustively gains
+  cases. A host that reads the state of `evaluateComposition` finds `heads`
+  and `headPaint` on a shape with heads and `dashUnit: 'px'` on the stroke of
+  a measured shape, and nothing new on any other.
 - **From `v0.15`:** `v0.16.0` keeps schema `0.33`; no document migrates.
   The release changes the sandbox of Custom HTML (D95, section 3) and adds
   the error code `custom-html-refused` to the Player, the Producer, and the
@@ -101,7 +115,9 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   [D91](../adr/D91-four-corners-and-a-number-in-text.md) (the steps to
   `0.30` and `0.31`, D91.3),
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (the steps to
-  `0.32` and `0.33`, D94.5).
+  `0.32` and `0.33`, D94.5),
+  [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (the
+  steps to `0.34` and `0.35`, D96.8).
 
 ## 3. Open the editor: Player and session
 
@@ -337,6 +353,49 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   two keyframes, a geometry it cannot read, more than 1000 commands matched),
   `unknown-node`, `unsupported-node`, `duplicate-animation-target` for a
   shape that already has a geometry animation, `id-in-use`.
+- **Dashes in pixels:** a stroke's `dash` is `{ "unit": "permille", lengths }`,
+  integers in per mille of the whole outline that grow with it as before, or
+  `{ "unit": "px", lengths }`, an even list of 2 to 16 lengths in composition
+  pixels (0 to 10 000, not all 0) that keep their length while a trim or a
+  morph changes the outline; a dash of 0 under a round cap draws a dot.
+  `SetShapeStroke` writes either. Refusals: `invalid-result` with
+  `stroke-dash-zero` for lengths in pixels that are all 0.
+- **Heads:** `stroke.heads` has a `start` and an `end`, each
+  `{ "kind": "none" }` or `{ kind, size }`: an `arrow` (two lines stroked as
+  the stroke), a `triangle` (filled, the stroke ending `size` before its
+  tip), a `circle` (filled, `size` its diameter), or a `bar` (filled, across
+  the outline, as thick as the stroke); `size` is `{ "unit": "px", value }`
+  from 1 to 1000 or `{ "unit": "stroke", percent }` from 100 to 2000 of the
+  width at the instant, so it follows a `stroke/width` animation. A head
+  sits at the visible end of the trim and points along the outline; only an
+  open outline carries one (a path without `close`), any other is
+  `invalid-result` with `head-on-closed-outline`. A stroke of width 0, or a
+  trim that leaves nothing, draws no head, and a matte draws its shape
+  without heads. A head's tip lies within 0.28 pixels of where Chromium ends
+  the stroke at 1080p; in a path of several subpaths a stroke shortened for
+  its heads restarts its dashes at each subpath in Chromium (D96.9).
+- **The points of a shape:** `MoveShapePoint` (`nodeId`, `index`, `part`
+  `point`, `control1`, or `control2`, `x`, `y`), `InsertShapePoint`
+  (`nodeId`, `segment`, `at` per mille of its parameter from 1 to 999),
+  `DeleteShapePoint` (`nodeId`, `index`), and `SetShapeSegmentCurve`
+  (`nodeId`, `segment`, `curve` `{ x1, y1, x2, y2 }` or `null` for a line)
+  edit one point or segment of a polygon or a path, so a host's handles need
+  no geometry of their own. A point of a polygon is an index of its points;
+  a point of a path is the index of the command that ends at it, and a
+  segment the index of the command that draws it. Moving an end point takes
+  the control points of the cubics on either side along; an insertion keeps
+  what is drawn (an arc becomes its cubics); a polygon given a curve becomes
+  its path. Each is undone by `SetShapeGeometry` with the geometry it had.
+  Refusals: `unsupported-node` for a rect, an ellipse, or a node that is not
+  a shape, `index-out-of-range` for a point or segment that is not there, a
+  close as a point, a move as a segment, or the leading move,
+  `invalid-argument` for a control point the point has not, and
+  `invalid-result` for a polygon of fewer than 3 points or an animated
+  geometry whose structure would change.
+- **The costs of dashes and heads:** a shape without dashes in pixels or
+  heads costs nothing new and keeps its markup; one with them is measured in
+  64 chords per curve at each frame. The runtime build is 580 774 bytes,
+  21 057 more than in `v0.16.0`, and the Player's dist tree has 90 files.
 - **Assets and a list in Custom HTML:** a Custom HTML element lists image,
   SVG, `data`, and `script` assets in `assetIds`, each once, beside its
   fonts; `SetCustomHtml` takes `assetIds` (required) and list parameters.
@@ -644,9 +703,11 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D91](../adr/D91-four-corners-and-a-number-in-text.md) (four corners of a
   node and a number in a text), and
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (a motion path,
-  a morph, and assets and a list in Custom HTML). The playground shows each of them up to D83,
-  and D91, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
-  D84, D85, and D89 have none.
+  a morph, and assets and a list in Custom HTML), and
+  [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (dashes
+  in pixels, heads, and the points of a shape). The playground shows each of them up to D83,
+  D91, and D96, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
+  D84, D85, D89, and D94 have none.
 
 ## 6. Edit from a model
 
@@ -687,7 +748,11 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `set_keyframe_tangents` and `set_position_orient`; for "turn this square
   into a star" `morph_shape`; for "draw a chart of this data" `add_asset`
   with a `data` and a `script` asset, then `set_custom_html` with `assetIds`,
-  then `check_custom_html`, which reports `too-large` over the limits.
+  then `check_custom_html`, which reports `too-large` over the limits. For
+  "make this line an arrow" a model calls `set_shape_stroke` with `heads`;
+  for "bend this edge" `set_shape_segment_curve`, and for "add a corner
+  here" or "drag this point" `insert_shape_point` and `move_shape_point`,
+  reading the points and commands of the geometry in `describe_document`.
 - **Errors:** the bus's `EditorError` codes; a refused call changes nothing.
 - **Limits:** a tool never undoes or redoes; that stays with the host. Kadrion
   does not choose, prompt, or evaluate a model.
@@ -702,7 +767,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D93](../adr/D93-the-command-check-custom-html.md) (the check from the
   command line),
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (`morph_shape`,
-  the tangents, and the assets of Custom HTML).
+  the tangents, and the assets of Custom HTML),
+  [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (the
+  heads of `set_shape_stroke` and the four tools of points).
 
 ## 7. Undo, redo, and the history
 

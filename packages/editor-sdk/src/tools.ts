@@ -38,6 +38,10 @@ import {
   setNodeMatteArgumentsSchema,
   setShapeStrokeArgumentsSchema,
   setShapeTrimArgumentsSchema,
+  moveShapePointArgumentsSchema,
+  insertShapePointArgumentsSchema,
+  deleteShapePointArgumentsSchema,
+  setShapeSegmentCurveArgumentsSchema,
   addTextAnimationArgumentsSchema,
   removeTextAnimationArgumentsSchema,
   setTextAnimationArgumentsSchema,
@@ -139,6 +143,7 @@ import {
   type SetCaptionStyleArgumentsSchema,
   type SetTextStyleArgumentsSchema,
   type SetTextNumberArgumentsSchema,
+  type SetShapeSegmentCurveArgumentsSchema,
   type SetShapeGeometryArgumentsSchema,
   type SetShapeFillArgumentsSchema,
   type SetBlendModeArgumentsSchema,
@@ -204,6 +209,7 @@ export type CommandArgumentsSchema =
   | SetCaptionStyleArgumentsSchema
   | SetTextStyleArgumentsSchema
   | SetTextNumberArgumentsSchema
+  | SetShapeSegmentCurveArgumentsSchema
   | SetShapeGeometryArgumentsSchema
   | SetShapeFillArgumentsSchema
   | SetBlendModeArgumentsSchema
@@ -921,6 +927,30 @@ const METADATA = deepFreeze<MetadataTable>({
       'Sets the part of the outline of a shape that its stroke draws, as integers in per mille of the length of the outline from where it starts: start 0 and end 1000 draw it all, and an end at or before the start draws none of it, caps included. The browser measures the outline; nothing about its length need be known. To draw a stroke on, animate trim/end from 0 to 1000 with add_animation; to run a segment along it, animate trim/start and trim/end together. The fill is not trimmed: set the fill to {"kind":"none"} for a line alone. Refused with invalid-argument for a value that is not an integer from 0 to 1000, unknown-node, and unsupported-node for a node that is not a shape.',
     example: { nodeId: 'node-shape', trim: { start: 0, end: 500 } },
     argumentsSchema: setShapeTrimArgumentsSchema,
+  },
+  MoveShapePoint: {
+    description:
+      'Moves one point of a shape whose geometry is a polygon or a path to x, y in composition pixels of its box, the rest of the geometry kept. The points of a polygon are numbered in order; the points of a path are the end points of its commands, numbered by the command (a close has none). part "point" moves the end point and, by the same offset, the control points of the cubics on either side of it, so that its curves keep their tangents; "control1" moves the control point of a quadratic or the first of a cubic, "control2" the second of a cubic. A polygon has points only. The geometry stored on the node is edited; the keyframes of a geometry animation are not. Refused with invalid-argument (also for a part the point has not), unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such point, and invalid-result.',
+    example: { nodeId: 'node-shape', index: 1, part: 'point', x: 100, y: 20 },
+    argumentsSchema: moveShapePointArgumentsSchema,
+  },
+  InsertShapePoint: {
+    description:
+      "Inserts a point into one segment of a shape whose geometry is a polygon or a path, at at per mille (1 to 999) of the segment's parameter from its start, so that what is drawn does not change: a polygon gains a point after point segment; in a path a line becomes two lines, a quadratic two quadratics, and a cubic two cubics (split by de Casteljau), an arc its cubics of at most a quarter turn with one of them split, and a close a line to the new point before it. The segment of a polygon runs from point segment to the next, the last back to the first; the segment of a path is the command that draws it (a move draws none). The new point of a path is the command at index segment (after an arc, the cubic that ends at it). A geometry animation keeps the structure of its keyframes, so inserting into an animated geometry is refused. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such segment, and invalid-result (more than 1000 points or commands, or an animated geometry).",
+    example: { nodeId: 'node-shape', segment: 1, at: 500 },
+    argumentsSchema: insertShapePointArgumentsSchema,
+  },
+  DeleteShapePoint: {
+    description:
+      'Deletes one point of a shape whose geometry is a polygon or a path. The points of a polygon are numbered in order; the points of a path are the end points of its commands, numbered by the command (a close has none). In a path the command that ends at the point is removed, and the segment after it then starts from the point before; the leading move is not deleted. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such point or the leading move, and invalid-result (a polygon of fewer than 3 points, or an animated geometry).',
+    example: { nodeId: 'node-shape', index: 1 },
+    argumentsSchema: deleteShapePointArgumentsSchema,
+  },
+  SetShapeSegmentCurve: {
+    description:
+      'Makes one segment of a shape whose geometry is a polygon or a path a cubic with the control points curve {x1, y1, x2, y2} (x1, y1 near its start, x2, y2 near its end) in composition pixels of its box, or a straight line for curve null; its ends stay. The segment of a polygon runs from point segment to the next, the last back to the first; the segment of a path is the command that draws it (line, quadratic, cubic, arc, or close; a move draws none). A polygon given a curve becomes the path that draws it, filled by the non-zero rule as before; a close given a curve gets a cubic back to the start of its subpath before it. A segment that is already a line stays as it is for null. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape or a rect or an ellipse, index-out-of-range for no such segment, and invalid-result (an animated geometry whose structure would change).',
+    example: { nodeId: 'node-shape', segment: 1, curve: { x1: 20, y1: 0, x2: 80, y2: 0 } },
+    argumentsSchema: setShapeSegmentCurveArgumentsSchema,
   },
   SetBlendMode: {
     description:

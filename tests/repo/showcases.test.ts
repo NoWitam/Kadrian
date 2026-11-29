@@ -548,9 +548,45 @@ describe('the features of phase six the showcases show (D32.12)', () => {
     ).toBe(true);
   });
 
+  it('include dashes in pixels drawn on and a head of every kind on an open path (D96)', () => {
+    const strokes = documents
+      .flatMap((document) => nodesOf(document))
+      .filter((node) => node.type === 'shape') as unknown as {
+      geometry: { kind: string };
+      stroke: {
+        dash: { unit: string };
+        heads: { start: { kind: string }; end: { kind: string } };
+      };
+      animations: { property: string }[];
+    }[];
+    expect(
+      strokes.some(
+        (node) =>
+          node.stroke.dash.unit === 'px' &&
+          node.animations.some((animation) => animation.property === 'trim/end'),
+      ),
+    ).toBe(true);
+    const kinds = new Set(
+      strokes.flatMap((node) => [node.stroke.heads.start.kind, node.stroke.heads.end.kind]),
+    );
+    for (const kind of ['arrow', 'triangle', 'circle', 'bar']) expect(kinds, kind).toContain(kind);
+    expect(
+      strokes.some(
+        (node) =>
+          node.stroke.heads.end.kind !== 'none' &&
+          node.animations.some((animation) => animation.property === 'stroke/width'),
+      ),
+    ).toBe(true);
+  });
+
   it('call the tool of a speed, the tool of a text frame, and the tool of a number', () => {
     const names = new Set(SHOWCASES.map((showcase) => showcase.toolCall.name));
-    for (const name of ['set_clip_speed', 'set_node_size', 'set_text_number']) {
+    for (const name of [
+      'set_clip_speed',
+      'set_node_size',
+      'set_text_number',
+      'set_shape_segment_curve',
+    ]) {
       expect(names, name).toContain(name);
     }
     const sized = SHOWCASES.find((showcase) => showcase.toolCall.name === 'set_node_size');

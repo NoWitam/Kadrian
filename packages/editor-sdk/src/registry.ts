@@ -14,6 +14,7 @@ import {
   advanceClipSource,
   compositionSchema,
   type ClipTiming,
+  type ShapeGeometry,
   type Speed,
   type TextNumber,
 } from '@kadrion/schema';
@@ -55,6 +56,10 @@ import {
   parseSetShapeGeometry,
   parseSetShapeStroke,
   parseSetShapeTrim,
+  parseMoveShapePoint,
+  parseInsertShapePoint,
+  parseDeleteShapePoint,
+  parseSetShapeSegmentCurve,
   parseAddTextAnimation,
   parseRemoveTextAnimation,
   parseSetTextAnimation,
@@ -136,6 +141,12 @@ import {
   type CommandPosition,
   type SetNodeSizeCommand,
 } from './commands.js';
+import {
+  deleteShapePoint,
+  insertShapePoint,
+  moveShapePoint,
+  setShapeSegmentCurve,
+} from './shape-points.js';
 import {
   assetUsers,
   assetsOf,
@@ -504,6 +515,33 @@ function requireType(node: DocumentObject, types: readonly string[], nodeId: str
       `The node \`${nodeId}\` is of type ${String(node['type'])}, not ${types.join(' or ')}.`,
     );
   }
+}
+
+/**
+ * One edit of the points of a shape's geometry (D96.5): the shape's polygon or
+ * path changed by `change`, undone by `SetShapeGeometry` with the geometry it
+ * had; no history when the geometry stays the same.
+ */
+function editShapePoints(
+  document: DocumentObject,
+  nodeId: string,
+  change: (geometry: ShapeGeometry) => ShapeGeometry,
+): DocumentEdit | null {
+  return onNode(document, nodeId, (node) => {
+    requireType(node, ['shape'], nodeId);
+    // The document is valid, so a shape's geometry is one of D73.
+    const geometry = node['geometry'] as ShapeGeometry;
+    const edited = change(geometry);
+    if (sameData(geometry, edited)) return null;
+    return {
+      node: { ...node, geometry: edited },
+      inverse: parseSetShapeGeometry({
+        type: 'SetShapeGeometry',
+        nodeId,
+        geometry: geometry as unknown as DocumentObject,
+      }),
+    };
+  });
 }
 
 function requireAsset(
@@ -3021,6 +3059,34 @@ const DEFINITIONS = deepFreeze<Definitions>({
           inverse: parseSetShapeTrim({ ...command, trim }),
         };
       }),
+  },
+  MoveShapePoint: {
+    parse: parseMoveShapePoint,
+    edit: (document, command) =>
+      editShapePoints(document, command.nodeId, (geometry) =>
+        moveShapePoint(geometry, command.nodeId, command.index, command.part, command),
+      ),
+  },
+  InsertShapePoint: {
+    parse: parseInsertShapePoint,
+    edit: (document, command) =>
+      editShapePoints(document, command.nodeId, (geometry) =>
+        insertShapePoint(geometry, command.nodeId, command.segment, command.at),
+      ),
+  },
+  DeleteShapePoint: {
+    parse: parseDeleteShapePoint,
+    edit: (document, command) =>
+      editShapePoints(document, command.nodeId, (geometry) =>
+        deleteShapePoint(geometry, command.nodeId, command.index),
+      ),
+  },
+  SetShapeSegmentCurve: {
+    parse: parseSetShapeSegmentCurve,
+    edit: (document, command) =>
+      editShapePoints(document, command.nodeId, (geometry) =>
+        setShapeSegmentCurve(geometry, command.nodeId, command.segment, command.curve),
+      ),
   },
   SetBlendMode: {
     parse: parseSetBlendMode,

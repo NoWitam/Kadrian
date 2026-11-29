@@ -40,8 +40,8 @@ describe('the catalogue covers the command registry exactly (D46.2)', () => {
       'check_custom_html',
       'run_transaction',
     ]);
-    expect(COMMAND_TOOLS).toHaveLength(104);
-    expect(TOOL_CATALOGUE).toHaveLength(110);
+    expect(COMMAND_TOOLS).toHaveLength(108);
+    expect(TOOL_CATALOGUE).toHaveLength(114);
   });
 
   it('offers speed, reverse, and the freeze frame, so a model can do each edit of D82 (D82.9)', () => {
@@ -312,6 +312,32 @@ const SET_SHAPE_STROKE_GROWTH_OF_D96 = 2488 - 1957;
  */
 const SET_SHAPE_STROKE_GROWTH_OF_HEADS = 3331 - 2488;
 
+/** The tools of the points of a shape, D96.5 (PR-110). */
+const POINT_TOOLS = [
+  'move_shape_point',
+  'insert_shape_point',
+  'delete_shape_point',
+  'set_shape_segment_curve',
+] as const;
+
+/**
+ * D96.5: the four tools of the points of a shape and their names in
+ * run_transaction (`"move_shape_point",` and so on); no other entry changes.
+ */
+function pointToolsGrowth(): number {
+  return POINT_TOOLS.reduce((sum, name) => {
+    const tool = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+    if (tool === undefined) throw new Error(`No ${name}.`);
+    return sum + JSON.stringify(tool).length + `"${name}",`.length;
+  }, 0);
+}
+
+/**
+ * The catalogue of schema `0.35` (the committed snapshot after PR-109), from
+ * where the tools of the points of D96.5 are measured.
+ */
+const CATALOGUE_LENGTH_OF_0_35 = 256_987;
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -333,7 +359,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
         morph -
         CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
-        SET_SHAPE_STROKE_GROWTH_OF_HEADS,
+        SET_SHAPE_STROKE_GROWTH_OF_HEADS -
+        pointToolsGrowth(),
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -348,7 +375,8 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
         lengthOf033 -
         CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
-        SET_SHAPE_STROKE_GROWTH_OF_HEADS,
+        SET_SHAPE_STROKE_GROWTH_OF_HEADS -
+        pointToolsGrowth(),
     ).toBe(JSON.stringify(tool).length);
   });
 });
@@ -372,6 +400,15 @@ describe('the heads of D96.3 in the catalogue (D46.5)', () => {
       '"heads":{"start":{"kind":"none"},"end":{"kind":"arrow","size":{"unit":"px","value":18}}}',
     );
     expect(JSON.stringify(tool).length).toBe(3331);
+  });
+});
+
+describe('the points of a shape of D96.5 in the catalogue (D46.5)', () => {
+  it('grows the catalogue over the snapshot of 0.35 by the four tools of points and their names in run_transaction alone', () => {
+    const names = TOOL_CATALOGUE.map(({ name }) => name);
+    for (const name of POINT_TOOLS) expect(names).toContain(name);
+    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_35).toBe(pointToolsGrowth());
+    expect(pointToolsGrowth()).toBe(2579 + 2313 + 1640 + 2962 + 19 + 21 + 21 + 26);
   });
 });
 
