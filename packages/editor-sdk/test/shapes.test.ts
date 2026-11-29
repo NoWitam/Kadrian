@@ -60,6 +60,7 @@ const ROWS: readonly { field: string; command: Command; expected: unknown }[] = 
         dash: { unit: 'px', lengths: [20, 10] },
         cap: 'round',
         join: 'bevel',
+        heads: { start: { kind: 'none' }, end: { kind: 'none' } },
       },
     },
     expected: {
@@ -68,6 +69,7 @@ const ROWS: readonly { field: string; command: Command; expected: unknown }[] = 
       dash: { unit: 'px', lengths: [20, 10] },
       cap: 'round',
       join: 'bevel',
+      heads: { start: { kind: 'none' }, end: { kind: 'none' } },
     },
   },
   {
@@ -126,9 +128,40 @@ describe('the commands of shapes (D73)', () => {
         dash: { unit: 'permille', lengths: [20] },
         cap: 'butt',
         join: 'miter',
+        heads: { start: { kind: 'none' }, end: { kind: 'none' } },
       },
     };
     expect(codeOf(() => applyCommand(everyType(), stroke))).toBe('invalid-result');
+  });
+
+  it('sets heads on an open path, and leaves a head on a closed outline to the validation of the result (D96.3)', () => {
+    const heads = {
+      start: { kind: 'none' },
+      end: { kind: 'arrow', size: { unit: 'px', value: 18 } },
+    } as const;
+    const stroke: Command = {
+      type: 'SetShapeStroke',
+      nodeId: SHAPE,
+      stroke: {
+        color: '#ff0000',
+        width: 2,
+        dash: { unit: 'px', lengths: [12, 8] },
+        cap: 'round',
+        join: 'round',
+        heads,
+      },
+    };
+    // The shape is a rectangle, which has no end.
+    expect(codeOf(() => applyCommand(everyType(), stroke))).toBe('invalid-result');
+    const open = applyCommand(everyType(), {
+      type: 'SetShapeGeometry',
+      nodeId: SHAPE,
+      geometry: { ...PATH, commands: PATH.commands.slice(0, 3) },
+    });
+    const headed = applyCommand(open.document, stroke);
+    expect((fieldOf(headed.document, 'stroke') as { heads: unknown }).heads).toEqual(heads);
+    if (headed.inverse === null) throw new Error('No inverse.');
+    expect(json(applyCommand(headed.document, headed.inverse).document)).toBe(json(open.document));
   });
 
   it('refuses a geometry that leaves the structure of its animation, and a gradient under a fill animation', () => {

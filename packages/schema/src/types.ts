@@ -29,6 +29,7 @@ import type {
   shapeGeometrySchema,
   shapeNodeSchema,
   shapeDashSchema,
+  shapeHeadSchema,
   shapeStrokeSchema,
   shapeTrimSchema,
   pathCommandSchema,
@@ -97,6 +98,8 @@ export type ShapeFill = Infer<typeof shapeFillSchema>;
 export type ShapeStroke = Infer<typeof shapeStrokeSchema>;
 /** The dashes of a stroke, in per mille of the outline or in composition pixels (D96.1). */
 export type ShapeDash = Infer<typeof shapeDashSchema>;
+/** The head at one end of a stroke, none or a kind and a size (D96.3). */
+export type ShapeHead = Infer<typeof shapeHeadSchema>;
 /** The part of the outline of a shape its stroke draws, in per mille (D73). */
 export type ShapeTrim = Infer<typeof shapeTrimSchema>;
 /** Captions from a transcription: timed words in a style (D57). */

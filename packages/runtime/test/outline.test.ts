@@ -1,6 +1,6 @@
 /**
  * The outline of a shape measured by the runtime (D96.2): a line and a close
- * by their exact length, a quadratic and a cubic by 16 chords, an arc as
+ * by their exact length, a quadratic and a cubic by 64 chords, an arc as
  * cubics of at most a quarter turn, a move adding nothing. The expected lengths
  * are closed forms, or the length of a curve summed in 100 000 chords.
  */
@@ -47,7 +47,7 @@ describe('the measure of an outline (D96.2)', () => {
     ]);
   });
 
-  it('measures a cubic by 16 chords of its parameter', () => {
+  it('measures a cubic by 64 chords of its parameter', () => {
     const outline = measureOutline([
       { kind: 'move', x: 0, y: 0 },
       { kind: 'cubic', x1: 10, y1: 0, x2: 20, y2: 0, x: 30, y: 0 },

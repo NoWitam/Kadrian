@@ -28,6 +28,9 @@ function at(id: string, timeUs: number): ShapeNodeState {
   return shapeOf(evaluateComposition(composition, timeUs), id);
 }
 
+/** The heads of a stroke without heads (D96.3). */
+const NO_HEADS = { start: { kind: 'none' }, end: { kind: 'none' } };
+
 const arc = (r: number, x: number, y: number) =>
   ({ kind: 'arc', rx: r, ry: r, rotation: 0, largeArc: false, sweep: true, x, y }) as const;
 
@@ -271,7 +274,14 @@ function line(length: number, dash: unknown, trim: { start: number; end: number 
     ],
   };
   node['fill'] = { kind: 'none' };
-  node['stroke'] = { color: '#ffffff', width: 4, dash, cap: 'round', join: 'round' };
+  node['stroke'] = {
+    color: '#ffffff',
+    width: 4,
+    dash,
+    cap: 'round',
+    join: 'round',
+    heads: NO_HEADS,
+  };
   node['trim'] = trim;
   return shapeOf(evaluateComposition(validated(draft), 0), 'shape-star');
 }

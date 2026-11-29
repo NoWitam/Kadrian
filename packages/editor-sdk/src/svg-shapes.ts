@@ -777,6 +777,8 @@ export function svgToShapes(
       dash: strokes ? dashOf(style, scale ?? 1, path) : { unit: 'permille', lengths: [] },
       cap: style.cap as ShapeStroke['cap'],
       join: style.join as ShapeStroke['join'],
+      // Markers of SVG are no heads (D96.9).
+      heads: { start: { kind: 'none' }, end: { kind: 'none' } },
     };
     const paintOpacity = fills ? style.fillOpacity : style.strokeOpacity;
     nodes.push({

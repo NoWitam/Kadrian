@@ -94,6 +94,10 @@ export const SHAPE_NODE = Object.freeze({
     dash: Object.freeze({ unit: 'permille', lengths: Object.freeze([]) }),
     cap: 'butt',
     join: 'miter',
+    heads: Object.freeze({
+      start: Object.freeze({ kind: 'none' }),
+      end: Object.freeze({ kind: 'none' }),
+    }),
   }),
   trim: Object.freeze({ start: 0, end: 1000 }),
   effects: Object.freeze([]),

@@ -205,6 +205,7 @@ function beyond(id: string, frame: ProbeFrame, width: number, height: number, ex
       dash: { unit: 'permille', lengths: [] },
       cap: 'round',
       join: 'round',
+      heads: { start: { kind: 'none' }, end: { kind: 'none' } },
     },
     trim: { start: 0, end: 1000 },
     effects: [],

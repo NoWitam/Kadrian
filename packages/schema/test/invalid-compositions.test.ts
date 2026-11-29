@@ -50,6 +50,7 @@ const ERROR_CODES = [
   'gradient-stops-not-ascending',
   'stroke-dash-odd',
   'stroke-dash-zero',
+  'head-on-closed-outline',
   'fill-not-solid',
   'geometry-mismatch',
   'matte-not-sibling',

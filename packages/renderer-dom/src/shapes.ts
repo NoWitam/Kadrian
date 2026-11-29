@@ -11,6 +11,11 @@
  * its dashes are in pixels, by a dash array in pixels without `pathLength`
  * (D96.2); a stroke that draws nothing is not written at all, because caps
  * would show (D65.5).
+ *
+ * A shape whose stroke has heads (D96.4) holds one more `<path>` after its own
+ * for each head that is not `none`, marked by `data-kadrion-head`; the paths
+ * the state does not draw at an instant are written empty. A shape without
+ * heads holds no such path, so its markup is what it was.
  */
 import type { PathCommandState, ShapeNodeState } from '@kadrion/runtime';
 import type { ShapeNode } from '@kadrion/schema';
@@ -35,6 +40,9 @@ const PATH_WRITTEN = [
   'stroke-dasharray',
   'stroke-dashoffset',
 ] as const;
+
+/** A path of a head of a stroke, `start` or `end` (D96.4). */
+export const HEAD_ATTRIBUTE = 'data-kadrion-head';
 
 /** The declarations `renderState` writes on the box of a shape, besides those of every node. */
 export const SHAPE_WRITTEN = ['width', 'height'] as const;
@@ -136,12 +144,24 @@ export function shapeContent(document: Document, node: ShapeNode): SVGElement {
       'fill-rule': node.geometry.kind === 'path' ? node.geometry.fillRule : 'nonzero',
     }),
   );
+  for (const end of ['start', 'end'] as const) {
+    if (node.stroke.heads[end].kind !== 'none') {
+      svg.append(svgElement(document, 'path', { [HEAD_ATTRIBUTE]: end }));
+    }
+  }
   return svg;
 }
 
 /** The path of a shape's box, or `null` when the box holds none. */
 function pathOf(element: HTMLElement): SVGElement | null {
-  return element.querySelector(`:scope > [${SHAPE_ATTRIBUTE}] > path`);
+  return element.querySelector(`:scope > [${SHAPE_ATTRIBUTE}] > path:not([${HEAD_ATTRIBUTE}])`);
+}
+
+/** The paths of the heads of a shape's box (D96.4), in the order of the mount. */
+function headPathsOf(element: HTMLElement): SVGElement[] {
+  return [
+    ...element.querySelectorAll<SVGElement>(`:scope > [${SHAPE_ATTRIBUTE}] > [${HEAD_ATTRIBUTE}]`),
+  ];
 }
 
 /** Removes what `writeShape` wrote on a shape's box and path, back to the mount. */
@@ -150,6 +170,7 @@ export function clearShape(element: HTMLElement): void {
   if (path === null) return;
   for (const property of SHAPE_WRITTEN) element.style.removeProperty(property);
   clearShapePath(path);
+  for (const head of headPathsOf(element)) clearShapePath(head);
 }
 
 /** Removes what `writeShapePath` wrote on a path, back to the mount. */
@@ -172,6 +193,33 @@ export function writeShape(element: HTMLElement, node: ShapeNodeState): void {
   element.style.setProperty('width', cssPixels(node.size.width));
   element.style.setProperty('height', cssPixels(node.size.height));
   writeShapePath(path, node);
+  for (const head of headPathsOf(element)) {
+    clearShapePath(head);
+    writeHeadPath(head, node);
+  }
+}
+
+/**
+ * Writes the head of its end on a path of a head (D96.4): an arrow stroked
+ * with the stroke's colour, width, cap, and join, any other head filled with
+ * its colour; nothing when the state draws no head at that end.
+ */
+function writeHeadPath(path: Element, node: ShapeNodeState): void {
+  const head = node.heads?.find(({ end }) => end === path.getAttribute(HEAD_ATTRIBUTE));
+  const paint = node.headPaint;
+  if (head === undefined || paint === undefined) return;
+  path.setAttribute('d', pathData(head.path));
+  if (head.paint === 'fill') {
+    path.setAttribute('fill', paint.color);
+    path.setAttribute('stroke', 'none');
+    return;
+  }
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', paint.color);
+  path.setAttribute('stroke-width', n(paint.width));
+  path.setAttribute('stroke-linecap', paint.cap);
+  path.setAttribute('stroke-linejoin', paint.join);
+  path.setAttribute('stroke-miterlimit', '4');
 }
 
 /**

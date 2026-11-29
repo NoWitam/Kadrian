@@ -4,15 +4,21 @@
  * and one `<path>` whose data, fill, and stroke are those of the instant; a
  * trimmed or dashed stroke drawn by a dash array over a `pathLength` of 1000,
  * or in pixels without one (D96.2);
- * no stroke at all where it draws nothing; and the same tree whatever was
- * rendered before. The times are those of the composition of shapes.
+ * no stroke at all where it draws nothing; a path of its own for each head of
+ * a stroke (D96.4); and the same tree whatever was rendered before. The times
+ * are those of the compositions of shapes and of heads.
  */
 import { evaluateComposition } from '@kadrion/runtime';
-import { shapesComposition, shapesGoldenTimestamps } from '@kadrion/test-fixtures';
+import {
+  headsComposition,
+  headsGoldenTimestamps,
+  shapesComposition,
+  shapesGoldenTimestamps,
+} from '@kadrion/test-fixtures';
 import { describe, expect, it } from 'vitest';
 
 import { mountComposition, renderState } from '../src/index.js';
-import { gradientId, pathData, SHAPE_ATTRIBUTE } from '../src/shapes.js';
+import { gradientId, HEAD_ATTRIBUTE, pathData, SHAPE_ATTRIBUTE } from '../src/shapes.js';
 import { createRoot, elementOf, shuffled, TRUSTED, validated } from './support.js';
 
 const composition = validated(shapesComposition);
@@ -149,6 +155,7 @@ describe('a shape rendered at one instant (D73)', () => {
       dash: { unit: 'px', lengths: [12, 6] },
       cap: 'round',
       join: 'round',
+      heads: { start: { kind: 'none' }, end: { kind: 'none' } },
     };
     const document = validated(draft);
     const root = createRoot();
@@ -176,6 +183,77 @@ describe('a shape rendered at one instant (D73)', () => {
     for (const timeUs of TIMES) {
       const fresh = rendered(timeUs).innerHTML;
       expect(rendered(...shuffled(TIMES, timeUs), timeUs).innerHTML, String(timeUs)).toBe(fresh);
+    }
+  });
+});
+
+describe('the heads of a stroke in the rendered tree (D96.4)', () => {
+  const heads = validated(headsComposition);
+  const HEAD_TIMES = [...headsGoldenTimestamps.map(({ timeUs }) => timeUs), 1_599_999];
+
+  function renderedHeads(...times: number[]): HTMLElement {
+    const root = createRoot();
+    mountComposition(root, heads, {}, TRUSTED);
+    for (const timeUs of times) renderState(root, evaluateComposition(heads, timeUs));
+    return root;
+  }
+
+  function headsOf(root: HTMLElement, id: string): SVGElement[] {
+    return [...svgOf(root, id).querySelectorAll<SVGElement>(`:scope > [${HEAD_ATTRIBUTE}]`)];
+  }
+
+  it('mounts a path after its own for each head that is not none, and none for a shape without heads', () => {
+    const root = renderedHeads(1_400_000);
+    expect(headsOf(root, 'heads-line').map((path) => path.getAttribute(HEAD_ATTRIBUTE))).toEqual([
+      'start',
+      'end',
+    ]);
+    expect(headsOf(root, 'heads-morph').map((path) => path.getAttribute(HEAD_ATTRIBUTE))).toEqual([
+      'end',
+    ]);
+    expect(svgOf(rendered(0), 'shape-line').querySelectorAll(`[${HEAD_ATTRIBUTE}]`)).toHaveLength(
+      0,
+    );
+  });
+
+  it('strokes an arrow in the paint of the stroke and fills every other head', () => {
+    const root = renderedHeads(1_400_000);
+    const state = evaluateComposition(heads, 1_400_000);
+    const line = state.scenes[0]?.nodes.find((node) => node.id === 'heads-line');
+    if (line?.type !== 'shape' || line.heads === undefined) throw new Error('No heads.');
+    const [bar, arrow] = headsOf(root, 'heads-line');
+    expect(attributes(arrow as SVGElement)).toEqual({
+      [HEAD_ATTRIBUTE]: 'end',
+      d: pathData(line.heads[1]?.path ?? []),
+      fill: 'none',
+      stroke: '#ffffff',
+      'stroke-width': '4',
+      'stroke-linecap': 'butt',
+      'stroke-linejoin': 'miter',
+      'stroke-miterlimit': '4',
+    });
+    expect(attributes(bar as SVGElement)).toEqual({
+      [HEAD_ATTRIBUTE]: 'start',
+      d: pathData(line.heads[0]?.path ?? []),
+      fill: '#ffffff',
+      stroke: 'none',
+    });
+    // The shape's own path is measured: no path length.
+    expect(pathOf(root, 'heads-line').hasAttribute('pathLength')).toBe(false);
+  });
+
+  it('writes a head that is not drawn at an instant empty', () => {
+    for (const path of headsOf(renderedHeads(0), 'heads-line')) {
+      expect(attributes(path)).toEqual({ [HEAD_ATTRIBUTE]: path.getAttribute(HEAD_ATTRIBUTE) });
+    }
+  });
+
+  it('renders the tree of a fresh mount at a state, whatever was rendered before (D54.3)', () => {
+    for (const timeUs of HEAD_TIMES) {
+      const fresh = renderedHeads(timeUs).innerHTML;
+      expect(renderedHeads(...shuffled(HEAD_TIMES, timeUs), timeUs).innerHTML, String(timeUs)).toBe(
+        fresh,
+      );
     }
   });
 });

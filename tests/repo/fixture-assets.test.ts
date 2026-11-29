@@ -27,6 +27,7 @@ const GOLDEN_MANIFESTS = [
   'effects',
   'effects-svg',
   'shapes',
+  'heads',
   'svg',
   'compositing',
   'nested',

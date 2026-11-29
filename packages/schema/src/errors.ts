@@ -86,6 +86,8 @@ export type ValidationErrorCode =
   | 'stroke-dash-odd'
   /** The dashes of a stroke in pixels are all 0, so they draw nothing (D96.1). */
   | 'stroke-dash-zero'
+  /** A head that is not none on a closed outline, which has no end (D96.3). */
+  | 'head-on-closed-outline'
   /** A fill animation on a shape whose fill is not one colour (D73). */
   | 'fill-not-solid'
   /** A geometry keyframe whose structure is not that of the shape's geometry (D73). */

@@ -463,7 +463,16 @@ const SHAPE_SETUP: readonly Command[] = [
       animations: [],
       width: 200,
       height: 100,
-      geometry: { kind: 'rect', cornerRadius: 0 },
+      // An open path, so that the example of set_shape_stroke may carry a head (D96.3).
+      geometry: {
+        kind: 'path',
+        fillRule: 'nonzero',
+        commands: [
+          { kind: 'move', x: 0, y: 100 },
+          { kind: 'line', x: 100, y: 0 },
+          { kind: 'line', x: 200, y: 100 },
+        ],
+      },
       fill: { kind: 'solid', color: '#f79009' },
       stroke: {
         color: '#000000',
@@ -471,6 +480,7 @@ const SHAPE_SETUP: readonly Command[] = [
         dash: { unit: 'permille', lengths: [] },
         cap: 'butt',
         join: 'miter',
+        heads: { start: { kind: 'none' }, end: { kind: 'none' } },
       },
       trim: { start: 0, end: 1000 },
       effects: [],
