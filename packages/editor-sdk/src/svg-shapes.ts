@@ -61,6 +61,7 @@ interface Style {
   readonly join: string;
   readonly miterLimit: number;
   readonly dash: string;
+  readonly dashOffset: number;
 }
 
 const INITIAL: Style = {
@@ -74,6 +75,7 @@ const INITIAL: Style = {
   join: 'miter',
   miterLimit: 4,
   dash: 'none',
+  dashOffset: 0,
 };
 
 const ID_PREFIX = /^[A-Za-z0-9_-]+$/;
@@ -81,6 +83,8 @@ const MAX_COORDINATE = 1_000_000;
 const MAX_COMMANDS = 1000;
 const MAX_STROKE = 1000;
 const MAX_STOPS = 16;
+const MAX_DASHES = 16;
+const MAX_DASH_LENGTH = 10_000;
 
 function notConvertible(path: string, reason: string): never {
   throw new EditorError('svg-not-convertible', `${path}: ${reason}`, [path]);
@@ -129,6 +133,39 @@ function viewportMatrix(drawing: SvgDrawing, options: SvgToShapesOptions): SvgMa
   return [sx, 0, 0, sy, tx, ty];
 }
 
+/**
+ * The dashes of a stroke in pixels (D96.7): a `stroke-dasharray` in user units,
+ * each length times the uniform scale of the element's transform, rounded to
+ * thousandths; an odd list repeated once, as SVG does. A list that is all 0
+ * draws a solid stroke, and `none` is one. More than 16 lengths, a length above
+ * 10 000 pixels, and a `stroke-dashoffset` other than 0 are not convertible.
+ */
+function dashOf(style: Style, scale: number, path: string): ShapeStroke['dash'] {
+  const solid: ShapeStroke['dash'] = { unit: 'permille', lengths: [] };
+  if (style.dash === 'none') return solid;
+  // The sanitiser accepted the list: lengths from 0, separated by white space or a comma.
+  const listed = style.dash
+    .replace(/px/g, '')
+    .trim()
+    .split(/[\s,]+/)
+    .map((part) => rounded(Number(part) * scale));
+  const lengths = listed.length % 2 === 0 ? listed : [...listed, ...listed];
+  if (lengths.every((length) => length === 0)) return solid;
+  if (style.dashOffset !== 0) {
+    notConvertible(
+      path,
+      'a stroke-dashoffset other than 0; a shape starts its dashes at its start.',
+    );
+  }
+  if (lengths.length > MAX_DASHES) {
+    notConvertible(path, `${String(lengths.length)} dash lengths; a shape has at most 16.`);
+  }
+  if (lengths.some((length) => length > MAX_DASH_LENGTH)) {
+    notConvertible(path, 'a dash longer than 10 000 pixels.');
+  }
+  return { unit: 'px', lengths };
+}
+
 /** The style of an element: its parent's, with the presentation attributes it states. */
 function styleOf(element: SvgElement, parent: Style): Style {
   const at = element.attributes;
@@ -151,6 +188,7 @@ function styleOf(element: SvgElement, parent: Style): Style {
     join: at['stroke-linejoin']?.trim() ?? parent.join,
     miterLimit: number('stroke-miterlimit', parent.miterLimit),
     dash: at['stroke-dasharray']?.trim() ?? parent.dash,
+    dashOffset: length('stroke-dashoffset', parent.dashOffset),
   };
 }
 
@@ -641,7 +679,8 @@ function checkOptions(options: SvgToShapesOptions): void {
  * source is a drawing `readSvg` accepted, or the bytes or the text of one.
  * Refused with `svg-refused` when the sanitiser refuses the source,
  * `invalid-argument` for options out of shape, and `svg-not-convertible` for
- * what a shape cannot state: dashes in user units, a stroke or a gradient
+ * what a shape cannot state: more than 16 dash lengths, a dash above 10 000
+ * pixels, a dash offset, a stroke or a gradient
  * under a transform that skews or scales unevenly, a gradient in the units of
  * a bounding box, with a transform, a spread, a focus, or other than 2 to 16
  * stops, a miter limit other than 4, a fill and a stroke of different
@@ -698,12 +737,6 @@ export function svgToShapes(
     }
     const scale = similarityScale(matrix);
     if (strokes) {
-      if (style.dash !== 'none') {
-        notConvertible(
-          path,
-          'stroke-dasharray is in user units; a shape states dashes in per mille of its outline.',
-        );
-      }
       if (style.miterLimit !== 4 && style.join === 'miter') {
         notConvertible(path, 'a stroke-miterlimit other than 4.');
       }
@@ -741,7 +774,7 @@ export function svgToShapes(
     const stroke: ShapeStroke = {
       color: strokes && strokeColor?.kind === 'color' ? strokeColor.color : '#000000',
       width: strokeWidth,
-      dash: [],
+      dash: strokes ? dashOf(style, scale ?? 1, path) : { unit: 'permille', lengths: [] },
       cap: style.cap as ShapeStroke['cap'],
       join: style.join as ShapeStroke['join'],
     };

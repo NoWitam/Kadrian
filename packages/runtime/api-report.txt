@@ -546,6 +546,7 @@ export interface ShapeStrokeState {
     readonly join: 'miter' | 'round' | 'bevel';
     readonly dashArray: readonly number[] | null;
     readonly dashOffset: number;
+    readonly dashUnit?: 'px';
 }
 
 ---- Size (type only)

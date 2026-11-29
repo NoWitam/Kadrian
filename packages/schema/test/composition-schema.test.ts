@@ -172,8 +172,8 @@ describe('schema conventions', () => {
     // a value of an item by its field (D58.1), a track of a text animation
     // by its property, which it holds once (D69), and a level of a curve by its
     // index, a number and no entity (D72); the points and commands of a shape's
-    // geometry, the stops of its gradient, and the dashes of its stroke are
-    // values addressed by their index and replaced whole (D73); the values of an
+    // geometry, the stops of its gradient, and the lengths of the dashes of its
+    // stroke are values addressed by their index and replaced whole (D73, D96.1); the values of an
     // instance are addressed by the input they give, and the items of a list value
     // by their index, as a default's are (D77); the fonts and assets of a Custom
     // HTML element are asset references (D78, D94.3), its parameters are addressed
@@ -198,7 +198,7 @@ describe('schema conventions', () => {
             'points',
             'commands',
             'stops',
-            'dash',
+            'lengths',
             'value',
             'fontAssetIds',
             'assetIds',

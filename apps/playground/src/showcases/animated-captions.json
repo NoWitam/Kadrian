@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.33",
+  "schemaVersion": "0.34",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -156,7 +156,7 @@
           "stroke": {
             "color": "#475467",
             "width": 2,
-            "dash": [10, 10],
+            "dash": { "unit": "permille", "lengths": [10, 10] },
             "cap": "butt",
             "join": "round"
           },

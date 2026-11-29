@@ -585,7 +585,9 @@ interface ExpectedShapeNode extends ExpectedTransform<ExpectedShapeAnimation> {
   readonly stroke: {
     readonly color: string;
     readonly width: number;
-    readonly dash: readonly number[];
+    readonly dash:
+      | { readonly unit: 'permille'; readonly lengths: readonly number[] }
+      | { readonly unit: 'px'; readonly lengths: readonly number[] };
     readonly cap: 'butt' | 'round' | 'square';
     readonly join: 'miter' | 'round' | 'bevel';
   };
@@ -942,7 +944,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.33';
+  readonly schemaVersion: '0.34';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

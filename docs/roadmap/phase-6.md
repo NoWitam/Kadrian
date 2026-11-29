@@ -129,6 +129,12 @@ first, so that the schema step only wires what is already proven.
 |    46 | PR-103 | D94.1: schema `0.32`, a motion path and two commands         | `0.32` | yes           | yes         | yes | L    |
 |    47 | PR-104 | D94.3, D94.4: schema `0.33`, assets and lists in Custom HTML | `0.33` | yes           | yes         | yes | L    |
 |    48 | PR-105 | D94.2: shapes matched for a morph, host guide, `v0.15.0`     | —      | —             | —           | —   | M    |
+|    49 | PR-106 | D95: a permanent WebRTC block, `v0.16.0`                     | —      | yes           | yes         | yes | M    |
+|    50 | PR-107 | D96 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    51 | PR-108 | D96.1, D96.2: schema `0.34`, dashes in pixels, the measure   | `0.34` | yes           | yes         | yes | L    |
+|    52 | PR-109 | D96.3, D96.4: schema `0.35`, the heads of a stroke           | `0.35` | yes           | yes         | yes | L    |
+|    53 | PR-110 | D96.5: four commands of points and their tools               | —      | —             | —           | —   | M    |
+|    54 | PR-111 | D96: the host guide, a showcase, and `v0.17.0`               | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1077,6 +1083,50 @@ Europe/Warsaw).
   Producer, Custom HTML, and the Player then passed, 81 of 81). Every
   package is `0.16.0`.
 
+### PR-107 to PR-111 — dashes in pixels, the heads of a stroke, and the points of a shape: D96
+
+A host's editor draws dashed connectors whose dashes keep their length, arrows
+at the end of a line that draws itself, and curves whose points a user drags.
+[D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) decides a
+dash list with its unit (D96.1), an outline measured by the runtime for the
+shapes that need it (D96.2), heads of an open stroke (D96.3, D96.4), four
+commands of points (D96.5), and dashes of SVG assets in pixels (D96.7). The
+owner approved D96 and PR-107 to PR-111 on 2026-11-29, without a separate
+approval of each.
+
+- **PR-107** (D96, documents only): the ADR, its row in the index of ADRs,
+  the `Amended by` lines of D35, D46, D73, and D74, and these entries.
+  Acceptance: `node --run format:check` and `tests/repo/adr.test.ts` pass.
+  No code; no impact on Q14, the runtime build, parity, or golden frames.
+- **PR-108** (D96.1, D96.2, D96.7, schema `0.34`): the union of dashes in
+  `packages/schema/src/composition-schema.ts`, `stroke-dash-zero`, the frozen
+  `0.33`, `step033To034`, the pair `migration-0-33-to-0-34`, the corpus
+  `compatibility/v0-34`; `packages/runtime/src/outline.ts` and the dash array
+  in pixels with `dashUnit`; no `pathLength` in the renderer for a measured
+  shape; the description of `SetShapeStroke`; `svgToShapes` converting a
+  dash array in user units. Acceptance: every shape of `0.33` has the state
+  and the markup it had (every golden PNG file keeps its bytes); lengths of
+  the measure against closed forms; a pattern in pixels keeps its lengths in
+  pinned Chromium (`tests/pinned/shapes.pinned.test.ts`); parity measured
+  again. Status: done; the measurements are in the implementation notes of
+  D96.
+- **PR-109** (D96.3, D96.4, D96.6, schema `0.35`): `heads` in the schema,
+  `head-on-closed-outline`, the frozen `0.34`, `step034To035`, the pair
+  `migration-0-34-to-0-35`, the corpus `compatibility/v0-35`; the geometry of
+  heads in the runtime and their paths in the renderer; `SetShapeStroke`
+  with heads. Acceptance: heads under a trim, a morph, and an animated width
+  in unit tests; golden frames of a fixture of heads, exact in both hosts;
+  the drift probe below 0.5 pixel at 1080p, recorded in D96; every earlier
+  golden PNG file keeps its bytes; parity measured again.
+- **PR-110** (D96.5): `MoveShapePoint`, `InsertShapePoint`,
+  `DeleteShapePoint`, and `SetShapeSegmentCurve` with their tools and the
+  catalogue's snapshot. No runtime build, Player dist tree, or pinned file
+  changes.
+- **PR-111** (D96 and the release): the host guide (the steps from `0.33`,
+  dashes in pixels, heads, the commands of points), a showcase, every package
+  at `0.17.0` for the release `v0.17.0`, whose tag the owner pushes from
+  `main`.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1140,6 +1190,13 @@ Europe/Warsaw).
   every golden manifest and parity record is written again, and every golden
   PNG file keeps its bytes. It adds measurements to existing pinned files, so
   `REQUIRED_PINNED_FILES` does not change.
+- PR-108 and PR-109 (D96) are schema steps and change the runtime build, so
+  Q14 reopens in each and parity is measured again; every existing golden PNG
+  file keeps its bytes, and golden manifests change in the three fields of
+  D42 alone. PR-108 adds measurements to an existing pinned file; PR-109 adds
+  a fixture of heads with golden frames, so `REQUIRED_PINNED_FILES` and the
+  Q14 artifact list grow if it enters as a pinned file of its own. PR-107,
+  PR-110, and PR-111 change no runtime build or Player dist tree.
 
 ## Debts carried into this phase
 
@@ -1181,4 +1238,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it.

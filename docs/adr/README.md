@@ -103,6 +103,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D93](D93-the-command-check-custom-html.md)                   | The command `kadrion check-custom-html`                                                      | Accepted          |
 | [D94](D94-a-motion-path-a-morph-and-html-assets.md)           | A motion path, shapes matched for a morph, and assets and a list in Custom HTML              | Accepted          |
 | [D95](D95-a-permanent-webrtc-block-in-custom-html.md)         | A permanent WebRTC block in Custom HTML: a capability lock, no nested document, a refusal    | Accepted          |
+| [D96](D96-dashes-in-pixels-heads-of-a-stroke-and-points.md)   | Dashes in pixels, the heads of a stroke, and the points of a shape                           | Accepted          |
 
 ## Provenance of D01–D10
 

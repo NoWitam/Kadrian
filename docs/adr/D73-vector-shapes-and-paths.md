@@ -9,6 +9,7 @@
   record), D22 (a shape's box holds an inline `<svg>` that `renderState`
   writes), and D35 (the step from `0.17` to `0.18` and the frozen `0.17`
   schema), each with an `Amended by: PR-52 (D73)` line
+- Amended by: PR-107 (D96) on 2026-11-29: 73.2, a dash list states its unit, per mille of the outline or composition pixels (schema `0.34`, PR-108); 73.3, a shape whose dashes are in pixels or whose stroke has heads is measured by the runtime and drawn without `pathLength`, and every other shape keeps the bytes of this decision; 73.6, the errors `stroke-dash-zero` and `head-on-closed-outline`, the heads of `SetShapeStroke` (schema `0.35`, PR-109), and four commands of points (PR-110) (D96.1 to D96.5)
 - Related: D03, D04, D15, D16, D18, D26, D33, D46, D54, D67, D68, D71,
   [phase five](../roadmap/phase-5.md) PR-52 and question 9
 

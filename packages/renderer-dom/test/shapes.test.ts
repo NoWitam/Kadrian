@@ -2,7 +2,8 @@
  * Shapes in the rendered tree (D73): one `<svg>` in the node's box that lets
  * its drawing leave the box, the gradient of a gradient fill in its `<defs>`,
  * and one `<path>` whose data, fill, and stroke are those of the instant; a
- * trimmed or dashed stroke drawn by a dash array over a `pathLength` of 1000;
+ * trimmed or dashed stroke drawn by a dash array over a `pathLength` of 1000,
+ * or in pixels without one (D96.2);
  * no stroke at all where it draws nothing; and the same tree whatever was
  * rendered before. The times are those of the composition of shapes.
  */
@@ -134,6 +135,33 @@ describe('a shape rendered at one instant (D73)', () => {
       'stroke-dasharray': '500 1000',
       'stroke-dashoffset': '-250',
     });
+  });
+
+  it("draws dashes in pixels without a path length, by the browser's own measure (D96.2)", () => {
+    const draft = structuredClone(shapesComposition) as {
+      scenes: { nodes: Record<string, unknown>[] }[];
+    };
+    const node = draft.scenes[0]?.nodes.find((candidate) => candidate['id'] === 'shape-ellipse');
+    if (node === undefined) throw new Error('No ellipse.');
+    node['stroke'] = {
+      color: '#ffffff',
+      width: 4,
+      dash: { unit: 'px', lengths: [12, 6] },
+      cap: 'round',
+      join: 'round',
+    };
+    const document = validated(draft);
+    const root = createRoot();
+    mountComposition(root, document, {}, TRUSTED);
+    renderState(root, evaluateComposition(document, 0));
+    const path = pathOf(root, 'shape-ellipse');
+    expect(attributes(path)).toMatchObject({
+      'stroke-dasharray': '12 6',
+      'stroke-dashoffset': '0',
+    });
+    expect(path.hasAttribute('pathLength')).toBe(false);
+    // A shape in per mille beside it keeps its path length.
+    expect(pathOf(root, 'shape-rect').getAttribute('pathLength')).toBe('1000');
   });
 
   it('writes no stroke where it draws nothing, so no cap shows (D65.5)', () => {

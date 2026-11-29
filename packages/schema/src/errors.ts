@@ -84,6 +84,8 @@ export type ValidationErrorCode =
   | 'gradient-stops-not-ascending'
   /** The dashes of a stroke are an odd number of lengths (D73). */
   | 'stroke-dash-odd'
+  /** The dashes of a stroke in pixels are all 0, so they draw nothing (D96.1). */
+  | 'stroke-dash-zero'
   /** A fill animation on a shape whose fill is not one colour (D73). */
   | 'fill-not-solid'
   /** A geometry keyframe whose structure is not that of the shape's geometry (D73). */

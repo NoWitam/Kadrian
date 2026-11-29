@@ -94,6 +94,7 @@ import type { CompositionV029 } from './v0-29/composition-schema.js';
 import type { CompositionV030 } from './v0-30/composition-schema.js';
 import type { CompositionV031 } from './v0-31/composition-schema.js';
 import type { CompositionV032 } from './v0-32/composition-schema.js';
+import type { CompositionV033 } from './v0-33/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -127,6 +128,7 @@ type SceneNodeV029 = CompositionV029['scenes'][number]['nodes'][number];
 type SceneNodeV030 = CompositionV030['scenes'][number]['nodes'][number];
 type SceneNodeV031 = CompositionV031['scenes'][number]['nodes'][number];
 type SceneNodeV032 = CompositionV032['scenes'][number]['nodes'][number];
+type SceneNodeV033 = CompositionV033['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -296,7 +298,9 @@ export function geometryStructure(geometry: ShapeGeometry): string {
  * and every keyframe of its geometry has the structure of its geometry.
  */
 function checkShape(
-  node: Pick<ShapeNode, 'geometry' | 'fill' | 'stroke'> & {
+  node: Pick<ShapeNode, 'geometry' | 'fill'> & {
+    // A stroke of 0.33 or earlier lists its dashes as an array (D73, D96.1).
+    readonly stroke: { readonly dash: ShapeNode['stroke']['dash'] | readonly number[] };
     // The rows other than geometry are read by their property alone, so a
     // position row of 0.31 or earlier, without its path (D94.1), is one too.
     readonly animations: readonly (
@@ -327,11 +331,25 @@ function checkShape(
       }
     });
   }
-  if (stroke.dash.length % 2 !== 0) {
+  // A dash list of 0.33 or earlier is an array in per mille (D73); since 0.34 it
+  // states its unit (D96.1).
+  const dashPath = pointer(pointer(path, 'stroke'), 'dash');
+  const tagged = 'unit' in stroke.dash ? stroke.dash : null;
+  const lengths: readonly number[] =
+    tagged === null ? (stroke.dash as readonly number[]) : tagged.lengths;
+  const lengthsPath = tagged === null ? dashPath : pointer(dashPath, 'lengths');
+  if (lengths.length % 2 !== 0) {
     errors.push({
       code: 'stroke-dash-odd',
-      path: pointer(pointer(path, 'stroke'), 'dash'),
+      path: lengthsPath,
       message: 'The dashes of a stroke are pairs of a dash and a gap.',
+    });
+  }
+  if (tagged?.unit === 'px' && lengths.every((length) => length === 0)) {
+    errors.push({
+      code: 'stroke-dash-zero',
+      path: lengthsPath,
+      message: 'Dashes in pixels that are all 0 draw nothing.',
     });
   }
   const structure = geometryStructure(geometry);
@@ -711,7 +729,8 @@ export function validateSemantics(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032,
+    | CompositionV032
+    | CompositionV033,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -777,6 +796,7 @@ export function validateSemantics(
       | SceneNodeV030
       | SceneNodeV031
       | SceneNodeV032
+      | SceneNodeV033
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -998,6 +1018,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.33' ||
     composition.schemaVersion === '0.32' ||
     composition.schemaVersion === '0.31' ||
     composition.schemaVersion === '0.30' ||
@@ -1054,7 +1075,8 @@ function checkDefinitions(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032,
+    | CompositionV032
+    | CompositionV033,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1312,6 +1334,29 @@ function withNumbers(definition: Definition): Definition {
   return { ...definition, nodes: definition.nodes.map((child) => node(child) as typeof child) };
 }
 
+/**
+ * A definition of 0.33 or earlier with the dashes of 0.34 on its shapes: the
+ * dash array of every shape's stroke, and of every shape among the children of
+ * a group, as `{ unit: 'permille', lengths }`, which draws what it drew (D96.1).
+ */
+function withDashUnits(definition: Definition): Definition {
+  const node = (value: object): object => {
+    const record = value as Readonly<Record<string, unknown>>;
+    if (record['type'] === 'shape') {
+      const stroke = record['stroke'] as Readonly<Record<string, unknown>>;
+      if (!Array.isArray(stroke['dash'])) return value;
+      return {
+        ...value,
+        stroke: { ...stroke, dash: { unit: 'permille', lengths: stroke['dash'] } },
+      };
+    }
+    if (record['type'] !== 'group') return value;
+    const children = record['children'] as readonly object[];
+    return { ...value, children: children.map(node) };
+  };
+  return { ...definition, nodes: definition.nodes.map((child) => node(child) as typeof child) };
+}
+
 /** A definition seen as a composition of one scene: its nodes, clips, and transitions (D77). */
 function definitionHolder(
   composition: Pick<Composition, 'fps' | 'assets'>,
@@ -1455,7 +1500,8 @@ function checkElements(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032,
+    | CompositionV032
+    | CompositionV033,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1565,11 +1611,14 @@ function checkElements(
         // judges them as theirs did, and a document before 0.26 has no volume curves, which
         // `animations: []` states, and one before 0.27 no flips, which `flip` of false on
         // both axes states, and one before 0.30 no corners, which four zero vectors state,
-        // and one before 0.31 no numbers, which the number `none` states (D82.8, D83.9,
-        // D85.7, D89.3, D91.1, D91.2).
+        // and one before 0.31 no numbers, which the number `none` states, and one before
+        // 0.34 dashes without a unit, which are in per mille (D82.8, D83.9, D85.7, D89.3,
+        // D91.1, D91.2, D96.1).
         const current = document.schemaVersion === SCHEMA_VERSION;
         const upgraded = (from: Definition): Definition =>
-          withNumbers(withCorners(withFlips(withCurves(withFrames(withSpeedOne(from))))));
+          withDashUnits(
+            withNumbers(withCorners(withFlips(withCurves(withFrames(withSpeedOne(from)))))),
+          );
         const instantiated = definitionHolder(
           composition,
           current ? made.definition : upgraded(made.definition),
@@ -1837,6 +1886,7 @@ function checkTemplate(
     | CompositionV030
     | CompositionV031
     | CompositionV032
+    | CompositionV033
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2396,6 +2446,7 @@ function subtreeOf(
     | CompositionV030
     | CompositionV031
     | CompositionV032
+    | CompositionV033
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2492,7 +2543,9 @@ interface Located {
     | SceneNodeV031
     | Extract<SceneNodeV031, { type: 'group' }>['children'][number]
     | SceneNodeV032
-    | Extract<SceneNodeV032, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV032, { type: 'group' }>['children'][number]
+    | SceneNodeV033
+    | Extract<SceneNodeV033, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2533,7 +2586,8 @@ function checkTransitions(
     | CompositionV029
     | CompositionV030
     | CompositionV031
-    | CompositionV032,
+    | CompositionV032
+    | CompositionV033,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

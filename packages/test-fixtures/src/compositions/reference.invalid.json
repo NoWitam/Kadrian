@@ -91,7 +91,7 @@
       {
         "op": "replace",
         "path": "/schemaVersion",
-        "value": "0.34"
+        "value": "0.35"
       }
     ],
     "expectedErrors": [
@@ -8489,7 +8489,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -8600,7 +8600,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -8692,7 +8692,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [100, 50, 20],
+            "dash": { "unit": "permille", "lengths": [100, 50, 20] },
             "cap": "butt",
             "join": "miter"
           },
@@ -8710,7 +8710,191 @@
     "expectedErrors": [
       {
         "code": "stroke-dash-odd",
-        "path": "/scenes/0/nodes/4/stroke/dash"
+        "path": "/scenes/0/nodes/4/stroke/dash/lengths"
+      }
+    ]
+  },
+  {
+    "name": "shape-stroke-dash-px-odd",
+    "description": "Dashes in pixels come in pairs of a dash and a gap too (D96.1).",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/scenes/0/nodes/-",
+        "value": {
+          "id": "node-shape",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 1000000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": { "x": 0, "y": 0 },
+            "topRight": { "x": 0, "y": 0 },
+            "bottomRight": { "x": 0, "y": 0 },
+            "bottomLeft": { "x": 0, "y": 0 }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 100,
+          "height": 100,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "kind": "line",
+                "x": 100,
+                "y": 0
+              },
+              {
+                "kind": "line",
+                "x": 50,
+                "y": 100
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          },
+          "fill": {
+            "kind": "solid",
+            "color": "#ff0000"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 2,
+            "dash": { "unit": "px", "lengths": [12, 6, 3] },
+            "cap": "butt",
+            "join": "miter"
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": { "kind": "none" },
+          "matte": { "kind": "none" },
+          "blendMode": "normal"
+        }
+      }
+    ],
+    "expectedErrors": [
+      {
+        "code": "stroke-dash-odd",
+        "path": "/scenes/0/nodes/4/stroke/dash/lengths"
+      }
+    ]
+  },
+  {
+    "name": "shape-stroke-dash-px-zero",
+    "description": "Dashes in pixels that are all 0 draw nothing (D96.1).",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/scenes/0/nodes/-",
+        "value": {
+          "id": "node-shape",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 1000000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": { "x": 0, "y": 0 },
+            "topRight": { "x": 0, "y": 0 },
+            "bottomRight": { "x": 0, "y": 0 },
+            "bottomLeft": { "x": 0, "y": 0 }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 100,
+          "height": 100,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 0,
+                "y": 0
+              },
+              {
+                "kind": "line",
+                "x": 100,
+                "y": 0
+              },
+              {
+                "kind": "line",
+                "x": 50,
+                "y": 100
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          },
+          "fill": {
+            "kind": "solid",
+            "color": "#ff0000"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 2,
+            "dash": { "unit": "px", "lengths": [0, 0] },
+            "cap": "butt",
+            "join": "miter"
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": { "kind": "none" },
+          "matte": { "kind": "none" },
+          "blendMode": "normal"
+        }
+      }
+    ],
+    "expectedErrors": [
+      {
+        "code": "stroke-dash-zero",
+        "path": "/scenes/0/nodes/4/stroke/dash/lengths"
       }
     ]
   },
@@ -8804,7 +8988,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -8958,7 +9142,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9056,7 +9240,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9137,7 +9321,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9229,7 +9413,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9352,7 +9536,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 2,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9486,7 +9670,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9570,7 +9754,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9633,7 +9817,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },
@@ -9752,7 +9936,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
             "join": "miter"
           },

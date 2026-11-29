@@ -68,8 +68,10 @@
  * position keyframe, which make the path between two keyframes a cubic Bézier,
  * and the turn of a node with the direction of its path (D94.1); 0.33 is 0.32
  * plus the asset types data and script, the assets of a Custom HTML element,
- * and its list parameters (D94.3, D94.4). The schemas of 0.1 to 0.32 are kept
- * as data in `v0-1` to `v0-32` (D35.4).
+ * and its list parameters (D94.3, D94.4); 0.34 is 0.33 with the dashes of a
+ * stroke tagged with their unit, per mille of the outline or composition
+ * pixels (D96.1). The schemas of 0.1 to 0.33 are kept as data in `v0-1` to
+ * `v0-33` (D35.4).
  */
 import {
   closedObject,
@@ -82,7 +84,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.33';
+export const SCHEMA_VERSION = '0.34';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -739,16 +741,15 @@ const strokeWidth = {
   maximum: 1000,
 } as const satisfies NumberSchema;
 
-/** The outline of a shape (D73). */
-export const shapeStrokeSchema = closedObject(
-  'The outline of the shape: its colour and width, its dashes in per mille of the length of the outline, and its caps and joins as SVG draws them (D73).',
+/** Dashes in per mille of the length of the whole outline (D73.2, D96.1). */
+export const permilleDashSchema = closedObject(
+  'Dashes and gaps in per mille of the length of the whole outline, drawn over pathLength 1000 so that the browser measures the outline (D73.3, D96.1).',
   {
-    color,
-    width: strokeWidth,
-    dash: {
+    unit: { type: 'string', const: 'permille' },
+    lengths: {
       type: 'array',
       description:
-        'Lengths of dashes and gaps in turn, in per mille of the length of the whole outline, repeated from its start; an even number of them, [] for a solid stroke (D73).',
+        'Lengths of dashes and gaps in turn, in per mille of the length of the whole outline, repeated from its start; an even number of them, [] for a solid stroke (D73, D96.1).',
       maxItems: 16,
       items: {
         type: 'integer',
@@ -757,6 +758,44 @@ export const shapeStrokeSchema = closedObject(
         maximum: 1000,
       },
     },
+  },
+);
+
+/** Dashes in composition pixels (D96.1). */
+export const pixelDashSchema = closedObject(
+  'Dashes and gaps in composition pixels along the outline, which the runtime measures; the shape is drawn without pathLength (D96.1, D96.2).',
+  {
+    unit: { type: 'string', const: 'px' },
+    lengths: {
+      type: 'array',
+      description:
+        'Lengths of dashes and gaps in turn, in composition pixels, repeated from the start of the outline; an even number of them, 2 to 16, not all 0. A dash of 0 under a round or square cap draws a dot (D96.1).',
+      minItems: 2,
+      maxItems: 16,
+      items: {
+        type: 'number',
+        description: 'A dash or a gap, in composition pixels (D96.1).',
+        minimum: 0,
+        maximum: 10000,
+      },
+    },
+  },
+);
+
+/** The dashes of a stroke, in per mille of the outline or in pixels (D96.1). */
+export const shapeDashSchema = {
+  description:
+    'The dashes of the stroke: lengths in per mille of the outline ({unit: "permille"}, [] for a solid stroke) or in composition pixels ({unit: "px"}) (D73, D96.1).',
+  oneOf: [permilleDashSchema, pixelDashSchema],
+} as const satisfies UnionSchema;
+
+/** The outline of a shape (D73). */
+export const shapeStrokeSchema = closedObject(
+  'The outline of the shape: its colour and width, its dashes in per mille of the length of the outline or in pixels, and its caps and joins as SVG draws them (D73, D96.1).',
+  {
+    color,
+    width: strokeWidth,
+    dash: shapeDashSchema,
     cap: {
       type: 'string',
       description: 'The ends of open subpaths and dashes, as SVG stroke-linecap (D73).',

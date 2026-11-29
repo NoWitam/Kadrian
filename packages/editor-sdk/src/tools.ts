@@ -902,10 +902,16 @@ const METADATA = deepFreeze<MetadataTable>({
   },
   SetShapeStroke: {
     description:
-      'Replaces the outline of a shape with a complete stroke {color, width, dash, cap, join}: color lowercase #rrggbb; width in composition pixels from 0 to 1000, centred on the outline, 0 for none; dash an even list of at most 16 integers, the lengths of dashes and gaps in turn in per mille of the length of the whole outline (1 to 1000), repeated from its start, [] for a solid line; cap "butt", "round", or "square" for the ends of open paths and of dashes; join "miter" (limited to 4), "round", or "bevel" for its corners. The stroke is drawn over the fill and is not cut by the box; stroke/color and stroke/width animations replace its colour and width, and the trim (set_shape_trim) chooses the part drawn. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape, and invalid-result, also for an odd number of dashes.',
+      'Replaces the outline of a shape with a complete stroke {color, width, dash, cap, join}: color lowercase #rrggbb; width in composition pixels from 0 to 1000, centred on the outline, 0 for none; dash the lengths of dashes and gaps in turn, repeated from the start of the outline, with their unit: {unit: "permille", lengths} an even list of at most 16 integers in per mille of the length of the whole outline (1 to 1000), so a dash grows with the outline, {"unit":"permille","lengths":[]} for a solid line; or {unit: "px", lengths} an even list of 2 to 16 lengths in composition pixels (0 to 10000, not all 0), so a dash keeps its length, a dash of 0 under a round cap drawing a dot; cap "butt", "round", or "square" for the ends of open paths and of dashes; join "miter" (limited to 4), "round", or "bevel" for its corners. The stroke is drawn over the fill and is not cut by the box; stroke/color and stroke/width animations replace its colour and width, and the trim (set_shape_trim) chooses the part drawn. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a shape, and invalid-result, also for an odd number of dashes and for dashes in pixels that are all 0.',
     example: {
       nodeId: 'node-shape',
-      stroke: { color: '#ffffff', width: 6, dash: [], cap: 'round', join: 'round' },
+      stroke: {
+        color: '#ffffff',
+        width: 6,
+        dash: { unit: 'px', lengths: [12, 8] },
+        cap: 'round',
+        join: 'round',
+      },
     },
     argumentsSchema: setShapeStrokeArgumentsSchema,
   },

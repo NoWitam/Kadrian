@@ -439,7 +439,8 @@ export interface TrimState {
  * The stroke of a shape at one instant (D73). `dashArray` is `null` for a
  * whole outline without dashes; otherwise it lists the visible parts and the
  * gaps after them in per mille of the outline, measured as `pathLength` 1000,
- * and `dashOffset` moves its first part to where it begins.
+ * or in pixels when `dashUnit` is `'px'` (D96.2), and `dashOffset` moves its
+ * first part to where it begins.
  */
 export interface ShapeStrokeState {
   /** `#rrggbb`. */
@@ -450,6 +451,12 @@ export interface ShapeStrokeState {
   readonly join: 'miter' | 'round' | 'bevel';
   readonly dashArray: readonly number[] | null;
   readonly dashOffset: number;
+  /**
+   * `'px'` when the dash array is in composition pixels and the path is drawn
+   * without `pathLength` (D96.2); absent for a dash array in per mille over
+   * `pathLength` 1000, so the state of a shape of 0.33 keeps its keys.
+   */
+  readonly dashUnit?: 'px';
 }
 
 /**
