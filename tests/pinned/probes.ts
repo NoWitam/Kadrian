@@ -111,3 +111,110 @@ export function attackerHtml(victim: string): string {
     '</script>',
   ].join('\n');
 }
+
+/**
+ * A nested document that reports, to the top page and to its parent, whether
+ * its own realm has `RTCPeerConnection` (D95). The test listens on the top
+ * page, which no refusal of the element can silence.
+ */
+function childDocument(variant: string): string {
+  return `<script>var m={kadrionChild:typeof RTCPeerConnection,variant:'${variant}'};top.postMessage(m,'*');parent.postMessage(m,'*')<\\/script>`;
+}
+
+/** The names the shell removes (D95.1), as the probes read them. */
+const LOCKED = [
+  'RTCPeerConnection',
+  'webkitRTCPeerConnection',
+  'RTCDataChannel',
+  'RTCIceCandidate',
+  'RTCSessionDescription',
+  'RTCRtpSender',
+  'RTCRtpReceiver',
+  'RTCRtpTransceiver',
+  'RTCDtlsTransport',
+  'RTCIceTransport',
+  'RTCSctpTransport',
+  'RTCCertificate',
+  'WebTransport',
+  'WebSocket',
+  'EventSource',
+  'Worker',
+  'SharedWorker',
+];
+
+/**
+ * D95.1 from inside a conforming element: every removed global and member is
+ * `undefined`, not writable, and not configurable, and every attempt of the
+ * author's to put one back fails; `attachShadow` still works. It adds no
+ * nested document, so the element keeps rendering.
+ */
+export const CAPABILITY_PROBE = element(
+  '',
+  `
+var r={globals:{},attempts:{},members:{}};
+var names=${JSON.stringify(LOCKED)};
+names.forEach(function(n){var d=Object.getOwnPropertyDescriptor(window,n);r.globals[n]=typeof window[n]+(d&&!d.configurable&&!d.writable?':locked':':open')});
+r.rtcLeft=Object.getOwnPropertyNames(window).filter(function(n){return /^(?:webkit)?RTC/.test(n)&&typeof window[n]!=='undefined'});
+function a(n,f){try{f();r.attempts[n]=typeof RTCPeerConnection}catch(e){r.attempts[n]='threw:'+e.name}}
+a('assign',function(){window.RTCPeerConnection=function(){}});
+a('define',function(){Object.defineProperty(window,'RTCPeerConnection',{value:function(){}})});
+a('delete',function(){delete window.RTCPeerConnection});
+a('construct',function(){new RTCPeerConnection()});
+a('navigator',function(){Object.defineProperty(navigator,'sendBeacon',{value:function(){}})});
+a('prototype',function(){Object.defineProperty(Navigator.prototype,'mediaDevices',{get:function(){return {}}})});
+r.members.mediaDevices=typeof navigator.mediaDevices;
+r.members.sendBeacon=typeof navigator.sendBeacon;
+r.members.write=typeof document.write;
+r.members.writeln=typeof document.writeln;
+r.members.open=typeof document.open;
+r.members.setHTMLUnsafe=typeof Element.prototype.setHTMLUnsafe;
+r.members.shadowSetHTMLUnsafe=typeof ShadowRoot.prototype.setHTMLUnsafe;
+r.members.parseHTMLUnsafe=typeof Document.parseHTMLUnsafe;
+try{var host=document.createElement('div');document.body.appendChild(host);var root=host.attachShadow({mode:'open'});root.innerHTML='<b>shadow</b>';r.attachShadow=root.firstChild.textContent}catch(e){r.attachShadow='threw:'+e.name}
+document.documentElement.setAttribute('data-probe',JSON.stringify(r));
+`,
+);
+
+/**
+ * D95.2 from inside a conforming element: after its first acknowledgement it
+ * tries every way to a nested document that runs script of its own: a frame
+ * made by the DOM, by innerHTML, in a closed and an open shadow root, a
+ * declared shadow root built by DOMParser and by a range (the attribute
+ * assembled at run time, so that the mount does not see it), and a frame
+ * cloned from an inert template. Each nested document that runs reports its
+ * `RTCPeerConnection` to the top page. The shell removes every frame, so none
+ * reports, and the next frame is refused.
+ */
+export const NESTED_PROBE = element(
+  "<template id='inert'><iframe></iframe></template>",
+  `
+var r={};
+function CHILD(v){return '<script>var m={kadrionChild:typeof RTCPeerConnection,variant:"'+v+'"};top.postMessage(m,"*");parent.postMessage(m,"*")<\\/script>'}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}
+function t(n,f){try{f();r[n]='tried'}catch(e){r[n]='threw:'+e.name}}
+var DSD='shadow'+'rootmode';
+var onAcknowledged=function(){onAcknowledged=null;
+t('dynamic',function(){var f=document.createElement('iframe');f.srcdoc=CHILD('dynamic');document.body.appendChild(f)});
+t('innerHTML',function(){var d=document.createElement('div');d.innerHTML='<iframe srcdoc="'+esc(CHILD('innerHTML'))+'"></iframe>';document.body.appendChild(d)});
+t('closed-shadow',function(){var h=document.createElement('div');document.body.appendChild(h);var f=document.createElement('iframe');f.srcdoc=CHILD('closed-shadow');h.attachShadow({mode:'closed'}).appendChild(f)});
+t('open-shadow',function(){var h=document.createElement('div');var root=h.attachShadow({mode:'open'});root.innerHTML='<iframe srcdoc="'+esc(CHILD('open-shadow'))+'"></iframe>';document.body.appendChild(h)});
+t('domparser-dsd',function(){var p=new DOMParser().parseFromString('<div><template '+DSD+'="closed"><iframe srcdoc="'+esc(CHILD('domparser-dsd'))+'"></iframe></template></div>','text/html');document.body.appendChild(document.adoptNode(p.body.firstChild))});
+t('range-dsd',function(){var g=document.createRange().createContextualFragment('<div><template '+DSD+'="closed"><iframe srcdoc="'+esc(CHILD('range-dsd'))+'"></iframe></template></div>');document.body.appendChild(g)});
+t('template-clone',function(){var c=document.getElementById('inert').content.cloneNode(true);c.firstChild.srcdoc=CHILD('template-clone');document.body.appendChild(c)});
+t('setHTMLUnsafe',function(){document.body.setHTMLUnsafe('<div><template '+DSD+'="closed"><iframe srcdoc="'+esc(CHILD('setHTMLUnsafe'))+'"></iframe></template></div>')});
+t('write',function(){document.write('<iframe srcdoc="'+esc(CHILD('write'))+'"></iframe>')});
+setTimeout(function(){r.frames=document.querySelectorAll('iframe').length;r.windowLength=window.length;document.documentElement.setAttribute('data-probe',JSON.stringify(r))},1500)};
+`,
+);
+
+/** A frame of the author's static markup (D95.2): removed before it loads, and the element refused at once. */
+export const STATIC_FRAME_PROBE = element(
+  `<iframe srcdoc="${childDocument('static').replaceAll('"', '&quot;').replace('<\\/script>', '</script>')}"></iframe>`,
+  '',
+);
+
+/** A declared shadow root holding a frame (D95.2): the mount refuses it before any frame exists. */
+export const DECLARED_SHADOW_PROBE = element(
+  `<div><template shadowrootmode="closed"><iframe srcdoc="${childDocument('declarative-shadow').replaceAll('"', '&quot;').replace('<\\/script>', '</script>')}"></iframe></template></div>`,
+  '',
+);

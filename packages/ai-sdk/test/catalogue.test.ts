@@ -292,6 +292,12 @@ describe('the motion path of D94.1 in the catalogue (D46.5)', () => {
   });
 });
 
+/**
+ * D95: `check_custom_html` names the finding `nested-document` and the
+ * problem `refused` (1574 → 1751); no other entry changes.
+ */
+const CHECK_CUSTOM_HTML_GROWTH_OF_D95 = 1751 - 1574;
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -304,12 +310,15 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
     // an image of a data: URL and too-large (1474 → 1574); add_asset:
     // `,"data","script"` in the enum of its type (1927 → 1943).
     expect(length('set_custom_html')).toBe(4224);
-    expect(length('check_custom_html')).toBe(1574);
+    expect(length('check_custom_html') - CHECK_CUSTOM_HTML_GROWTH_OF_D95).toBe(1574);
     expect(length('add_asset')).toBe(1943);
     const morph = length('morph_shape');
-    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_32 - morph).toBe(
-      4224 - 3192 + (1574 - 1474) + (1943 - 1927),
-    );
+    expect(
+      catalogueLength(TOOL_CATALOGUE) -
+        CATALOGUE_LENGTH_OF_0_32 -
+        morph -
+        CHECK_CUSTOM_HTML_GROWTH_OF_D95,
+    ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
 
@@ -318,7 +327,18 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
     const tool = TOOL_CATALOGUE.find(({ name }) => name === 'morph_shape');
     if (tool === undefined) throw new Error('No morph_shape.');
     const lengthOf033 = CATALOGUE_LENGTH_OF_0_32 + 4224 - 3192 + (1574 - 1474) + (1943 - 1927);
-    expect(catalogueLength(TOOL_CATALOGUE) - lengthOf033).toBe(JSON.stringify(tool).length);
+    expect(catalogueLength(TOOL_CATALOGUE) - lengthOf033 - CHECK_CUSTOM_HTML_GROWTH_OF_D95).toBe(
+      JSON.stringify(tool).length,
+    );
+  });
+});
+
+describe('the refusals of D95 in the catalogue (D46.5)', () => {
+  it('grows check_custom_html alone, by the finding nested-document and the problem refused', () => {
+    const tool = TOOL_CATALOGUE.find(({ name }) => name === 'check_custom_html');
+    expect(tool?.description).toContain('(nested-document)');
+    expect(tool?.description).toContain('(refused)');
+    expect(JSON.stringify(tool).length).toBe(1751);
   });
 });
 

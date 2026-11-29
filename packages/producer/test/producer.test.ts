@@ -94,6 +94,7 @@ describe('the pins of D26', () => {
       '--hide-scrollbars',
       '--mute-audio',
       '--disable-partial-raster',
+      '--webrtc-ip-handling-policy=disable_non_proxied_udp',
     ]);
   });
 
@@ -489,7 +490,12 @@ describe('typed errors before the page opens (D28.6)', () => {
   });
 
   it('maps the codes of the page and of the renderer, and nothing else', () => {
-    for (const code of ['font-load-failed', 'custom-html-timeout', 'asset-url-missing']) {
+    for (const code of [
+      'font-load-failed',
+      'custom-html-timeout',
+      'custom-html-refused',
+      'asset-url-missing',
+    ]) {
       expect(producerCode(code)).toBe(code);
     }
     expect(producerCode('state-mismatch')).toBe('page-error');

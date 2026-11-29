@@ -308,6 +308,13 @@ export interface FrameDocument {
   readonly url: string;
 }
 
+/** The frames of the Custom HTML elements, and any frame below one of them (D29.7, D95.2). */
+export interface CustomHtmlFrames {
+  readonly documents: ReadonlyMap<string, FrameDocument>;
+  /** The IDs of frames nested in an element's frame, sorted; a render refuses any. */
+  readonly nested: readonly string[];
+}
+
 /**
  * What is wrong with the documents of the Custom HTML frames, or `null` (D29.7):
  * there must be exactly as many as the composition has Custom HTML nodes, each
@@ -338,11 +345,12 @@ export function documentsProblem(
 /**
  * The documents of the frames two levels below the page's main frame — the
  * frames of the Custom HTML elements inside the render page — keyed by frame ID
- * (D29.7). Every target of the page reports its own tree; a frame that runs in
- * a process of its own is taken from the tree whose root it is, because that
- * target knows its document first-hand.
+ * (D29.7), and the IDs of the frames below them, which a Custom HTML element
+ * may not hold (D95.2). Every target of the page reports its own tree; a frame
+ * that runs in a process of its own is taken from the tree whose root it is,
+ * because that target knows its document first-hand.
  */
-export async function customHtmlDocuments(page: Page): Promise<ReadonlyMap<string, FrameDocument>> {
+export async function customHtmlDocuments(page: Page): Promise<CustomHtmlFrames> {
   const sessions = await presentationSessions(page);
   try {
     const entries = new Map<
@@ -379,8 +387,13 @@ export async function customHtmlDocuments(page: Page): Promise<ReadonlyMap<strin
       return levels;
     };
     const documents = new Map<string, FrameDocument>();
-    for (const [id, entry] of entries) if (depth(id) === 2) documents.set(id, entry.document);
-    return documents;
+    const nested: string[] = [];
+    for (const [id, entry] of entries) {
+      const level = depth(id);
+      if (level === 2) documents.set(id, entry.document);
+      else if (level > 2) nested.push(id);
+    }
+    return { documents, nested: nested.sort() };
   } finally {
     await sessions.detach();
   }

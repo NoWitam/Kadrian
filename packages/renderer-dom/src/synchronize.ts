@@ -16,6 +16,7 @@ import { mountedNodes } from './render.js';
 import {
   FRAME_ATTRIBUTES,
   NAVIGATED_ATTRIBUTE,
+  REFUSED_MESSAGE,
   SANDBOX_TOKENS,
   startsWithShell,
 } from './sandbox.js';
@@ -187,6 +188,9 @@ function isAcknowledgement(data: unknown, expected: Message): boolean {
  * - A frame that loads any other document (D23.9) ends its session: a frame
  *   marked before the call rejects before any post, a mark during the wait
  *   rejects with `custom-html-navigated` at once, so no later answer counts.
+ * - An element refused by its shell (D95.3) answers the pending request with
+ *   `kadrion:refused` in the same shape; that rejects with the `RenderError`
+ *   code `custom-html-refused` at once.
  * - When the host's timer expires first, it rejects with the `RenderError` code
  *   `custom-html-timeout`, naming every element that did not answer.
  * - Either way it removes its listeners and cancels the timer.
@@ -264,6 +268,17 @@ export function synchronizeCustomHtml(
       // alone would not, since every sandboxed frame has it (D23.3).
       const answered = frames.find(({ frame }) => frame.contentWindow === event.source);
       if (answered === undefined) return;
+      // A refused element answers the pending request so instead (D95.3): the render ends.
+      if (isAcknowledgement(event.data, messageFor(answered, REFUSED_MESSAGE))) {
+        settle();
+        reject(
+          new RenderError(
+            'custom-html-refused',
+            `The Custom HTML element "${answered.nodeId}" was refused: a capability could not be removed, or it added a nested document (D95.3).`,
+          ),
+        );
+        return;
+      }
       const expected = messageFor(answered, ACKNOWLEDGEMENT_MESSAGE);
       if (!isAcknowledgement(event.data, expected)) return;
       waiting.delete(answered.nodeId);

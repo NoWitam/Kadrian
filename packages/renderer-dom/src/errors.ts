@@ -15,6 +15,12 @@ export type RenderErrorCode =
   /** The frame of a Custom HTML element loaded another document than its shell (D23.9). */
   | 'custom-html-navigated'
   /**
+   * A Custom HTML element was refused (D95): its html declares a shadow root,
+   * the shell could not remove a capability, or the element added a nested
+   * document, which the shell removed.
+   */
+  | 'custom-html-refused'
+  /**
    * An asset of a Custom HTML element is larger than `MAX_CUSTOM_HTML_ASSET_BYTES`,
    * or its assets together than `MAX_CUSTOM_HTML_ELEMENT_BYTES` (D94.3).
    */

@@ -623,7 +623,7 @@ export interface CustomHtmlFinding {
 }
 
 ---- CustomHtmlFindingCode (type only)
-export type CustomHtmlFindingCode = 'too-large' | 'network' | 'timer' | 'wall-clock' | 'storage' | 'navigation';
+export type CustomHtmlFindingCode = 'too-large' | 'network' | 'timer' | 'wall-clock' | 'storage' | 'navigation' | 'nested-document';
 
 ---- CutAlignment (type only)
 export type CutAlignment = 'start' | 'center' | 'end';

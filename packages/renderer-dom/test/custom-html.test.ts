@@ -301,6 +301,33 @@ describe('the time contract (D23.3, D23.4)', () => {
     await expect(pending).rejects.toMatchObject({ code: 'custom-html-timeout' });
   });
 
+  it('rejects with custom-html-refused when the element answers kadrion:refused (D95.3)', async () => {
+    const { window, root } = mounted();
+    const element = elementDouble(window, root, NODE);
+    const host = hostDouble(window);
+    const pending = synchronizeCustomHtml(
+      root,
+      evaluateComposition(reference, 5_000_000),
+      host.host,
+    );
+    // A refusal of another request, another time, or from another window does not count.
+    element.answer(message('kadrion:refused', 5_000_000, NODE, REQUEST_ID + 1));
+    element.answer(message('kadrion:refused', 2_500_000));
+    element.answer(message('kadrion:refused', 5_000_000), { source: window });
+    element.answer({ ...message('kadrion:refused', 5_000_000), reason: 'x' });
+    expect(await settledState(pending)).toBe('pending');
+    element.answer(message('kadrion:refused', 5_000_000));
+    await expect(pending).rejects.toMatchObject({
+      name: 'RenderError',
+      code: 'custom-html-refused',
+      message: expect.stringContaining('"node-custom-html"') as unknown,
+    });
+    expect(host.listeners()).toBe(0);
+    expect(host.timersCancelled()).toBe(1);
+    // An acknowledgement after the refusal changes nothing.
+    element.answer(ack(5_000_000));
+  });
+
   it('does not accept an answer from the host window or another frame', async () => {
     const { window, root } = mounted();
     const element = elementDouble(window, root, NODE);

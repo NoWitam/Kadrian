@@ -41,6 +41,11 @@ export type ProducerErrorCode =
   | 'custom-html-timeout'
   /** A Custom HTML element loaded another document than its shell; the render ends (D23.9). */
   | 'custom-html-navigated'
+  /**
+   * A Custom HTML element was refused (D95): its html declares a shadow root,
+   * its shell could not remove a capability, or it added a nested document.
+   */
+  | 'custom-html-refused'
   /** The assets of a Custom HTML element are over the limits of D94.3. */
   | 'custom-html-too-large'
   /** The render page did not answer within the Producer's timeout (D28.6). */
@@ -119,6 +124,7 @@ const PAGE_CODES: readonly ProducerErrorCode[] = [
   'svg-refused',
   'custom-html-timeout',
   'custom-html-navigated',
+  'custom-html-refused',
   'custom-html-too-large',
   'video-frames-invalid',
 ];

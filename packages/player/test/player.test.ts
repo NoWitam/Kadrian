@@ -1177,6 +1177,7 @@ describe('the Custom HTML policy of the host (D36)', () => {
 
   it('keeps invalid-options as its own code when the page reports it (D25.7)', () => {
     expect(playerCode('invalid-options')).toBe('invalid-options');
+    expect(playerCode('custom-html-refused')).toBe('custom-html-refused');
     expect(playerCode('invalid-option')).toBe('page-error');
   });
 

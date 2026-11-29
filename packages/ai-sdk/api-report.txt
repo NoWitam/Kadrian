@@ -19,7 +19,7 @@ export interface CustomHtmlRenderCheck {
 
 ---- CustomHtmlRenderProblem (type only)
 export interface CustomHtmlRenderProblem {
-    readonly code: 'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
+    readonly code: 'no-acknowledgement' | 'navigated' | 'refused' | 'too-large' | 'frames-differ' | 'render-failed';
     readonly timeUs: number | null;
     readonly message: string;
 }

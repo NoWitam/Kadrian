@@ -44,7 +44,12 @@ export interface CustomHtmlCheckRequest extends RenderTimeouts {
 /** One problem a render showed (D78). */
 export interface CustomHtmlCheckProblem {
   readonly code:
-    'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
+    | 'no-acknowledgement'
+    | 'navigated'
+    | 'refused'
+    | 'too-large'
+    | 'frames-differ'
+    | 'render-failed';
   /** The time of the element, from its start, it concerns; `null` when it concerns no one time. */
   readonly timeUs: number | null;
   readonly message: string;
@@ -180,6 +185,9 @@ function problemOf(reason: unknown): CustomHtmlCheckProblem {
   }
   if (reason instanceof ProducerError && reason.code === 'custom-html-navigated') {
     return { code: 'navigated', timeUs: null, message };
+  }
+  if (reason instanceof ProducerError && reason.code === 'custom-html-refused') {
+    return { code: 'refused', timeUs: null, message };
   }
   if (reason instanceof ProducerError && reason.code === 'custom-html-too-large') {
     return { code: 'too-large', timeUs: null, message };

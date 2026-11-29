@@ -99,6 +99,123 @@ function scriptJson(value: unknown): string {
 }
 
 /**
+ * The globals that reach the network past the element's policy (WebRTC, D36)
+ * or that it refuses anyway, removed from the element's window before any
+ * byte of the author's (D95.1). Every other own global whose name starts with
+ * `RTC` or `webkitRTC` goes too.
+ */
+export const REMOVED_GLOBALS: readonly string[] = Object.freeze([
+  'RTCPeerConnection',
+  'webkitRTCPeerConnection',
+  'RTCDataChannel',
+  'RTCIceCandidate',
+  'RTCSessionDescription',
+  'RTCRtpSender',
+  'RTCRtpReceiver',
+  'RTCRtpTransceiver',
+  'RTCDtlsTransport',
+  'RTCIceTransport',
+  'RTCSctpTransport',
+  'RTCCertificate',
+  'WebTransport',
+  'WebSocket',
+  'EventSource',
+  'Worker',
+  'SharedWorker',
+]);
+
+/** The members of `Navigator.prototype` and `navigator` removed with them (D95.1). */
+export const REMOVED_NAVIGATOR_MEMBERS: readonly string[] = Object.freeze([
+  'mediaDevices',
+  'sendBeacon',
+]);
+
+/**
+ * The parsers that can attach a declarative shadow root the shell cannot
+ * observe, or replace the document under it, removed too (D95.2):
+ * `Element.prototype.setHTMLUnsafe`, `ShadowRoot.prototype.setHTMLUnsafe`,
+ * `Document.parseHTMLUnsafe`, and `document.write`, `writeln`, and `open`.
+ */
+export const REMOVED_PARSERS: readonly string[] = Object.freeze([
+  'Element.prototype.setHTMLUnsafe',
+  'ShadowRoot.prototype.setHTMLUnsafe',
+  'Document.parseHTMLUnsafe',
+  'Document.prototype.write',
+  'Document.prototype.writeln',
+  'Document.prototype.open',
+]);
+
+/** The elements that host a document of their own, removed from the element's tree (D95.2). */
+export const NESTED_DOCUMENT_SELECTOR = 'iframe,frame,object,embed,fencedframe,portal';
+
+/** Protocol version 1 (D23.3, D95.3): what a refused element answers instead of the acknowledgement. */
+export const REFUSED_MESSAGE = 'kadrion:refused';
+
+/**
+ * Whether the html declares a shadow root: the parser only reads the attribute
+ * `shadowrootmode` spelled out, in any case, so its absence from the text is
+ * proof (D95.2).
+ */
+export function declaresShadowRoot(html: string): boolean {
+  return /shadowrootmode/i.test(html);
+}
+
+/**
+ * The capability lock of D95, the first statements of the shell's script:
+ *
+ * - it captures every intrinsic it calls later, so that the author's code
+ *   cannot change what the lock does by changing a prototype;
+ * - it defines each of `REMOVED_GLOBALS`, every other `RTC` global, and each
+ *   of `REMOVED_NAVIGATOR_MEMBERS` (on `Navigator.prototype` and on
+ *   `navigator`) as `undefined`, not writable, not configurable, and so each
+ *   of `REMOVED_PARSERS`; `attachShadow` becomes itself followed by observing
+ *   the new root, also not writable and not configurable;
+ * - a mutation observer of the document and of every root removes each
+ *   element of `NESTED_DOCUMENT_SELECTOR` when it is added, before its
+ *   document can load;
+ * - a failed definition, or any removed element, refuses the element for the
+ *   rest of its life: every later message is stopped before any listener of
+ *   the author, and a valid time is answered `kadrion:refused` (D95.3). A
+ *   failed definition also stops the parser, so the author's html never runs.
+ *
+ * It declares `PARENT`, `refused`, and `timeOf` for the clock that follows.
+ */
+function capabilityLock(): string {
+  return [
+    'var win=window,doc=document,PARENT=win.parent,refused=false;',
+    'var apply=Reflect.apply,define=Object.defineProperty,describe=Object.getOwnPropertyDescriptor,ownKeys=Object.keys,isArray=Array.isArray,safe=Number.isSafeInteger;',
+    'var sortFn=Array.prototype.sort,joinFn=Array.prototype.join,testFn=RegExp.prototype.test,names=Object.getOwnPropertyNames;',
+    'function getter(proto,name){var d=proto&&describe(proto,name);return d&&d.get}',
+    "var sourceOf=getter(MessageEvent.prototype,'source'),dataOf=getter(MessageEvent.prototype,'data'),stopNow=Event.prototype.stopImmediatePropagation;",
+    "var addedOf=getter(MutationRecord.prototype,'addedNodes'),lengthOf=getter(NodeList.prototype,'length'),typeOf=getter(Node.prototype,'nodeType');",
+    'var matches=Element.prototype.matches,queryAll=Element.prototype.querySelectorAll,removeFn=Element.prototype.remove,observeFn=MutationObserver.prototype.observe;',
+    'function refuse(){refused=true}',
+    'function lock(target,name,value){if(!target)return;try{define(target,name,{value:value,writable:false,enumerable:false,configurable:false})}catch(error){}',
+    'var d=describe(target,name);if(!d||d.configurable||d.writable||d.value!==value){refuse();failed=true}}',
+    `var failed=false,GONE=${JSON.stringify(REMOVED_GLOBALS)},MEMBERS=${JSON.stringify(REMOVED_NAVIGATOR_MEMBERS)};`,
+    'for(var i=0;i<GONE.length;i+=1)lock(win,GONE[i]);',
+    'var own=names(win);for(var j=0;j<own.length;j+=1){if(apply(testFn,/^(?:webkit)?RTC/,[own[j]]))lock(win,own[j])}',
+    'var nav=win.Navigator&&win.Navigator.prototype;for(var k=0;k<MEMBERS.length;k+=1){lock(nav,MEMBERS[k]);lock(win.navigator,MEMBERS[k])}',
+    "lock(Element.prototype,'setHTMLUnsafe');lock(win.ShadowRoot&&win.ShadowRoot.prototype,'setHTMLUnsafe');lock(win.Document,'parseHTMLUnsafe');",
+    "lock(Document.prototype,'write');lock(Document.prototype,'writeln');lock(Document.prototype,'open');",
+    `var FRAMES='${NESTED_DOCUMENT_SELECTOR}';`,
+    'function sweep(node){if(apply(typeOf,node,[])!==1)return;var found=apply(queryAll,node,[FRAMES]),count=apply(lengthOf,found,[]),all=[];',
+    'if(apply(matches,node,[FRAMES]))all[all.length]=node;for(var i=0;i<count;i+=1)all[all.length]=found[i];',
+    'for(var j=0;j<all.length;j+=1){apply(removeFn,all[j],[]);refuse()}}',
+    'var observer=new MutationObserver(function(records){for(var i=0;i<records.length;i+=1){var added=apply(addedOf,records[i],[]),count=apply(lengthOf,added,[]);for(var j=0;j<count;j+=1)sweep(added[j])}});',
+    'function watch(root){apply(observeFn,observer,[root,{childList:true,subtree:true}])}',
+    'watch(doc);',
+    'var attach=Element.prototype.attachShadow;',
+    "if(typeof attach==='function')lock(Element.prototype,'attachShadow',function attachShadow(init){var root=apply(attach,this,[init]);watch(root);return root});",
+    "var KEYS='instanceId,requestId,timeUs,type,version';",
+    "function count(n){return typeof n==='number'&&safe(n)&&n>=0}",
+    "function timeOf(event){if(apply(sourceOf,event,[])!==PARENT)return null;var data=apply(dataOf,event,[]);if(!data||typeof data!=='object'||isArray(data)||apply(joinFn,apply(sortFn,ownKeys(data),[]),[','])!==KEYS)return null;if(data.type!=='kadrion:time'||data.version!==1||data.instanceId!==INSTANCE||!count(data.requestId)||!count(data.timeUs))return null;return data}",
+    `EventTarget.prototype.addEventListener.call(win,'message',function(event){if(!refused)return;apply(stopNow,event,[]);var data=timeOf(event);if(data!==null)PARENT.postMessage({type:'${REFUSED_MESSAGE}',version:1,instanceId:INSTANCE,requestId:data.requestId,timeUs:data.timeUs},'*')},true);`,
+    "if(failed&&typeof win.stop==='function')win.stop();",
+  ].join('');
+}
+
+/**
  * The managed clock of D78, run before any byte of the author's: the time the
  * host pushes (D23.3), less the node's start and never below 0, is the time of
  * every clock the element can read, so that its animations begin when it
@@ -122,7 +239,8 @@ function managedClock(
   return [
     '(function(){"use strict";',
     `var INSTANCE="${instanceId}",START=${String(startUs)},PARAMETERS=${parameters},FONTS=${fonts},ASSETS=${assets},DATA=${data};`,
-    "var KEYS='instanceId,requestId,timeUs,type,version',win=window,doc=document,RealDate=Date;",
+    capabilityLock(),
+    'var RealDate=Date;',
     'var listen=EventTarget.prototype.addEventListener;',
     'var clock={timeUs:0,seed:0,state:0,frames:[],next:1,answers:true,held:[],saved:new Map()};',
     'function hash(text,h){for(var i=0;i<text.length;i+=1){h=Math.imul(h^text.charCodeAt(i),16777619)>>>0}return h}',
@@ -147,14 +265,12 @@ function managedClock(
     "function restore(){clock.saved.forEach(function(saved,element){Object.keys(saved).forEach(function(name){var value=saved[name];if(value[0]==='')element.style.removeProperty(name);else element.style.setProperty(name,value[0],value[1])})});clock.saved.clear()}",
     'function keep(element,name){var saved=clock.saved.get(element)||{};if(!(name in saved))saved[name]=[element.style.getPropertyValue(name),element.style.getPropertyPriority(name)];clock.saved.set(element,saved)}',
     "function settle(animation){animation.pause();animation.currentTime=now();var effect=animation.effect,target=effect&&effect.target;if(!target||effect.pseudoElement||!target.style||typeof animation.commitStyles!=='function')return;try{effect.getKeyframes().forEach(function(frame){Object.keys(frame).forEach(function(key){if(key!=='offset'&&key!=='computedOffset'&&key!=='easing'&&key!=='composite')keep(target,cssName(key))})});animation.commitStyles()}catch(error){return}animation.cancel()}",
-    "function count(n){return typeof n==='number'&&Number.isSafeInteger(n)&&n>=0}",
-    "function timeOf(event){if(event.source!==win.parent)return null;var data=event.data;if(!data||typeof data!=='object'||Array.isArray(data)||Object.keys(data).sort().join(',')!==KEYS)return null;if(data.type!=='kadrion:time'||data.version!==1||data.instanceId!==INSTANCE||!count(data.requestId)||!count(data.timeUs))return null;return data}",
     "var fonts=doc.fonts,loaded=Promise.all(fonts?FONTS.map(function(family){return fonts.load('16px \"'+family+'\"')}):[]).then(function(){return fonts?fonts.ready:null});",
     "listen.call(win,'message',function(event){var data=timeOf(event);if(data===null)return;clock.timeUs=Math.max(0,data.timeUs-START);clock.state=hash(String(clock.timeUs),clock.seed)},true);",
     'function finish(event){var data=timeOf(event);if(data===null)return;var due=clock.frames,failure=null;clock.frames=[];restore();',
     'due.forEach(function(frame){try{frame.callback(now())}catch(error){if(failure===null)failure={error:error}}});',
     "if(typeof doc.getAnimations==='function'){doc.getAnimations().forEach(function(animation){if(clock.held.indexOf(animation)<0)clock.held.push(animation)});clock.held.forEach(settle)}",
-    "if(clock.answers){var reply={type:'kadrion:time-ack',version:1,instanceId:INSTANCE,requestId:data.requestId,timeUs:data.timeUs};var send=function(){win.parent.postMessage(reply,'*')};loaded.then(send,send)}",
+    "if(clock.answers){var reply={type:'kadrion:time-ack',version:1,instanceId:INSTANCE,requestId:data.requestId,timeUs:data.timeUs};var send=function(){PARENT.postMessage(reply,'*')};loaded.then(send,send)}",
     'if(failure!==null)throw failure.error}',
     "listen.call(doc,'DOMContentLoaded',function(){listen.call(win,'message',finish)});",
     '})();',
@@ -341,6 +457,14 @@ export function sandboxFrame(
   assetUrls: AssetUrls,
   assets: readonly Pick<Asset, 'id' | 'type'>[] = [],
 ): HTMLIFrameElement {
+  // A declared shadow root is refused before the frame exists: the shell could not
+  // observe it, so a nested document in it would escape the lock (D95.2).
+  if (declaresShadowRoot(node.html)) {
+    throw new RenderError(
+      'custom-html-refused',
+      `The html of the Custom HTML element "${node.id}" declares a shadow root (shadowrootmode), which the sandbox refuses (D95.2).`,
+    );
+  }
   // The assets are read, and refused, before the frame exists (D94.3).
   const read = elementAssets(node, assetUrls, assets);
   const frame = document.createElement('iframe');
