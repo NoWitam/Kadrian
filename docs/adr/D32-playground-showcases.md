@@ -16,6 +16,8 @@
   (showcases of phase six, the proportional font among the page's assets)
 - Amended by: PR-97 on 2026-11-26, D32.8 and the new D32.13 (the showcase of
   D91, the numeral font among the page's assets)
+- Amended by: PR-111 on 2026-11-29, D32.8 and the new D32.14 (the showcase of
+  D96)
 - Related: D13, D14, D23, D25, D27, D30, D31, D36,
   [specification](../spike/vertical-spike.md) §5 P1, P3, P4
 
@@ -169,6 +171,10 @@ D32.13, or stop calling `set_text_number`; a text with a number is checked
 against the glyphs of its font for every character its format may write, and
 every showcase against the warnings of `cornersWarnings`, which must be none.)
 
+(Amended by: PR-111. The test also fails when the showcases stop showing
+dashes in pixels drawn on, a head of every kind, or a head on a stroke whose
+width is animated, D32.14, or stop calling `set_shape_segment_curve`.)
+
 ### D32.9 The page's Custom HTML policy (amendment of PR-17, implementing D36)
 
 Recorded at the project owner's request on 2026-09-28, describing what PR-16
@@ -303,6 +309,24 @@ built.
   D91.2), which the page resolves and lists with the hash `numberComposition`
   declares, so that its digits stand in cells of the widest digit. Its labels
   and numbers use only the glyphs of that font.
+- **Its check** is the one of D32.10: `tests/pinned/showcases.pinned.test.ts`
+  opens, plays, and edits every entry of the manifest, so the new showcase
+  needs no change of a pinned file and does not reopen Q14; neither the
+  runtime build nor the Player's dist tree changes.
+
+### D32.14 The showcase of D96 (amendment of PR-111)
+
+- **The showcase.** `strokes`: two boxes joined by a connector whose dashes
+  are in pixels and keep their length while its trim draws it on, a circle
+  at its start and an arrow at its end (D96.1, D96.3); a curve whose width
+  grows and shrinks, its circle and triangle sized in per cent of the width;
+  a segment with a bar at each end running round an arc of more than a half
+  turn; and a line of dots, dashes of 0 pixels under a round cap, with an
+  arrow at each end. Its tool call is `set_shape_segment_curve` on the
+  connector, which bends it into a cubic, its arrow following the new end
+  (D96.5).
+- **Its source is written once and committed,** 1280×720 at 30 fps and 4
+  seconds long, of shapes alone: it needs no asset.
 - **Its check** is the one of D32.10: `tests/pinned/showcases.pinned.test.ts`
   opens, plays, and edits every entry of the manifest, so the new showcase
   needs no change of a pinned file and does not reopen Q14; neither the

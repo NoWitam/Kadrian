@@ -1128,7 +1128,10 @@ approval of each.
 - **PR-111** (D96 and the release): the host guide (the steps from `0.33`,
   dashes in pixels, heads, the commands of points), a showcase, every package
   at `0.17.0` for the release `v0.17.0`, whose tag the owner pushes from
-  `main`.
+  `main`. Status: done; every package is
+  `0.17.0`, the showcase `strokes` is D32.14, and the host guide carries the
+  steps from `0.33`, dashes in pixels, heads, and the commands of points
+  (sections 2, 5, and 6). The tag is the owner's.
 
 ## Impact on Q14, parity, and golden frames
 

@@ -51,7 +51,7 @@ pixels keep their length while the outline grows, and PR-109 gives a stroke an
 arrow, a triangle, a circle, or a bar at either end of an open outline in
 schema `0.35`, which follows its trim; PR-110 adds four commands that move,
 insert, and delete one point of a polygon or a path, or make one of its
-segments a curve or a line, each with its tool.
+segments a curve or a line, each with its tool, for the release `v0.17.0`.
 Schema `0.35` with its forward migrations from `0.1` to `0.34`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -73,7 +73,7 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D94; all accepted except D10, superseded by
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D96; all accepted except D10, superseded by
   D37, and D79 and D81, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
@@ -648,8 +648,8 @@ if (migrated.ok) {
 - The step from `0.33` replaces the `dash` array `a` of every shape's stroke
   with `{ "unit": "permille", "lengths": a }` in its place, in scenes, groups,
   and definitions: the dashes it had, in per mille of the outline (D96).
-- The step from `0.34` gives every shape's stroke `"heads": { "start":
-{ "kind": "none" }, "end": { "kind": "none" } }` after its `join`, in
+- The step from `0.34` gives every shape's stroke `heads` of
+  `{ "kind": "none" }` at its start and at its end, after its `join`, in
   scenes, groups, and definitions: no heads, the stroke it had (D96).
 - The steps change nothing else: IDs, the order of arrays and of keys, and
   every other value stay as they are.
@@ -1596,12 +1596,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.16.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.16.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.16.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.16.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.0.tgz"
   }
 }
 ```

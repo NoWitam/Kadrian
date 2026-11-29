@@ -16,6 +16,7 @@
     schemas (PR-108, PR-109);
   - D46: the descriptions of `set_shape_stroke` (PR-108, PR-109) and four
     tools of points (PR-110).
+  - D32: the showcase `strokes`, D32.14 (PR-111).
 - Related: D04, D12, D15, D16, D18, D22, D26, D30, D31, D33, D34, D54, D65,
   D67, D75, D94
 
@@ -356,3 +357,13 @@ a length above 10 000 pixels, and a `stroke-dashoffset` other than 0 are
   - The catalogue grows by the four tools and their names in
     `run_transaction` alone (9 581 characters); no runtime build, Player dist
     tree, golden frame, or pinned file changes.
+- **PR-111** (2026-11-29): the host guide carries the steps from `0.33`
+  (section 2), dashes in pixels, heads, the points of a shape, and their
+  costs (section 5), and the heads and the four tools for a model (section
+  6); the showcase `strokes` (D32.14) shows dashes in pixels drawn on, a head
+  of every kind, heads that follow an animated width, and calls
+  `set_shape_segment_curve`. Every package is `0.17.0` for the release
+  `v0.17.0`, whose tag the owner pushes from `main`. The runtime build and
+  the Player's dist tree keep the bytes of PR-109
+  (`sha256:61314043b84991c88a43b6dfe84aadb90a6f89933256835ca6dd5e044436fdf2`);
+  no golden file, parity record, or pinned file changes.

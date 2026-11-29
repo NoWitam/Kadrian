@@ -1,0 +1,726 @@
+{
+  "schemaVersion": "0.35",
+  "width": 1280,
+  "height": 720,
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
+  "clear": "white",
+  "fps": 30,
+  "durationUs": 4000000,
+  "assets": [],
+  "scenes": [
+    {
+      "id": "scene-strokes",
+      "durationUs": 4000000,
+      "nodes": [
+        {
+          "id": "background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "color": "#0c111d",
+          "animations": []
+        },
+        {
+          "id": "flow-start",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 80,
+            "y": 100
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 220,
+          "height": 120,
+          "geometry": {
+            "kind": "rect",
+            "cornerRadius": 18
+          },
+          "fill": {
+            "kind": "solid",
+            "color": "#2e90fa"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 3,
+            "dash": {
+              "unit": "permille",
+              "lengths": []
+            },
+            "cap": "butt",
+            "join": "miter",
+            "heads": {
+              "start": {
+                "kind": "none"
+              },
+              "end": {
+                "kind": "none"
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "flow-end",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 980,
+            "y": 100
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 220,
+          "height": 120,
+          "geometry": {
+            "kind": "rect",
+            "cornerRadius": 18
+          },
+          "fill": {
+            "kind": "solid",
+            "color": "#12b76a"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 3,
+            "dash": {
+              "unit": "permille",
+              "lengths": []
+            },
+            "cap": "butt",
+            "join": "miter",
+            "heads": {
+              "start": {
+                "kind": "none"
+              },
+              "end": {
+                "kind": "none"
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "flow-connector",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 300,
+            "y": 130
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [
+            {
+              "id": "anim-connector-draw",
+              "property": "trim/end",
+              "keyframes": [
+                {
+                  "timeUs": 0,
+                  "value": 0,
+                  "easing": {
+                    "kind": "ease-out"
+                  }
+                },
+                {
+                  "timeUs": 1500000,
+                  "value": 1000,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            }
+          ],
+          "width": 680,
+          "height": 60,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 0,
+                "y": 30
+              },
+              {
+                "kind": "line",
+                "x": 660,
+                "y": 30
+              }
+            ]
+          },
+          "fill": {
+            "kind": "none"
+          },
+          "stroke": {
+            "color": "#fec84b",
+            "width": 5,
+            "dash": {
+              "unit": "px",
+              "lengths": [16, 10]
+            },
+            "cap": "round",
+            "join": "round",
+            "heads": {
+              "start": {
+                "kind": "circle",
+                "size": {
+                  "unit": "stroke",
+                  "percent": 300
+                }
+              },
+              "end": {
+                "kind": "arrow",
+                "size": {
+                  "unit": "px",
+                  "value": 22
+                }
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "flow-curve",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 80,
+            "y": 300
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [
+            {
+              "id": "anim-curve-width",
+              "property": "stroke/width",
+              "keyframes": [
+                {
+                  "timeUs": 0,
+                  "value": 3,
+                  "easing": {
+                    "kind": "ease-in-out"
+                  }
+                },
+                {
+                  "timeUs": 2000000,
+                  "value": 9,
+                  "easing": {
+                    "kind": "ease-in-out"
+                  }
+                },
+                {
+                  "timeUs": 4000000,
+                  "value": 3,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            }
+          ],
+          "width": 520,
+          "height": 360,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 20,
+                "y": 330
+              },
+              {
+                "kind": "cubic",
+                "x1": 120,
+                "y1": 40,
+                "x2": 380,
+                "y2": 360,
+                "x": 490,
+                "y": 40
+              }
+            ]
+          },
+          "fill": {
+            "kind": "none"
+          },
+          "stroke": {
+            "color": "#f670c7",
+            "width": 3,
+            "dash": {
+              "unit": "permille",
+              "lengths": []
+            },
+            "cap": "round",
+            "join": "round",
+            "heads": {
+              "start": {
+                "kind": "circle",
+                "size": {
+                  "unit": "stroke",
+                  "percent": 350
+                }
+              },
+              "end": {
+                "kind": "triangle",
+                "size": {
+                  "unit": "stroke",
+                  "percent": 500
+                }
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "flow-orbit",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 700,
+            "y": 300
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [
+            {
+              "id": "anim-orbit-start",
+              "property": "trim/start",
+              "keyframes": [
+                {
+                  "timeUs": 0,
+                  "value": 0,
+                  "easing": {
+                    "kind": "ease-in-out"
+                  }
+                },
+                {
+                  "timeUs": 4000000,
+                  "value": 700,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "anim-orbit-end",
+              "property": "trim/end",
+              "keyframes": [
+                {
+                  "timeUs": 0,
+                  "value": 300,
+                  "easing": {
+                    "kind": "ease-in-out"
+                  }
+                },
+                {
+                  "timeUs": 4000000,
+                  "value": 1000,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            }
+          ],
+          "width": 300,
+          "height": 300,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 150,
+                "y": 20
+              },
+              {
+                "kind": "arc",
+                "rx": 130,
+                "ry": 130,
+                "rotation": 0,
+                "largeArc": true,
+                "sweep": true,
+                "x": 20,
+                "y": 150
+              }
+            ]
+          },
+          "fill": {
+            "kind": "none"
+          },
+          "stroke": {
+            "color": "#9e77ed",
+            "width": 6,
+            "dash": {
+              "unit": "permille",
+              "lengths": []
+            },
+            "cap": "butt",
+            "join": "miter",
+            "heads": {
+              "start": {
+                "kind": "bar",
+                "size": {
+                  "unit": "px",
+                  "value": 26
+                }
+              },
+              "end": {
+                "kind": "bar",
+                "size": {
+                  "unit": "px",
+                  "value": 26
+                }
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 300
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "flow-dots",
+          "type": "shape",
+          "startUs": 0,
+          "durationUs": 4000000,
+          "position": {
+            "x": 1040,
+            "y": 300
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 200,
+          "height": 360,
+          "geometry": {
+            "kind": "path",
+            "fillRule": "nonzero",
+            "commands": [
+              {
+                "kind": "move",
+                "x": 20,
+                "y": 340
+              },
+              {
+                "kind": "line",
+                "x": 180,
+                "y": 240
+              },
+              {
+                "kind": "line",
+                "x": 40,
+                "y": 140
+              },
+              {
+                "kind": "line",
+                "x": 170,
+                "y": 30
+              }
+            ]
+          },
+          "fill": {
+            "kind": "none"
+          },
+          "stroke": {
+            "color": "#ffffff",
+            "width": 8,
+            "dash": {
+              "unit": "px",
+              "lengths": [0, 18]
+            },
+            "cap": "round",
+            "join": "round",
+            "heads": {
+              "start": {
+                "kind": "arrow",
+                "size": {
+                  "unit": "px",
+                  "value": 20
+                }
+              },
+              "end": {
+                "kind": "arrow",
+                "size": {
+                  "unit": "px",
+                  "value": 20
+                }
+              }
+            }
+          },
+          "trim": {
+            "start": 0,
+            "end": 1000
+          },
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "effects": []
+    }
+  ],
+  "clips": [],
+  "transitions": [],
+  "definitions": [],
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
+}
