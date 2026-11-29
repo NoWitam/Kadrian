@@ -44,7 +44,7 @@ interface Point {
 }
 
 /** A cubic segment from the end of the one before it (or the start of its contour). */
-interface Segment {
+export interface Segment {
   readonly c1: Point;
   readonly c2: Point;
   readonly to: Point;
@@ -93,7 +93,10 @@ function quadraticSegment(from: Point, control: Point, to: Point): Segment {
  * `atan2Degrees`, and `Math.sqrt` only. Endpoints that coincide draw nothing;
  * a radius of zero draws a line, and radii too small are scaled up, as SVG does.
  */
-function arcSegments(from: Point, command: Extract<PathCommand, { kind: 'arc' }>): Segment[] {
+export function arcSegments(
+  from: Point,
+  command: Extract<PathCommand, { kind: 'arc' }>,
+): Segment[] {
   const to: Point = { x: command.x, y: command.y };
   if (same(from, to)) return [];
   let rx = Math.abs(command.rx);

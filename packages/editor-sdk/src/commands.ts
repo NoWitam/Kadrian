@@ -1012,6 +1012,70 @@ export interface SetShapeTrimCommand extends SetShapeTrimArguments {
   readonly type: 'SetShapeTrim';
 }
 
+/** Which point of a path command `MoveShapePoint` moves (D96.5). */
+export type ShapePointPart = 'point' | 'control1' | 'control2';
+
+/** What a caller states for `MoveShapePoint` (D96.5). */
+export interface MoveShapePointArguments {
+  readonly nodeId: string;
+  /** The index of a point of a polygon, or of a command of a path. */
+  readonly index: number;
+  readonly part: ShapePointPart;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Moves one point of a polygon or a path, or a control point of a path command (D96.5). */
+export interface MoveShapePointCommand extends MoveShapePointArguments {
+  readonly type: 'MoveShapePoint';
+}
+
+/** What a caller states for `InsertShapePoint` (D96.5). */
+export interface InsertShapePointArguments {
+  readonly nodeId: string;
+  /** The index of a segment of a polygon, or of the command of a path that draws it. */
+  readonly segment: number;
+  /** Where the point is inserted, in per mille of the segment's parameter, 1 to 999. */
+  readonly at: number;
+}
+
+/** Splits one segment of a polygon or a path at a new point (D96.5). */
+export interface InsertShapePointCommand extends InsertShapePointArguments {
+  readonly type: 'InsertShapePoint';
+}
+
+/** What a caller states for `DeleteShapePoint` (D96.5). */
+export interface DeleteShapePointArguments {
+  readonly nodeId: string;
+  readonly index: number;
+}
+
+/** Deletes one point of a polygon or a path (D96.5). */
+export interface DeleteShapePointCommand extends DeleteShapePointArguments {
+  readonly type: 'DeleteShapePoint';
+}
+
+/** The two control points of a cubic segment, from its start to its end (D96.5). */
+export interface ShapeSegmentCurve {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
+/** What a caller states for `SetShapeSegmentCurve` (D96.5). */
+export interface SetShapeSegmentCurveArguments {
+  readonly nodeId: string;
+  readonly segment: number;
+  /** The control points of the cubic the segment becomes, or `null` for a line. */
+  readonly curve: ShapeSegmentCurve | null;
+}
+
+/** Makes one segment of a polygon or a path a cubic or a line (D96.5). */
+export interface SetShapeSegmentCurveCommand extends SetShapeSegmentCurveArguments {
+  readonly type: 'SetShapeSegmentCurve';
+}
+
 /** What a caller states for `SetBlendMode` (D75). */
 export interface SetBlendModeArguments {
   readonly nodeId: string;
@@ -1483,6 +1547,10 @@ export type Command =
   | SetShapeFillCommand
   | SetShapeStrokeCommand
   | SetShapeTrimCommand
+  | MoveShapePointCommand
+  | InsertShapePointCommand
+  | DeleteShapePointCommand
+  | SetShapeSegmentCurveCommand
   | SetBlendModeCommand
   | SetNodeMaskCommand
   | SetNodeMatteCommand
@@ -2017,6 +2085,34 @@ export interface SetShapeTrimArgumentsSchema extends ClosedObjectSchema<
   };
 }
 
+/** The argument schema of `MoveShapePoint`, typed by the fields of its arguments (D96.5). */
+export type MoveShapePointArgumentsSchema = ClosedObjectSchema<keyof MoveShapePointArguments>;
+
+/** The argument schema of `InsertShapePoint`, typed by the fields of its arguments (D96.5). */
+export type InsertShapePointArgumentsSchema = ClosedObjectSchema<keyof InsertShapePointArguments>;
+
+/** The argument schema of `DeleteShapePoint`, typed by the fields of its arguments (D96.5). */
+export type DeleteShapePointArgumentsSchema = ClosedObjectSchema<keyof DeleteShapePointArguments>;
+
+/** The argument schema of `SetShapeSegmentCurve`: `curve` an object of four numbers or null (D96.5). */
+export interface SetShapeSegmentCurveArgumentsSchema {
+  readonly type: 'object';
+  readonly description: string;
+  readonly properties: {
+    readonly nodeId: ArgumentSchema;
+    readonly segment: ArgumentSchema;
+    readonly curve: {
+      readonly type: readonly ['object', 'null'];
+      readonly description: string;
+      readonly properties: { readonly [K in keyof ShapeSegmentCurve]: ArgumentSchema };
+      readonly required: readonly (keyof ShapeSegmentCurve)[];
+      readonly additionalProperties: false;
+    };
+  };
+  readonly required: readonly (keyof SetShapeSegmentCurveArguments)[];
+  readonly additionalProperties: false;
+}
+
 /** The argument schema of `AddTextAnimation`: closed, with `animation` an open object (D69). */
 export interface AddTextAnimationArgumentsSchema {
   readonly type: 'object';
@@ -2503,6 +2599,15 @@ const TRIM: Bounds = {
   minimum: SHAPE_NODE_SHAPE.properties.trim.properties.start.minimum,
   maximum: SHAPE_NODE_SHAPE.properties.trim.properties.start.maximum,
 };
+/** The bounds of a coordinate of a polygon or a path, read from the schema (D73, D96.5). */
+const SHAPE_COORDINATE: Bounds = {
+  minimum:
+    SHAPE_NODE_SHAPE.properties.geometry.oneOf[2].properties.points.items.properties.x.minimum,
+  maximum:
+    SHAPE_NODE_SHAPE.properties.geometry.oneOf[2].properties.points.items.properties.x.maximum,
+};
+/** The bounds of where `InsertShapePoint` splits a segment, in per mille of its parameter (D96.5). */
+const SPLIT_AT: Bounds = { minimum: 1, maximum: 999 };
 /** The bounds of `sourceStartUs`, read from the schema (D50.1). */
 const SOURCE_START: Bounds = {
   minimum: VIDEO_SHAPE.properties.sourceStartUs.minimum,
@@ -3942,6 +4047,101 @@ export const setShapeTrimArgumentsSchema: SetShapeTrimArgumentsSchema = deepFree
     },
   },
   required: ['nodeId', 'trim'],
+  additionalProperties: false,
+});
+
+const SHAPE_POINTS_ID =
+  'ID of a shape node whose geometry is a polygon or a path; a rect or an ellipse has no points.';
+const POINT_INDEX =
+  "A point: in a polygon the index of one of its points; in a path the index of a command (move, line, quadratic, cubic, or arc) whose end point it is, a close having none. describe_document shows the geometry's points and commands in order.";
+const SEGMENT_INDEX =
+  'A segment: in a polygon its index i, from point i to the next, the last back to the first; in a path the index of the command (line, quadratic, cubic, arc, or close) that draws it from the point before, a close back to the start of its subpath, a move drawing none.';
+
+function shapeCoordinate(description: string): ArgumentSchema {
+  return {
+    type: 'number',
+    description: `${description}, in composition pixels of the node's box, from ${String(SHAPE_COORDINATE.minimum)} to ${String(SHAPE_COORDINATE.maximum)}.`,
+    minimum: SHAPE_COORDINATE.minimum,
+    maximum: SHAPE_COORDINATE.maximum,
+  };
+}
+
+/** The JSON Schema of the arguments of `MoveShapePoint` (D96.5). */
+export const moveShapePointArgumentsSchema: MoveShapePointArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Moves one point of a polygon or a path, or a control point of a path command.',
+  properties: {
+    nodeId: { type: 'string', description: SHAPE_POINTS_ID, minLength: 1 },
+    index: { type: 'integer', description: POINT_INDEX, ...INDEX_BOUNDS },
+    part: {
+      type: 'string',
+      description:
+        'point the end point, which takes the control points of the cubics on either side of it along; control1 the control point of a quadratic or the first of a cubic; control2 the second of a cubic. A polygon has points only.',
+      enum: ['point', 'control1', 'control2'],
+    },
+    x: shapeCoordinate('Where the point goes, x'),
+    y: shapeCoordinate('Where the point goes, y'),
+  },
+  required: ['nodeId', 'index', 'part', 'x', 'y'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `InsertShapePoint` (D96.5). */
+export const insertShapePointArgumentsSchema: InsertShapePointArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Splits one segment of a polygon or a path at a new point.',
+  properties: {
+    nodeId: { type: 'string', description: SHAPE_POINTS_ID, minLength: 1 },
+    segment: { type: 'integer', description: SEGMENT_INDEX, ...INDEX_BOUNDS },
+    at: {
+      type: 'integer',
+      description: `Where the new point lies, an integer from ${String(SPLIT_AT.minimum)} to ${String(SPLIT_AT.maximum)} per mille of the segment's parameter from its start; the segment keeps its shape.`,
+      minimum: SPLIT_AT.minimum,
+      maximum: SPLIT_AT.maximum,
+    },
+  },
+  required: ['nodeId', 'segment', 'at'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `DeleteShapePoint` (D96.5). */
+export const deleteShapePointArgumentsSchema: DeleteShapePointArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Deletes one point of a polygon or a path.',
+  properties: {
+    nodeId: { type: 'string', description: SHAPE_POINTS_ID, minLength: 1 },
+    index: {
+      type: 'integer',
+      description: `${POINT_INDEX} The leading move of a path is not deleted.`,
+      ...INDEX_BOUNDS,
+    },
+  },
+  required: ['nodeId', 'index'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `SetShapeSegmentCurve` (D96.5). */
+export const setShapeSegmentCurveArgumentsSchema: SetShapeSegmentCurveArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Makes one segment of a polygon or a path a cubic curve or a straight line.',
+  properties: {
+    nodeId: { type: 'string', description: SHAPE_POINTS_ID, minLength: 1 },
+    segment: { type: 'integer', description: SEGMENT_INDEX, ...INDEX_BOUNDS },
+    curve: {
+      type: ['object', 'null'],
+      description:
+        'The control points of the cubic the segment becomes, keeping its ends, or null for a straight line.',
+      properties: {
+        x1: shapeCoordinate('The first control point, near the start, x'),
+        y1: shapeCoordinate('The first control point, y'),
+        x2: shapeCoordinate('The second control point, near the end, x'),
+        y2: shapeCoordinate('The second control point, y'),
+      },
+      required: ['x1', 'y1', 'x2', 'y2'],
+      additionalProperties: false,
+    },
+  },
+  required: ['nodeId', 'segment', 'curve'],
   additionalProperties: false,
 });
 
@@ -6348,6 +6548,95 @@ export function parseSetShapeTrim(value: unknown): SetShapeTrimCommand {
     trim: Object.freeze({
       start: boundedInteger(trim['start'], TRIM, '`trim.start`'),
       end: boundedInteger(trim['end'], TRIM, '`trim.end`'),
+    }),
+  });
+}
+
+const SHAPE_POINT_PARTS: readonly ShapePointPart[] = ['point', 'control1', 'control2'];
+
+/** A safe integer from 0 in the field `name`, as `index` is read (D39.2). */
+function listIndexOf(fields: Readonly<Record<string, unknown>>, name: string): number {
+  const value: unknown = fields[name];
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new EditorError(
+      'invalid-argument',
+      `\`${name}\` must be a safe integer from 0, not ${typeof value === 'number' ? String(value) : typeof value}.`,
+    );
+  }
+  return value === 0 ? 0 : value;
+}
+
+/** The fields of a `MoveShapePoint` (D96.5): coordinates in the schema's bounds, never rounded. */
+export function parseMoveShapePoint(value: unknown): MoveShapePointCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'nodeId', 'index', 'part', 'x', 'y'],
+    'The command `MoveShapePoint`',
+  );
+  const nodeId = nodeIdOf(fields);
+  const index = listIndexOf(fields, 'index');
+  const part = SHAPE_POINT_PARTS.find((item) => item === fields['part']);
+  if (part === undefined) {
+    throw new EditorError(
+      'invalid-argument',
+      `\`part\` must be one of ${SHAPE_POINT_PARTS.join(', ')}.`,
+    );
+  }
+  return Object.freeze({
+    type: 'MoveShapePoint',
+    nodeId,
+    index,
+    part,
+    x: boundedNumber(fields['x'], SHAPE_COORDINATE, '`x`'),
+    y: boundedNumber(fields['y'], SHAPE_COORDINATE, '`y`'),
+  });
+}
+
+/** The fields of an `InsertShapePoint` (D96.5): `at` an integer from 1 to 999. */
+export function parseInsertShapePoint(value: unknown): InsertShapePointCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'nodeId', 'segment', 'at'],
+    'The command `InsertShapePoint`',
+  );
+  const nodeId = nodeIdOf(fields);
+  return Object.freeze({
+    type: 'InsertShapePoint',
+    nodeId,
+    segment: listIndexOf(fields, 'segment'),
+    at: boundedInteger(fields['at'], SPLIT_AT, '`at`'),
+  });
+}
+
+/** The fields of a `DeleteShapePoint` (D96.5). */
+export function parseDeleteShapePoint(value: unknown): DeleteShapePointCommand {
+  const fields = fieldsOf(value, ['type', 'nodeId', 'index'], 'The command `DeleteShapePoint`');
+  const nodeId = nodeIdOf(fields);
+  return Object.freeze({ type: 'DeleteShapePoint', nodeId, index: listIndexOf(fields, 'index') });
+}
+
+/** The fields of a `SetShapeSegmentCurve` (D96.5): four coordinates, or `null` for a line. */
+export function parseSetShapeSegmentCurve(value: unknown): SetShapeSegmentCurveCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'nodeId', 'segment', 'curve'],
+    'The command `SetShapeSegmentCurve`',
+  );
+  const nodeId = nodeIdOf(fields);
+  const segment = listIndexOf(fields, 'segment');
+  if (fields['curve'] === null) {
+    return Object.freeze({ type: 'SetShapeSegmentCurve', nodeId, segment, curve: null });
+  }
+  const curve = fieldsOf(fields['curve'], ['x1', 'y1', 'x2', 'y2'], '`curve`');
+  return Object.freeze({
+    type: 'SetShapeSegmentCurve',
+    nodeId,
+    segment,
+    curve: Object.freeze({
+      x1: boundedNumber(curve['x1'], SHAPE_COORDINATE, '`curve.x1`'),
+      y1: boundedNumber(curve['y1'], SHAPE_COORDINATE, '`curve.y1`'),
+      x2: boundedNumber(curve['x2'], SHAPE_COORDINATE, '`curve.x2`'),
+      y2: boundedNumber(curve['y2'], SHAPE_COORDINATE, '`curve.y2`'),
     }),
   });
 }

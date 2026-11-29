@@ -49,7 +49,9 @@ gathers no ICE candidate, for the release `v0.16.0`. Phase six continues
 with D96: PR-108 states the unit of a dash list in schema `0.34`, so dashes in
 pixels keep their length while the outline grows, and PR-109 gives a stroke an
 arrow, a triangle, a circle, or a bar at either end of an open outline in
-schema `0.35`, which follows its trim.
+schema `0.35`, which follows its trim; PR-110 adds four commands that move,
+insert, and delete one point of a polygon or a path, or make one of its
+segments a curve or a line, each with its tool.
 Schema `0.35` with its forward migrations from `0.1` to `0.34`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each

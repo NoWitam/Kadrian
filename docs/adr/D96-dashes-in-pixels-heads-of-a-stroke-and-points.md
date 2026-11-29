@@ -317,3 +317,42 @@ a length above 10 000 pixels, and a `stroke-dashoffset` other than 0 are
     the question stays in 96.9.
   - A matte (D75) draws its shape's path as the state gives it, shortened by
     the insets of its heads, and draws no heads.
+- **PR-110** (2026-11-29): `MoveShapePoint`, `InsertShapePoint`,
+  `DeleteShapePoint`, and `SetShapeSegmentCurve` in
+  `packages/editor-sdk/src/shape-points.ts`, each with its tool
+  (`move_shape_point`, `insert_shape_point`, `delete_shape_point`,
+  `set_shape_segment_curve`). What 96.5 leaves open is decided as follows.
+  - **Indices.** A point of a polygon is an index of its points, its segment
+    `i` the edge from point `i` to the next, the last back to the first. A
+    point of a path is the index of the command that ends at it (a move,
+    line, quadratic, cubic, or arc; a close has none), and its segment `i`
+    is what command `i` draws (a line, quadratic, cubic, arc, or close; a
+    move draws none). A point or segment that is not there, a close as a
+    point, a move as a segment, and the leading move of a path for
+    `DeleteShapePoint` are `index-out-of-range`; a part a point has not (a
+    control point of a polygon, of a line, or of an arc, the second of a
+    quadratic) is `invalid-argument`.
+  - **Attached control points.** Moving the end point of a path command
+    moves the second control point of a cubic that ends there and the first
+    of a cubic that starts there; the control point of a quadratic belongs
+    to both its ends and stays.
+  - **A close.** Inserting into a close inserts a line to the new point
+    before it; a close made a cubic gets a cubic back to the start of its
+    subpath before it, and one made a line stays as it is.
+  - **An arc** is split as its cubics of at most a quarter turn (the
+    conversion of D94.2, `arcSegments`, now exported inside the package),
+    the cubic that holds the parameter split by de Casteljau; at a joint of
+    two cubics nothing is split. An arc whose ends coincide splits as a
+    line.
+  - **A polygon given a curve** becomes the path that draws it, `nonzero` as
+    the renderer fills a polygon, its stroke starting at the same first
+    point.
+  - **Undo.** Each inverse is `SetShapeGeometry` with the geometry the shape
+    had, so an undo restores it byte for byte; an edit that changes nothing
+    writes no history. The geometry stored on the node is edited, not the
+    keyframes of a geometry animation: a move keeps the structure and is
+    accepted, an insertion, a deletion, and a change of kind are
+    `invalid-result`.
+  - The catalogue grows by the four tools and their names in
+    `run_transaction` alone (9 581 characters); no runtime build, Player dist
+    tree, golden frame, or pinned file changes.
