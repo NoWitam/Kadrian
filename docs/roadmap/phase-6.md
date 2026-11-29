@@ -1039,6 +1039,44 @@ approval of each.
   and the list parameter. Every package is `0.15.0`; the runtime build and
   the Player's dist tree keep the bytes of PR-104.
 
+### PR-106 — a permanent WebRTC block in Custom HTML: D95
+
+A trusted Custom HTML element in the Player could reach the network through
+WebRTC (D36). [D95](../adr/D95-a-permanent-webrtc-block-in-custom-html.md)
+decides a layered block: a capability lock in the shell, no nested document,
+a refusal the host sees as `custom-html-refused`, and an argument of the
+Producer's Chromium. The owner approved the block on 2026-11-29 and
+confirmed the layered variant the same day (decision card, 02:13
+Europe/Warsaw).
+
+- **PR-106** (D95 and the release): the ADR and its row in the index; the
+  capability lock, the observer, and the refusal in
+  `packages/renderer-dom/src/sandbox.ts`; `kadrion:refused` in
+  `synchronize.ts`; the mount's refusal of `shadowrootmode`; the argument
+  `--webrtc-ip-handling-policy=disable_non_proxied_udp` and the refusal of
+  nested frames in `packages/producer`; `custom-html-refused` in the
+  renderer, the Producer, and the Player; `nested-document` in
+  `checkCustomHtmlSource` and `refused` in the render check; the host guide
+  and the README; every package at `0.16.0` for the release `v0.16.0`, whose
+  tag the owner pushes from `main`. Acceptance: the unit tests of D95; in
+  the pinned Chromium, in both hosts, no nested document of any way tried
+  runs with `RTCPeerConnection` and the removed names are locked; every
+  golden PNG file keeps its bytes; parity measured again.
+  Status: done in this branch. The error path is one more message of
+  protocol version 1, `kadrion:refused`, in the shape of the acknowledgement
+  (D95.3). Every golden PNG file came out byte for byte as committed in two
+  isolated `goldens:update` passes, and the twenty-four manifests changed in
+  `environment.args` and `render.runtime.contentHash` alone. The runtime
+  build is
+  `sha256:3c9f471d60e58b2b8bbce548023092a6ea8aced3a2fb3dd8beb09aa82e7710ff`
+  (559 717 bytes) and the Player's dist tree
+  `sha256:393364380827f3bc876a0f99228ab8383d5745ee048ed97b719e2420ca6ded21`
+  (88 files); the parity records (every row 0/0) were written by a full
+  `test:pinned` pass in the pinned container (386 of 387; the barrier test
+  whose element held a frame of its own was rewritten, and the files of the
+  Producer, Custom HTML, and the Player then passed, 81 of 81). Every
+  package is `0.16.0`.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1097,6 +1135,11 @@ approval of each.
   frames, so `REQUIRED_PINNED_FILES` and the Q14 artifact list grow; PR-104
   adds measurements to an existing pinned file. PR-105 changes no runtime
   build or Player dist tree.
+- PR-106 (D95) changes the runtime build, the Player's dist tree, and the
+  arguments of Chromium, a field of every environment manifest: Q14 reopens,
+  every golden manifest and parity record is written again, and every golden
+  PNG file keeps its bytes. It adds measurements to existing pinned files, so
+  `REQUIRED_PINNED_FILES` does not change.
 
 ## Debts carried into this phase
 
@@ -1138,4 +1181,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it.

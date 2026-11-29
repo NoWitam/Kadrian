@@ -285,3 +285,21 @@ not be started in this session):
 - **Measured on 2026-11-29**, on the development machine, in the pinned
   Chromium: the D95 tests in both hosts passed (7 of 7). The measurement
   scripts of Context are not part of the repository.
+- **PR-106, the pinned container** (`--network none`): two isolated
+  `goldens:update` passes wrote all 142 golden files byte for byte the same;
+  every PNG file came out as committed, and the twenty-four manifests changed
+  in `environment.args` and `render.runtime.contentHash` alone. A full
+  `test:pinned` pass (386 of 387) wrote the parity records, every row 0/0;
+  its one failure was the barrier test of D28.5 whose element added a frame
+  of its own, which D95 removes. That test now adds its late frame to the
+  host page, a new test checks the removal and the refusal, and the files of
+  the Producer, Custom HTML, and the Player passed in the container, 81 of 81. The runtime build is
+  `sha256:3c9f471d60e58b2b8bbce548023092a6ea8aced3a2fb3dd8beb09aa82e7710ff`
+  (559 717 bytes), the Player's dist tree
+  `sha256:393364380827f3bc876a0f99228ab8383d5745ee048ed97b719e2420ca6ded21`
+  (88 files).
+- **The parsers.** `DOMParser` and a range built a declared shadow root
+  whose frame never ran: the frame is removed when its host enters the
+  document, as the measurement of 95.2 in both hosts shows.
+- **The release.** Every package is `0.16.0`; the owner pushes the tag
+  `v0.16.0` from `main`.
