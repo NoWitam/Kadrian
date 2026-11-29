@@ -82,6 +82,10 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.15`:** `v0.16.0` keeps schema `0.33`; no document migrates.
+  The release changes the sandbox of Custom HTML (D95, section 3) and adds
+  the error code `custom-html-refused` to the Player, the Producer, and the
+  renderer: a host that switches over these codes exhaustively gains a case.
 - **From `v0.14`:** the current schema is `0.33` since `v0.15.0`. A document
   of `0.31`, as `v0.13.0` and `v0.14.0` save it, migrates by two steps:
   `0.31` → `0.32` writes `orientToPath: false` after the `property` of every
@@ -133,6 +137,22 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   policy, so the page admits `img-src data:` and `data:` in `script-src`
   for an element's image, SVG, and script assets (D94.3); a page without
   them shows such an element without its assets.
+- **WebRTC in a trusted element (since `v0.16.0`):** the shell of every
+  element removes `RTCPeerConnection` and every other WebRTC global,
+  `WebTransport`, `WebSocket`, `EventSource`, `Worker`, `SharedWorker`,
+  `navigator.mediaDevices`, and `navigator.sendBeacon` before the element's
+  html runs, for good, and removes every frame, object, or embed the element
+  adds before its document loads; `document.write`, `document.open`,
+  `setHTMLUnsafe`, and `Document.parseHTMLUnsafe` are gone too. An element
+  that adds a nested document, or html that declares a shadow root
+  (`shadowrootmode`), is refused: the load or seek fails with the
+  `PlayerError` code `custom-html-refused` (the Producer's code of the same
+  name; `RenderError` of `@kadrion/renderer-dom` too). The host page's policy
+  needs nothing new; CSP `webrtc` is not used, since the pinned Chromium does
+  not know it. This closes the paths D95 measured in Chromium; `trusted`
+  stays the host's decision to run the document's code (D36), and nothing
+  was measured in Firefox, WebKit, or a WebView, where an element whose
+  globals cannot be removed is refused rather than run.
 - **Workers for playing video:** while a film plays, the Player decodes each
   video node forward and converts its frames in up to four dedicated module
   workers (`min(4, max(1, cores − 2))`), each started with
@@ -160,6 +180,8 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   assets), [D84](../adr/D84-fonts-in-woff-and-woff2-measured-by-kadrion.md)
   (measured fonts in WOFF and WOFF2, `font-invalid`),
   [D36](../adr/D36-webrtc-in-the-player.md) (Custom HTML policy),
+  [D95](../adr/D95-a-permanent-webrtc-block-in-custom-html.md) (the WebRTC
+  block and `custom-html-refused`),
   [D51](../adr/D51-video-in-the-player.md) and [D53](../adr/D53-audio-in-the-player.md)
   (video and sound in the Player), [D87](../adr/D87-video-played-at-the-films-frame-rate.md)
   (workers and protocol version 3), [D85](../adr/D85-fades-of-a-video-and-volume-keyframes.md)
@@ -637,7 +659,10 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   (the transaction of `shapeMorph`), and
   `run_transaction` applies several calls, each as one undoable step;
   `check_custom_html` checks a Custom HTML element and, when the host lends
-  `checkCustomHtml` of `@kadrion/producer`, renders it twice. A worker gives
+  `checkCustomHtml` of `@kadrion/producer`, renders it twice; since
+  `v0.16.0` it reports the finding `nested-document` (a frame, an object, an
+  embed, `shadowrootmode`, `document.write`, and the like, which the sandbox
+  refuses) and the render problem `refused` (D95). A worker gives
   the same report without a model or Node code of its own by
   `kadrion check-custom-html` (section 11).
 - **What a model is expected to call:** the fixture of ten common requests
@@ -769,7 +794,10 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   than the element has frames samples every frame. It needs no FFmpeg and no
   golden file, only the element's fonts and the assets of its `assetIds` in
   `--assets`, all read and verified before the browser opens. Run it before a
-  segment with Custom HTML is reused (section 13).
+  segment with Custom HTML is reused (section 13). The worker's Chromium runs
+  with `--webrtc-ip-handling-policy=disable_non_proxied_udp` since `v0.16.0`,
+  beside the missing network of the reference run (D95.4); an element the
+  sandbox refuses is the problem `refused`.
 - **Its exit codes:** 0 when the check ran, whether `ok` is true or false:
   the verdict is data, so read `ok`, the `findings`, and `render.problems`;
   1 for `invalid-document` (an invalid document, no such node, or a node

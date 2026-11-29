@@ -41,7 +41,11 @@ renders by their keys (D92), and check Custom HTML from the command line
 position animation follow a curved path and turn a node with it in schema
 `0.32`, PR-104 gives a Custom HTML element image, SVG, data, and script
 assets and a list parameter in schema `0.33`, and PR-105 matches shapes for a
-morph, for the release `v0.15.0`.
+morph, for the release `v0.15.0`. PR-106 blocks WebRTC in Custom HTML for
+good (D95): the shell removes the WebRTC and network globals before the
+element's html runs and removes every nested document it adds, an element it
+refuses ends a render with `custom-html-refused`, and the Producer's Chromium
+gathers no ICE candidate, for the release `v0.16.0`.
 Schema `0.33` with its forward migrations from `0.1` to `0.32`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -404,7 +408,13 @@ Unknown fields are errors. This one shows a text that fades in:
   `img-src data:` and `script-src data:` only when it lists such assets, and
   one asset holds at most 512 KiB, all the assets of an element at most
   1 MiB (fonts count toward neither; `custom-html-too-large`, D94.3). A host page of the Player admits
-  `img-src data:` and `script-src data:` too. A binding of kind `parameter` writes a template
+  `img-src data:` and `script-src data:` too. Before the managed clock, the
+  shell removes the WebRTC globals, `WebTransport`, `WebSocket`,
+  `EventSource`, `Worker`, `SharedWorker`, `navigator.mediaDevices`,
+  `navigator.sendBeacon`, `document.write`, `document.open`, and the
+  `setHTMLUnsafe` parsers for good, and removes every frame, object, or embed
+  the element adds before it loads; such an element, and html that declares a
+  shadow root, is refused with `custom-html-refused` (D95). A binding of kind `parameter` writes a template
   input into one parameter. `SetCustomHtml` replaces the html, the fonts, the
   assets, and the parameters in one step, and the tool `check_custom_html` reports what
   in the html cannot run or cannot be deterministic (D78).
@@ -1574,12 +1584,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.15.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.15.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.16.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.16.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.15.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.15.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.16.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.16.0.tgz"
   }
 }
 ```

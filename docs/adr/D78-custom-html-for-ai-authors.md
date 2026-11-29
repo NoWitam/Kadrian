@@ -16,6 +16,7 @@
   the check, `kadrion check-custom-html`, which always lends the render
   check, so its `render` is never `null` (D93.1)
 - Amended by: PR-104 (D94) on 2026-11-28: 78.1–78.3: an element lists image, SVG, data, and script assets in `assetIds`, and a parameter may be a list, which a list input fills through a binding; 78.2: the limits of an element's assets (`custom-html-too-large`); 78.6: an image of a `data:` URL is no request of the static check, the render check reports `too-large`, and `kadrion check-custom-html` reads every asset of the element; `SetCustomHtml` takes `assetIds` (D94.3, D94.4)
+- Amended by: PR-106 (D95) on 2026-11-29: 78.1: the capability lock runs before the managed clock, and the clock answers to the parent captured by it; 78.6: the static check reports `nested-document`, and the render check the problem `refused` (D95.3)
 - Related: D05, D14, D20, D23, D27, D28, D33, D36, D46, D54, D58, D77,
   [phase five](../roadmap/phase-5.md) PR-56
 

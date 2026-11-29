@@ -34,7 +34,10 @@ export const PINNED_IMAGE_VARIABLE = 'KADRION_PINNED_IMAGE';
  * (D90) rasters every tile a frame changes whole, as the first frame of a page
  * does: rastered only where it changed, SVG content turned or morphed off the
  * axes (a mask, a shape, an SVG asset) was painted differently, so a frame
- * depended on the frames rendered before it.
+ * depended on the frames rendered before it. `--webrtc-ip-handling-policy=disable_non_proxied_udp`
+ * (D95.4) gathers no ICE candidate and resolves no STUN or TURN name, measured
+ * in the pinned Chromium; the isolation of the reference run stays its
+ * missing network (D28.9).
  */
 export const CHROMIUM_ARGS: readonly string[] = Object.freeze([
   '--force-color-profile=srgb',
@@ -42,6 +45,7 @@ export const CHROMIUM_ARGS: readonly string[] = Object.freeze([
   '--hide-scrollbars',
   '--mute-audio',
   '--disable-partial-raster',
+  '--webrtc-ip-handling-policy=disable_non_proxied_udp',
 ]);
 export const LOCALE = 'en-US';
 export const TIMEZONE = 'UTC';

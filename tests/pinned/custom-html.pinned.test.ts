@@ -25,7 +25,15 @@ import { goldenTimestamps } from '@kadrion/test-fixtures';
 import type { Frame } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { attackerHtml, ISOLATION_PROBE, SELF_NAVIGATION } from './probes.js';
+import {
+  attackerHtml,
+  CAPABILITY_PROBE,
+  DECLARED_SHADOW_PROBE,
+  ISOLATION_PROBE,
+  NESTED_PROBE,
+  SELF_NAVIGATION,
+  STATIC_FRAME_PROBE,
+} from './probes.js';
 import {
   customHtmlNode,
   decodePng,
@@ -210,6 +218,136 @@ describe('from inside a Custom HTML element (§7.6)', () => {
     ).toEqual([]);
     expect(addresses.filter((address) => !loopbackOrMdns(address))).toEqual([]);
     expect(Object.keys(interfaceCounters() ?? { lo: {} })).toEqual(['lo']);
+  });
+});
+
+/** The code a frame was refused with, or `resolved`. */
+async function outcome(session: RenderSession, index: number, timeUs: number): Promise<string> {
+  return session.frame(index, timeUs).then(
+    () => 'resolved',
+    (reason: unknown) => String((reason as { code?: string }).code),
+  );
+}
+
+/** What the nested documents of an element reported to the top page (D95.2). */
+async function childReports(session: RenderSession): Promise<unknown[]> {
+  return session.page.evaluate(
+    () => (window as unknown as { kadrionChildren?: unknown[] }).kadrionChildren ?? [],
+  );
+}
+
+/** Opens a session whose top page collects what nested documents report (D95.2), and loads `html`. */
+async function openWithChildren(html: string): Promise<RenderSession> {
+  const { document } = variant((draft) => {
+    customHtmlNode(draft).html = html;
+  });
+  const result = validateComposition(document);
+  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  const session = await openRenderSession({
+    chromium,
+    width: WIDTH,
+    height: HEIGHT,
+    customHtmlNodes: 1,
+  });
+  await session.page.evaluate(() => {
+    const store: unknown[] = [];
+    (window as unknown as { kadrionChildren: unknown[] }).kadrionChildren = store;
+    addEventListener('message', (event) => {
+      const data = event.data as { kadrionChild?: unknown } | null;
+      if (data !== null && typeof data === 'object' && 'kadrionChild' in data) store.push(data);
+    });
+  });
+  const assets = await resolveAssets(result.composition, referenceResolver, (bytes) =>
+    Promise.resolve(sha256(bytes)),
+  );
+  try {
+    await session.load(JSON.stringify(result.composition), assets);
+  } catch (reason) {
+    await session.close();
+    throw reason;
+  }
+  return session;
+}
+
+describe('the capability lock of D95 in the Producer', () => {
+  it('removes the WebRTC and network globals for good, and the element still renders (D95.1)', async () => {
+    const session = await openWithChildren(CAPABILITY_PROBE);
+    try {
+      expect(await outcome(session, 0, 0)).toBe('resolved');
+      const [frame] = elementFrames(session);
+      if (frame === undefined) throw new Error('No element frame.');
+      const probe = await probeOf(frame);
+      findings.capabilityLock = probe;
+      console.info(`D95.1 in the Producer: ${JSON.stringify(probe)}`);
+      for (const value of Object.values(probe.globals as Record<string, string>)) {
+        expect(value).toBe('undefined:locked');
+      }
+      expect(probe.rtcLeft).toEqual([]);
+      expect(probe.attempts).toEqual({
+        assign: 'undefined',
+        define: 'threw:TypeError',
+        delete: 'undefined',
+        construct: 'threw:TypeError',
+        navigator: 'threw:TypeError',
+        prototype: 'threw:TypeError',
+      });
+      expect(Object.values(probe.members as Record<string, string>)).toEqual(
+        Array.from({ length: 8 }, () => 'undefined'),
+      );
+      expect(probe.attachShadow).toBe('shadow');
+      expect(await outcome(session, 75, 2_500_000)).toBe('resolved');
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('removes every nested document before it runs, and refuses the element (D95.2, D95.3)', async () => {
+    const session = await openWithChildren(NESTED_PROBE);
+    try {
+      expect(await outcome(session, 0, 0)).toBe('resolved');
+      const [frame] = elementFrames(session);
+      if (frame === undefined) throw new Error('No element frame.');
+      const probe = await probeOf(frame);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const children = await childReports(session);
+      const next = await outcome(session, 75, 2_500_000);
+      findings.nested = { probe, children, next };
+      console.info(`D95.2 in the Producer: ${JSON.stringify(findings.nested)}`);
+      expect(children).toEqual([]);
+      expect(probe.frames).toBe(0);
+      expect(probe.windowLength).toBe(0);
+      expect(probe.setHTMLUnsafe).toBe('threw:TypeError');
+      expect(probe.write).toBe('threw:TypeError');
+      expect(next).toBe('custom-html-refused');
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('refuses a frame of the static markup before it loads (D95.2)', async () => {
+    const session = await openWithChildren(STATIC_FRAME_PROBE);
+    try {
+      const first = await outcome(session, 0, 0);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const children = await childReports(session);
+      findings.staticFrame = { first, children };
+      expect(children).toEqual([]);
+      expect(first).toBe('custom-html-refused');
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('refuses a declared shadow root at the mount (D95.2)', async () => {
+    const refused = await openWithChildren(DECLARED_SHADOW_PROBE).then(
+      async (session) => {
+        await session.close();
+        return 'loaded';
+      },
+      (reason: unknown) => String((reason as { code?: string }).code),
+    );
+    findings.declaredShadow = refused;
+    expect(refused).toBe('custom-html-refused');
   });
 });
 

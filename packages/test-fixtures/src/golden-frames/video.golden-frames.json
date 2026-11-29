@@ -4,7 +4,7 @@
     "compositionHash": "sha256:e7b4cb19d42c0c86cd2567aa53d7a73a108486fb056e28f25a6512236edbd986",
     "schemaVersion": "0.33",
     "runtime": {
-      "contentHash": "sha256:fcbc3e79a7d7e8889377ec5dc933e0913b95468e5d6c5e33cc80865a7b756ebb",
+      "contentHash": "sha256:3c9f471d60e58b2b8bbce548023092a6ea8aced3a2fb3dd8beb09aa82e7710ff",
       "bundler": "esbuild@0.28.2",
       "compiler": "typescript@6.0.3"
     },
@@ -19,7 +19,8 @@
         "--disable-lcd-text",
         "--hide-scrollbars",
         "--mute-audio",
-        "--disable-partial-raster"
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
       ]
     },
     "environment": {
@@ -39,7 +40,8 @@
         "--disable-lcd-text",
         "--hide-scrollbars",
         "--mute-audio",
-        "--disable-partial-raster"
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
       ],
       "locale": "en-US",
       "timezone": "UTC",
@@ -176,7 +178,8 @@
       "--disable-lcd-text",
       "--hide-scrollbars",
       "--mute-audio",
-      "--disable-partial-raster"
+      "--disable-partial-raster",
+      "--webrtc-ip-handling-policy=disable_non_proxied_udp"
     ],
     "locale": "en-US",
     "timezone": "UTC",

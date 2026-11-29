@@ -13,7 +13,7 @@ import { MAX_CUSTOM_HTML_LENGTH } from './commands.js';
 
 /** The kinds of a finding (D78). */
 export type CustomHtmlFindingCode =
-  'too-large' | 'network' | 'timer' | 'wall-clock' | 'storage' | 'navigation';
+  'too-large' | 'network' | 'timer' | 'wall-clock' | 'storage' | 'navigation' | 'nested-document';
 
 /** One thing the html does that the sandbox refuses or the managed clock does not drive (D78). */
 export interface CustomHtmlFinding {
@@ -41,6 +41,8 @@ const STORAGE =
   'The element has an opaque origin: storage and cookies throw, and nothing outlives one render.';
 const NAVIGATION =
   'The element may not load another document: a navigation, a reload, or a form ends the render with custom-html-navigated.';
+const NESTED_DOCUMENT =
+  'The element may hold no document of its own: the sandbox removes a frame, an object, or an embed and ends the render with custom-html-refused, a declared shadow root (shadowrootmode) is refused before the element runs, and document.write, document.open, setHTMLUnsafe, and parseHTMLUnsafe are not there (D95).';
 
 const RULES: readonly Rule[] = [
   { code: 'network', pattern: /\bfetch\s*\(/g, message: NETWORK },
@@ -56,8 +58,14 @@ const RULES: readonly Rule[] = [
   },
   {
     code: 'network',
-    pattern: /<(?:link|iframe|object|embed|video|audio|source|track)\b/gi,
+    pattern: /<(?:link|video|audio|source|track)\b/gi,
     message: NETWORK,
+  },
+  {
+    code: 'nested-document',
+    pattern:
+      /<(?:iframe|frame|object|embed|fencedframe|portal)\b|shadowrootmode|\b(?:setHTMLUnsafe|parseHTMLUnsafe)\b|\bdocument\s*\.\s*(?:write|writeln|open)\b/gi,
+    message: NESTED_DOCUMENT,
   },
   // An image of an element's own assets is a `data:` URL (D94.3); any other source is a request.
   {

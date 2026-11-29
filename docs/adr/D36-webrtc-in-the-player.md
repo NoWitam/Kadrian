@@ -2,6 +2,7 @@
 
 - Status: Accepted — by the project owner on 2026-09-24, with the corrections of PR-13
 - Amended by: PR-16 (D36) on 2026-09-27 at the owner's request, the section Implementation
+- Amended by: PR-106 (D95) on 2026-11-29: option C, rejected as a control, is one layer of the control of D95 beside the observation of nested documents and the refusal; the Player still claims no network isolation beyond the paths D95 measured (D95)
 - Date: 2026-09-24
 - Supersedes: —
 - Related: D05, D23 (23.7, 23.9), D25, D28 (28.9, Measurements),

@@ -132,6 +132,7 @@ describe('checkCustomHtmlWith (D78)', () => {
       'no-acknowledgement',
     ]);
     expect(await codes(new ProducerError('custom-html-navigated', 'gone'))).toEqual(['navigated']);
+    expect(await codes(new ProducerError('custom-html-refused', 'nested'))).toEqual(['refused']);
     expect(await codes(new Error('crash'))).toEqual(['render-failed']);
   });
 

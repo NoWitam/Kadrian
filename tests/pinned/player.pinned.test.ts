@@ -25,7 +25,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { HOST_ENTRIES, HOST_MODULES } from '../parity/parity.js';
 
-import { ISOLATION_PROBE } from './probes.js';
+import {
+  CAPABILITY_PROBE,
+  DECLARED_SHADOW_PROBE,
+  ISOLATION_PROBE,
+  NESTED_PROBE,
+  STATIC_FRAME_PROBE,
+} from './probes.js';
 import {
   BAR,
   customHtmlNode,
@@ -80,6 +86,11 @@ const HARNESS = `<!doctype html><html><head><meta charset="utf-8">
 import { createPlayer } from '@kadrion/player';
 import { generateReferenceAssets, referenceComposition } from '@kadrion/test-fixtures';
 const assets = Object.fromEntries(generateReferenceAssets().map((asset) => [asset.id, asset]));
+// What a nested document of an element reports to the top page (D95.2): none may run.
+window.kadrionChildren = [];
+addEventListener('message', (event) => {
+  if (event.data !== null && typeof event.data === 'object' && 'kadrionChild' in event.data) window.kadrionChildren.push(event.data);
+});
 let player;
 window.p1 = {
   async start(customHtml) {
@@ -167,6 +178,7 @@ const TRUSTED = { mode: 'trusted' } as const;
 async function openPlayer(
   json?: string,
   customHtml: { mode: 'trusted' | 'disabled' } | null = TRUSTED,
+  loadMayFail = false,
 ): Promise<PlayerPage> {
   const context = await chromium.browser.newContext(contextOptions(WIDTH, HEIGHT));
   const unexpected: string[] = [];
@@ -209,7 +221,10 @@ async function openPlayer(
   const found = page.mainFrame().childFrames()[0];
   if (found === undefined) throw new Error('The Player made no frame.');
   renderFrame = found;
-  await page.evaluate((text) => (window as unknown as P1Window).p1.load(text), json);
+  const loading = page.evaluate((text) => (window as unknown as P1Window).p1.load(text), json);
+  // A load that a test expects to fail is judged by the Player's state (D95).
+  if (loadMayFail) await loading.catch(() => undefined);
+  else await loading;
   return {
     context,
     page,
@@ -495,6 +510,100 @@ describe('P1: the Player in Chromium (D25)', () => {
       }
     } finally {
       await closePlayer(player);
+    }
+  });
+});
+
+/** The probe an element wrote into its root, once it wrote it. */
+async function elementProbe(frame: Frame): Promise<Record<string, unknown>> {
+  await frame.waitForFunction(
+    () => document.documentElement.hasAttribute('data-probe'),
+    undefined,
+    { timeout: 10_000, polling: 100 },
+  );
+  return JSON.parse(
+    await frame.evaluate(() => document.documentElement.getAttribute('data-probe') ?? '{}'),
+  ) as Record<string, unknown>;
+}
+
+function htmlDocument(html: string): string {
+  return JSON.stringify(
+    variant((draft) => {
+      customHtmlNode(draft).html = html;
+    }).document,
+  );
+}
+
+async function childrenOf(player: PlayerPage): Promise<unknown[]> {
+  return player.page.evaluate(
+    () => (window as unknown as { kadrionChildren: unknown[] }).kadrionChildren,
+  );
+}
+
+async function stateOf(player: PlayerPage): Promise<{ status: string; error: string | null }> {
+  return player.page.evaluate(() => (window as unknown as P1Window).p1.state());
+}
+
+describe('the capability lock of D95 in the Player, as in the Producer', () => {
+  it('removes the WebRTC and network globals for good, and the element still plays (D95.1)', async () => {
+    const player = await openPlayer(htmlDocument(CAPABILITY_PROBE));
+    try {
+      const element = player.renderFrame.childFrames()[0];
+      if (element === undefined) throw new Error('No element frame.');
+      const probe = await elementProbe(element);
+      console.info(`D95.1 in the Player: ${JSON.stringify(probe)}`);
+      for (const value of Object.values(probe.globals as Record<string, string>)) {
+        expect(value).toBe('undefined:locked');
+      }
+      expect(probe.rtcLeft).toEqual([]);
+      expect(Object.values(probe.members as Record<string, string>)).toEqual(
+        Array.from({ length: 8 }, () => 'undefined'),
+      );
+      expect((probe.attempts as Record<string, string>).construct).toBe('threw:TypeError');
+      await player.page.evaluate(
+        (time) => (window as unknown as P1Window).p1.seek(time),
+        2_500_000,
+      );
+      expect(await stateOf(player)).toMatchObject({ status: 'ready', error: null });
+    } finally {
+      await closePlayer(player);
+    }
+  });
+
+  it('removes every nested document before it runs, and the next seek is refused (D95.2, D95.3)', async () => {
+    const player = await openPlayer(htmlDocument(NESTED_PROBE));
+    try {
+      const element = player.renderFrame.childFrames()[0];
+      if (element === undefined) throw new Error('No element frame.');
+      const probe = await elementProbe(element);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const seek = await player.page
+        .evaluate((time) => (window as unknown as P1Window).p1.seek(time), 2_500_000)
+        .then(
+          () => 'resolved',
+          () => 'rejected',
+        );
+      const children = await childrenOf(player);
+      console.info(`D95.2 in the Player: ${JSON.stringify({ probe, children, seek })}`);
+      expect(children).toEqual([]);
+      expect(probe.frames).toBe(0);
+      expect(seek).toBe('rejected');
+      expect(await stateOf(player)).toMatchObject({ error: 'custom-html-refused' });
+    } finally {
+      await closePlayer(player);
+    }
+  });
+
+  it('refuses a frame of the static markup and a declared shadow root (D95.2)', async () => {
+    for (const html of [STATIC_FRAME_PROBE, DECLARED_SHADOW_PROBE]) {
+      const player = await openPlayer(htmlDocument(html), TRUSTED, true);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(await childrenOf(player)).toEqual([]);
+        expect(await stateOf(player)).toMatchObject({ error: 'custom-html-refused' });
+      } finally {
+        await closePlayer(player);
+      }
     }
   });
 });

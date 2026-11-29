@@ -229,6 +229,36 @@ describe('checkCustomHtmlSource (D78)', () => {
     expect(codes('<img alt="x" src="https://example.com/a.png">')).toEqual(['network']);
     expect(codes('<img srcset="a.png 2x">')).toEqual(['network']);
     expect(codes('<svg><image xlink:href="a.png"/></svg>')).toEqual(['network']);
-    expect(codes('<iframe></iframe>')).toEqual(['network']);
+    // A frame is no request but a nested document, which the sandbox refuses (D95).
+    expect(codes('<iframe></iframe>')).toEqual(['nested-document']);
+  });
+
+  it('reports what the sandbox refuses as a nested document, and nothing in common code (D95)', () => {
+    const codes = (html: string): string[] => checkCustomHtmlSource(html).map(({ code }) => code);
+    for (const html of [
+      '<iframe srcdoc="x"></iframe>',
+      '<FRAME>',
+      '<object data="a"></object>',
+      '<embed src="a">',
+      '<fencedframe></fencedframe>',
+      '<portal></portal>',
+      '<div><template shadowrootmode="closed"></template></div>',
+      '<template SHADOWROOTMODE=open></template>',
+      '<script>el.setHTMLUnsafe(s)</script>',
+      '<script>Document.parseHTMLUnsafe(s)</script>',
+      '<script>document.write(s)</script>',
+      '<script>document . writeln(s)</script>',
+      '<script>document.open()</script>',
+    ]) {
+      expect(codes(html), html).toEqual(['nested-document']);
+    }
+    for (const html of [
+      '<div id="a"></div><style>#a{color:red}</style>',
+      '<script>document.body.innerHTML="<p>x</p>";var f="frames";document.createElement("div")</script>',
+      '<template><p>x</p></template><script>el.attachShadow({mode:"open"}).innerHTML="<b>y</b>"</script>',
+      '<frameset-like class="framer"></frameset-like>',
+    ]) {
+      expect(codes(html), html).toEqual([]);
+    }
   });
 });

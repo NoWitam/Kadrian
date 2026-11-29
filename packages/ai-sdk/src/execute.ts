@@ -59,7 +59,12 @@ export type ToolBus = Pick<CommandBus, 'getDocument' | 'dispatch' | 'dispatchTra
 /** One problem a render of a Custom HTML element showed (D78). */
 export interface CustomHtmlRenderProblem {
   readonly code:
-    'no-acknowledgement' | 'navigated' | 'too-large' | 'frames-differ' | 'render-failed';
+    | 'no-acknowledgement'
+    | 'navigated'
+    | 'refused'
+    | 'too-large'
+    | 'frames-differ'
+    | 'render-failed';
   /** The time of the element, from its start, it concerns; `null` when it concerns no one time. */
   readonly timeUs: number | null;
   readonly message: string;

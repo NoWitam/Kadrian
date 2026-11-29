@@ -325,7 +325,15 @@ export async function openRenderSession(options: RenderSessionOptions): Promise<
      * frame, and that document is its shell (D23.9, D29.7).
      */
     const sameDocuments = async (): Promise<void> => {
-      const now = await customHtmlDocuments(page);
+      const { documents: now, nested } = await customHtmlDocuments(page);
+      // The shell removes a nested document before it loads (D95.2); one that the
+      // tree still holds ends the render as the shell's refusal would.
+      if (nested.length > 0) {
+        throw new ProducerError(
+          'custom-html-refused',
+          `Custom HTML: the frames ${nested.join(', ')} are nested in an element's frame (D95.2).`,
+        );
+      }
       const problem = documentsProblem(options.customHtmlNodes, baseline, now);
       if (problem !== null) {
         throw new ProducerError('custom-html-navigated', `Custom HTML: ${problem} (D23.9).`);

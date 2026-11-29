@@ -38,6 +38,11 @@ export type PlayerErrorCode =
   /** A Custom HTML element loaded another document than its shell; the render ends (D23.9). */
   | 'custom-html-navigated'
   /**
+   * A Custom HTML element was refused (D95): its html declares a shadow root,
+   * its shell could not remove a capability, or it added a nested document.
+   */
+  | 'custom-html-refused'
+  /**
    * A video the Player cannot read or decode in this window: not a file of D79.2 (H.264,
    * 8-bit 4:2:0, progressive, BT.601 or BT.709, in MP4, QuickTime, or Matroska), whose
    * reasons of D79.4 are the details, or no WebCodecs decoder for it (D51.3, D51.4).
@@ -123,6 +128,7 @@ const PAGE_CODES: readonly PlayerErrorCode[] = [
   'invalid-options',
   'custom-html-timeout',
   'custom-html-navigated',
+  'custom-html-refused',
   'time-out-of-range',
   'not-loaded',
   'video-frames-invalid',
