@@ -482,6 +482,41 @@ describe('the presentation barrier (D25, D28.5)', () => {
   });
 
   it('waits for every frame of the page, including one that appeared after the load', async () => {
+    // Since D95 an element may hold no frame of its own (the next test), so the
+    // frame that appears after the load is one of the host page, outside the
+    // render page: the barrier waits for every frame of the page whatever holds it.
+    const plain = variant(() => undefined);
+    const composition = validateComposition(plain.document);
+    if (!composition.ok) throw new Error('invalid');
+    const session = await openRenderSession({
+      chromium,
+      width: WIDTH,
+      height: HEIGHT,
+      customHtmlNodes: 1,
+    });
+    try {
+      const assets = await resolveAssets(composition.composition, plain.resolveAsset, (bytes) =>
+        Promise.resolve(sha256(bytes)),
+      );
+      await session.load(JSON.stringify(composition.composition), assets);
+      await session.frame(0, 0);
+      await session.page.evaluate(() => {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('srcdoc', '<p>late</p>');
+        document.body.appendChild(frame);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const frames = session.page.frames().length;
+      // Premise: host, render page, element, and the host's late frame.
+      expect(frames).toBe(4);
+      await expect(awaitPresented(session.page, 5_000)).resolves.toBe(frames);
+      await session.frame(75, 2_500_000);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('removes a frame an element adds after the load, and refuses the next frame (D95.2)', async () => {
     const composition = validateComposition(nesting.document);
     if (!composition.ok) throw new Error('invalid');
     const session = await openRenderSession({
@@ -497,11 +532,11 @@ describe('the presentation barrier (D25, D28.5)', () => {
       await session.load(JSON.stringify(composition.composition), assets);
       await session.frame(0, 0);
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const frames = session.page.frames().length;
-      // Premise: host, render page, element, and the element's own frame.
-      expect(frames).toBe(4);
-      await expect(awaitPresented(session.page, 5_000)).resolves.toBe(frames);
-      await session.frame(75, 2_500_000);
+      // Host, render page, and element: the element's own frame was removed.
+      expect(session.page.frames()).toHaveLength(3);
+      await expect(session.frame(75, 2_500_000)).rejects.toMatchObject({
+        code: 'custom-html-refused',
+      });
     } finally {
       await session.close();
     }
