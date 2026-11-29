@@ -49,6 +49,7 @@ const ERROR_CODES = [
   'path-start-not-move',
   'gradient-stops-not-ascending',
   'stroke-dash-odd',
+  'stroke-dash-zero',
   'fill-not-solid',
   'geometry-mismatch',
   'matte-not-sibling',

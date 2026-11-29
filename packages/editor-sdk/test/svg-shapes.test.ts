@@ -63,7 +63,13 @@ describe('svgToShapes (D74.5)', () => {
         ],
       },
       fill: { kind: 'solid', color: '#ff8800' },
-      stroke: { color: '#000000', width: 0, dash: [], cap: 'butt', join: 'miter' },
+      stroke: {
+        color: '#000000',
+        width: 0,
+        dash: { unit: 'permille', lengths: [] },
+        cap: 'butt',
+        join: 'miter',
+      },
       trim: { start: 0, end: 1000 },
       effects: [],
       mask: { kind: 'none' },
@@ -137,6 +143,22 @@ describe('svgToShapes (D74.5)', () => {
     });
   });
 
+  it('converts dashes in user units into dashes in pixels by the scale of the drawing (D96.7)', () => {
+    const [odd, zero, inherited] = svgToShapes(
+      drawing(
+        '<path d="M0 0 H50" stroke="#000" stroke-dasharray="2 1.5 3"/>' +
+          '<path d="M0 10 H50" stroke="#000" stroke-dasharray="0 0"/>' +
+          '<g stroke-dasharray="1,1"><path d="M0 20 H50" stroke="#000"/></g>',
+      ),
+      BOX,
+    );
+    // The view box is drawn twice as large; an odd list is repeated once, as SVG does.
+    expect(odd?.stroke.dash).toEqual({ unit: 'px', lengths: [4, 3, 6, 4, 3, 6] });
+    // Dashes that are all 0 draw a solid line in SVG.
+    expect(zero?.stroke.dash).toEqual({ unit: 'permille', lengths: [] });
+    expect(inherited?.stroke.dash).toEqual({ unit: 'px', lengths: [2, 2] });
+  });
+
   it('leaves out what draws nothing', () => {
     expect(
       svgToShapes(
@@ -172,8 +194,16 @@ describe('svgToShapes (D74.5)', () => {
 
   it.each([
     [
-      'dashes in user units',
-      '<rect width="10" height="10" fill="none" stroke="#000" stroke-dasharray="2 1"/>',
+      'an offset of dashes',
+      '<rect width="10" height="10" fill="none" stroke="#000" stroke-dasharray="2 1" stroke-dashoffset="1"/>',
+    ],
+    [
+      'more than 16 dash lengths',
+      '<rect width="10" height="10" fill="none" stroke="#000" stroke-dasharray="1 2 3 4 5 6 7 8 9"/>',
+    ],
+    [
+      'a dash longer than 10 000 pixels',
+      '<rect width="10" height="10" fill="none" stroke="#000" stroke-dasharray="20000 1"/>',
     ],
     ['another miter limit', '<rect width="10" height="10" stroke="#000" stroke-miterlimit="8"/>'],
     [

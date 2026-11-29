@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "0.34",
+  "width": 640,
+  "height": 360,
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
+  "clear": "white",
+  "fps": 30,
+  "durationUs": 1600000,
+  "assets": [
+    {
+      "id": "asset-image",
+      "type": "image",
+      "contentHash": "sha256:9b0906ce8964add6530e7f7ab5058cc1e7c588b1b4dd88729637b72186556da2"
+    },
+    {
+      "id": "asset-font",
+      "type": "font",
+      "contentHash": "sha256:8b9741fd276dd775769286861ad4ff14d651a01aee1fb927cb5a784d3872a4a4"
+    },
+    {
+      "id": "asset-svg",
+      "type": "svg",
+      "contentHash": "sha256:de6d2d851644c4f6b52277dcea21e4991a3efe6d2a2942af4031e4d546f7d834"
+    },
+    {
+      "id": "asset-chart-data",
+      "type": "data",
+      "contentHash": "sha256:9c3237c09e9497a87dc047ba3fb2629ea350d7b24240a8d07b01c5e0a08918df"
+    },
+    {
+      "id": "asset-chart-library",
+      "type": "script",
+      "contentHash": "sha256:9ad8727ee7b9698bdda0cf2704d9eb24f5e358719cd3a15d15506b88e6b6b03a"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "chart-scene",
+      "durationUs": 1600000,
+      "nodes": [
+        {
+          "id": "chart-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 1600000,
+          "color": "#101828",
+          "animations": []
+        },
+        {
+          "id": "html-chart",
+          "type": "custom-html",
+          "startUs": 0,
+          "durationUs": 1600000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 640,
+          "height": 360,
+          "html": "<style>html,body{margin:0;height:100%;font-family:\"asset-font\";color:#fff}#chart{position:absolute;left:20px;bottom:20px;width:240px;height:160px}#photo{position:absolute;left:300px;top:20px;width:120px;height:120px}#badge{position:absolute;left:440px;top:20px;width:120px}#title{position:absolute;left:300px;top:160px;font-size:28px}#rows{position:absolute;left:300px;top:200px;font-size:20px}</style><div id=\"chart\"></div><img id=\"photo\" alt=\"\"><img id=\"badge\" alt=\"\"><div id=\"title\"></div><div id=\"rows\"></div><script>(function(){var k=window.kadrion;document.getElementById(\"photo\").src=k.assets[\"asset-image\"];document.getElementById(\"badge\").src=k.assets[\"asset-svg\"];document.getElementById(\"title\").textContent=k.data[\"asset-chart-data\"].title;document.getElementById(\"rows\").textContent=k.parameters.rows.filter(function(row){return row.shown}).map(function(row){return row.label+\" \"+String(row.value)}).join(\" / \");function draw(t){var progress=Math.min(1,t/1000);window.kadrionChart.draw(document.getElementById(\"chart\"),k.data[\"asset-chart-data\"].bars,progress,k.parameters.accent);requestAnimationFrame(draw)}requestAnimationFrame(draw)})()</script>",
+          "fontAssetIds": ["asset-font"],
+          "assetIds": ["asset-chart-library", "asset-image", "asset-svg", "asset-chart-data"],
+          "parameters": [
+            {
+              "key": "accent",
+              "type": "color",
+              "value": "#f79009"
+            },
+            {
+              "key": "rows",
+              "type": "list",
+              "value": [
+                [
+                  {
+                    "key": "label",
+                    "type": "text",
+                    "value": "A"
+                  },
+                  {
+                    "key": "value",
+                    "type": "number",
+                    "value": 1
+                  },
+                  {
+                    "key": "shown",
+                    "type": "boolean",
+                    "value": true
+                  }
+                ],
+                [
+                  {
+                    "key": "label",
+                    "type": "text",
+                    "value": "B"
+                  },
+                  {
+                    "key": "value",
+                    "type": "number",
+                    "value": 2
+                  },
+                  {
+                    "key": "shown",
+                    "type": "boolean",
+                    "value": false
+                  }
+                ],
+                [
+                  {
+                    "key": "label",
+                    "type": "text",
+                    "value": "C"
+                  },
+                  {
+                    "key": "value",
+                    "type": "number",
+                    "value": 3
+                  },
+                  {
+                    "key": "shown",
+                    "type": "boolean",
+                    "value": true
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "effects": []
+    }
+  ],
+  "clips": [],
+  "transitions": [],
+  "definitions": [],
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
+}

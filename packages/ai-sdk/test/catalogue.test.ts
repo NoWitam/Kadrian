@@ -298,6 +298,13 @@ describe('the motion path of D94.1 in the catalogue (D46.5)', () => {
  */
 const CHECK_CUSTOM_HTML_GROWTH_OF_D95 = 1751 - 1574;
 
+/**
+ * D96.1: `set_shape_stroke` states dashes with their unit, per mille or pixels,
+ * in its text and its example, and the refusal of dashes in pixels that are all
+ * 0 (1957 → 2488); no other entry changes.
+ */
+const SET_SHAPE_STROKE_GROWTH_OF_D96 = 2488 - 1957;
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -317,7 +324,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
       catalogueLength(TOOL_CATALOGUE) -
         CATALOGUE_LENGTH_OF_0_32 -
         morph -
-        CHECK_CUSTOM_HTML_GROWTH_OF_D95,
+        CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
+        SET_SHAPE_STROKE_GROWTH_OF_D96,
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -327,9 +335,22 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
     const tool = TOOL_CATALOGUE.find(({ name }) => name === 'morph_shape');
     if (tool === undefined) throw new Error('No morph_shape.');
     const lengthOf033 = CATALOGUE_LENGTH_OF_0_32 + 4224 - 3192 + (1574 - 1474) + (1943 - 1927);
-    expect(catalogueLength(TOOL_CATALOGUE) - lengthOf033 - CHECK_CUSTOM_HTML_GROWTH_OF_D95).toBe(
-      JSON.stringify(tool).length,
-    );
+    expect(
+      catalogueLength(TOOL_CATALOGUE) -
+        lengthOf033 -
+        CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
+        SET_SHAPE_STROKE_GROWTH_OF_D96,
+    ).toBe(JSON.stringify(tool).length);
+  });
+});
+
+describe('the dashes in pixels of D96.1 in the catalogue (D46.5)', () => {
+  it('grows set_shape_stroke alone, by the unit of its dashes', () => {
+    const tool = TOOL_CATALOGUE.find(({ name }) => name === 'set_shape_stroke');
+    expect(tool?.description).toContain('{unit: "px", lengths}');
+    expect(tool?.description).toContain('{unit: "permille", lengths}');
+    expect(tool?.description).toContain('"dash":{"unit":"px","lengths":[12,8]}');
+    expect(JSON.stringify(tool).length).toBe(2488);
   });
 });
 

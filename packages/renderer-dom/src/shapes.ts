@@ -7,8 +7,10 @@
  * rendered at it (D54.3).
  *
  * A trimmed or dashed stroke is drawn by `stroke-dasharray` over a
- * `pathLength` of 1000, the primitive the probes of D65 found exact; a stroke
- * that draws nothing is not written at all, because caps would show (D65.5).
+ * `pathLength` of 1000, the primitive the probes of D65 found exact, or, when
+ * its dashes are in pixels, by a dash array in pixels without `pathLength`
+ * (D96.2); a stroke that draws nothing is not written at all, because caps
+ * would show (D65.5).
  */
 import type { PathCommandState, ShapeNodeState } from '@kadrion/runtime';
 import type { ShapeNode } from '@kadrion/schema';
@@ -198,7 +200,8 @@ export function writeShapePath(path: Element, node: ShapeNodeState): void {
   path.setAttribute('stroke-linejoin', stroke.join);
   path.setAttribute('stroke-miterlimit', '4');
   if (stroke.dashArray === null) return;
-  path.setAttribute('pathLength', '1000');
+  // Dashes in pixels follow the browser's own measure of the path (D96.2).
+  if (stroke.dashUnit !== 'px') path.setAttribute('pathLength', '1000');
   path.setAttribute('stroke-dasharray', stroke.dashArray.map(n).join(' '));
   path.setAttribute('stroke-dashoffset', n(stroke.dashOffset));
 }

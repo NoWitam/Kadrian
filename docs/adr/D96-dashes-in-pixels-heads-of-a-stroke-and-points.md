@@ -245,4 +245,27 @@ a length above 10 000 pixels, and a `stroke-dashoffset` other than 0 are
 
 ## Implementation notes
 
-- None yet.
+- **PR-108** (2026-11-29): schema `0.34`, the frozen `0.33`, `step033To034`,
+  the pair `migration-0-33-to-0-34`, and the corpus `compatibility/v0-34`
+  (every file of `v0-33` an input of its own, and one document of its own,
+  `dash-px.json`). The measure is `packages/runtime/src/outline.ts`; a
+  cubic of about 200 pixels measured by 16 chords differs from its length by
+  about 0.3 pixels, which the tests of the outline bound by 0.5 (a quadratic
+  by 0.2). A state of `0.33` carries no `dashUnit`, so every shape of `0.33`
+  keeps a deep-equal state. The runtime build is
+  `sha256:5e623ae55f1b7a5d2b0eeaa1d3441921814b1ad025de787f6b81d3d15b7075d0`
+  (568 746 bytes). In the pinned container (`--network none`), two isolated
+  `goldens:update` passes wrote all 142 golden files byte for byte the same;
+  every PNG file came out as committed, and the twenty-four manifests changed
+  in `schemaVersion`, `compositionHash`, and `render.runtime.contentHash`
+  alone. `tests/pinned/shapes.pinned.test.ts` passed (6 of 6), with the two
+  tests of D96.2: a pattern of 20 and 20 pixels keeps its lengths on lines of
+  200 and 400 pixels, and a trim of a measured line and circle ends where the
+  browser's own measure puts it. The `test:pinned` pass that followed (388
+  of 390) wrote the parity records, every row 0/0; the Player's dist tree is
+  `sha256:2121967ffed03061b6c9d1cd705a324ca3440087dd98ff170fcb81a9bc3b4327`
+  (89 files). Its failures were the canvas probe of D89.1, whose document
+  still wrote a dash list of `0.33` and is corrected (it then passed in the
+  pinned container), and the time to the first frame of growing Custom HTML
+  assets (298 ms against 200 ms on a shared machine; timing that D96 does not
+  touch, also seen during PR-104).

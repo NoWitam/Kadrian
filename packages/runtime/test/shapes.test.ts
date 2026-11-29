@@ -4,10 +4,15 @@
  * dashes become one dash array over a `pathLength` of 1000. The expected
  * values are derived by hand from the composition of shapes.
  */
-import { shapesComposition } from '@kadrion/test-fixtures';
+import {
+  compositingComposition,
+  nestedComposition,
+  shapesComposition,
+  svgComposition,
+} from '@kadrion/test-fixtures';
 import { describe, expect, it } from 'vitest';
 
-import { shapePath } from '../src/shapes.js';
+import { MAX_DASH_PARTS, shapePath } from '../src/shapes.js';
 import { evaluateComposition, type CompositionState, type ShapeNodeState } from '../src/index.js';
 import { animation, validated, stateNode, type Draft, type DraftNode } from './support.js';
 
@@ -246,3 +251,105 @@ describe('the bounds of a shape row (D67.6, D73)', () => {
 });
 
 type DraftAnimation = DraftNode['animations'][number];
+
+/** A line of `length` pixels from the top-left corner, with the stroke and trim given. */
+function line(length: number, dash: unknown, trim: { start: number; end: number }) {
+  const draft = structuredClone(shapesComposition) as {
+    scenes: { nodes: Record<string, unknown>[] }[];
+  };
+  const scene = draft.scenes[0];
+  if (scene === undefined) throw new Error('No scene.');
+  const node = scene.nodes.find((candidate) => candidate['id'] === 'shape-star');
+  if (node === undefined) throw new Error('No star.');
+  node['animations'] = [];
+  node['geometry'] = {
+    kind: 'path',
+    fillRule: 'nonzero',
+    commands: [
+      { kind: 'move', x: 0, y: 0 },
+      { kind: 'line', x: length, y: 0 },
+    ],
+  };
+  node['fill'] = { kind: 'none' };
+  node['stroke'] = { color: '#ffffff', width: 4, dash, cap: 'round', join: 'round' };
+  node['trim'] = trim;
+  return shapeOf(evaluateComposition(validated(draft), 0), 'shape-star');
+}
+
+describe('dashes in pixels (D96.2)', () => {
+  it('writes an untrimmed pattern as it is, for the browser to repeat, without pathLength', () => {
+    expect(line(200, { unit: 'px', lengths: [12, 6] }, { start: 0, end: 1000 }).stroke).toEqual({
+      color: '#ffffff',
+      width: 4,
+      cap: 'round',
+      join: 'round',
+      dashArray: [12, 6],
+      dashOffset: 0,
+      dashUnit: 'px',
+    });
+  });
+
+  it('cuts a trimmed pattern in pixels along the measured outline', () => {
+    // The trim keeps 45 to 155 of 200 pixels; the dashes of 20 every 30 lie at
+    // 30–50, 60–80, 90–110, 120–140, and 150–170, so the first and the last
+    // are cut at the trim, and the last gap is the length and 1000 more.
+    const stroke = line(200, { unit: 'px', lengths: [20, 10] }, { start: 225, end: 775 }).stroke;
+    expect(stroke).toMatchObject({
+      dashArray: [5, 10, 20, 10, 20, 10, 20, 10, 5, 1200],
+      dashOffset: -45,
+      dashUnit: 'px',
+    });
+  });
+
+  it('keeps a dash of 0 inside the trim, since its cap draws a dot', () => {
+    const stroke = line(100, { unit: 'px', lengths: [0, 10] }, { start: 0, end: 500 }).stroke;
+    expect(stroke?.dashArray).toEqual([0, 10, 0, 10, 0, 10, 0, 10, 0, 10, 0, 1100]);
+  });
+
+  it('draws nothing for a trim to nothing and a gap over the whole trim', () => {
+    expect(
+      line(100, { unit: 'px', lengths: [10, 90] }, { start: 300, end: 300 }).stroke,
+    ).toBeNull();
+    expect(
+      line(100, { unit: 'px', lengths: [10, 90] }, { start: 200, end: 800 }).stroke,
+    ).toBeNull();
+  });
+
+  it('bounds the parts of a long trimmed outline of tiny dashes', () => {
+    const stroke = line(
+      100_000,
+      { unit: 'px', lengths: [0.01, 0.01] },
+      { start: 0, end: 999 },
+    ).stroke;
+    expect(stroke?.dashArray).toHaveLength(2 * MAX_DASH_PARTS);
+  });
+
+  it('leaves the stroke of every shape in per mille as it was: no unit, a pathLength of 1000', () => {
+    let strokes = 0;
+    for (const fixture of [
+      shapesComposition,
+      svgComposition,
+      compositingComposition,
+      nestedComposition,
+    ]) {
+      const document = validated(fixture);
+      for (const timeUs of [0, 400_000, 800_000, 1_200_000]) {
+        const visit = (nodes: readonly unknown[]): void => {
+          for (const node of nodes as {
+            type: string;
+            stroke?: object | null;
+            children?: unknown[];
+          }[]) {
+            if (node.type === 'shape' && node.stroke !== null && node.stroke !== undefined) {
+              strokes += 1;
+              expect('dashUnit' in node.stroke).toBe(false);
+            }
+            if (node.children !== undefined) visit(node.children);
+          }
+        };
+        for (const scene of evaluateComposition(document, timeUs).scenes) visit(scene.nodes);
+      }
+    }
+    expect(strokes).toBeGreaterThan(20);
+  });
+});

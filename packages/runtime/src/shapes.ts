@@ -1,14 +1,17 @@
 /**
  * A shape at one instant (D73): its box, its geometry as a path of absolute
  * commands, its fill, and its stroke with the dashes that draw the part of the
- * outline its trim keeps. Every length along the outline is in per mille of
- * the outline, which the browser measures as `pathLength` 1000: nothing here
- * measures a curve, so the runtime computes no length it could get wrong.
+ * outline its trim keeps. Every length along the outline of a shape whose
+ * dashes are in per mille is in per mille of the outline, which the browser
+ * measures as `pathLength` 1000, so nothing measures it here. A shape whose
+ * dashes are in pixels is measured by `outline.ts` and drawn without
+ * `pathLength`, its dash array in pixels (D96.2).
  */
 import type { NodeAnimation, ShapeGeometry, ShapeNode } from '@kadrion/schema';
 
 import { easedValue, type Bounds } from './easing.js';
 import { unsupported } from './errors.js';
+import { measureOutline } from './outline.js';
 import {
   PROPERTY_BOUNDS,
   sampleColorKeyframes,
@@ -313,6 +316,60 @@ function visibleParts(
 }
 
 /**
+ * The most visible parts of a dash pattern in pixels that a trimmed stroke
+ * lists (D96.2); a pattern of tiny dashes along a long outline draws its
+ * first parts only, so the dash array stays bounded.
+ */
+export const MAX_DASH_PARTS = 10_000;
+
+/**
+ * The visible parts of an outline whose dashes are in pixels (D96.2): the
+ * dashes of `lengths` from its start, repeated, cut to `[from, to]` in pixels.
+ * A dash of 0 inside the range is kept, since its cap draws a dot.
+ */
+function visiblePixelParts(
+  lengths: readonly number[],
+  from: number,
+  to: number,
+): (readonly [number, number])[] {
+  const period = lengths.reduce((sum, length) => sum + length, 0);
+  // Validation keeps the period above 0 (`stroke-dash-zero`).
+  if (period <= 0) return [];
+  const parts: (readonly [number, number])[] = [];
+  // Whole periods before the range are skipped.
+  let at = Math.floor(from / period) * period;
+  for (let index = 0; at <= to && parts.length < MAX_DASH_PARTS; index += 1) {
+    const length = lengths[index % lengths.length] ?? 0;
+    if (index % 2 === 0) {
+      const a = Math.max(at, from);
+      const b = Math.min(at + length, to);
+      if (b > a || (length === 0 && at >= from)) parts.push([a, Math.max(a, b)]);
+    }
+    at += length;
+  }
+  return parts;
+}
+
+/**
+ * The dash array of visible parts (D73.3): each part and the gap to the next,
+ * the last gap `last` so that the pattern never repeats, and the offset that
+ * moves its first part to where it begins; `null` when nothing is visible.
+ */
+function dashesOf(
+  parts: readonly (readonly [number, number])[],
+  last: number,
+): { readonly dashArray: number[]; readonly dashOffset: number } | null {
+  const first = parts[0];
+  if (first === undefined) return null;
+  const dashArray: number[] = [];
+  parts.forEach(([a, b], index) => {
+    const following = parts[index + 1];
+    dashArray.push(b - a, following === undefined ? last : following[0] - b);
+  });
+  return { dashArray, dashOffset: -first[0] + 0 };
+}
+
+/**
  * The stroke of a shape at one instant (D73), or `null` when it draws nothing:
  * a width of 0, or a trim or dashes that leave no part of the outline, which
  * the renderer must not draw because caps would show (D65.5, probe 5).
@@ -321,27 +378,37 @@ function visibleParts(
  * array lists every visible part and the gap after it, in per mille of the
  * outline, and ends with a gap of 1000, so that the pattern never repeats
  * along the outline; the offset moves its first part to where it begins.
+ *
+ * Dashes in pixels (D96.2) are drawn without `pathLength`, marked by
+ * `dashUnit: 'px'`: an untrimmed stroke writes its pattern for the browser
+ * to repeat; a trimmed one is cut to the trim along the outline as the
+ * runtime measures it, its last gap the measured length plus 1000.
  */
 function strokeOf(
   stroke: ShapeNode['stroke'],
   color: string,
   width: number,
   trim: TrimState,
+  path: readonly PathCommandState[],
 ): ShapeStrokeState | null {
   if (width <= 0) return null;
   const base = { color, width, cap: stroke.cap, join: stroke.join };
-  if (stroke.dash.length === 0 && trim.start <= 0 && trim.end >= 1000) {
+  const { dash } = stroke;
+  const whole = trim.start <= 0 && trim.end >= 1000;
+  if (dash.unit === 'px') {
+    if (whole) return { ...base, dashArray: [...dash.lengths], dashOffset: 0, dashUnit: 'px' };
+    const { length } = measureOutline(path);
+    const from = (Math.max(trim.start, 0) * length) / 1000;
+    const to = (Math.min(trim.end, 1000) * length) / 1000;
+    if (to <= from) return null;
+    const dashes = dashesOf(visiblePixelParts(dash.lengths, from, to), length + 1000);
+    return dashes === null ? null : { ...base, ...dashes, dashUnit: 'px' };
+  }
+  if (dash.lengths.length === 0 && whole) {
     return { ...base, dashArray: null, dashOffset: 0 };
   }
-  const parts = visibleParts(stroke.dash, trim.start, trim.end);
-  const first = parts[0];
-  if (first === undefined) return null;
-  const dashArray: number[] = [];
-  parts.forEach(([a, b], index) => {
-    const following = parts[index + 1];
-    dashArray.push(b - a, following === undefined ? 1000 : following[0] - b);
-  });
-  return { ...base, dashArray, dashOffset: -first[0] + 0 };
+  const dashes = dashesOf(visibleParts(dash.lengths, trim.start, trim.end), 1000);
+  return dashes === null ? null : { ...base, ...dashes };
 }
 
 /** What a shape is filled with at one instant (D73). */
@@ -404,11 +471,12 @@ export function shapeAt(node: ShapeNode, timeUs: number): ShapeValues {
       ? node.stroke.color
       : sampleColorKeyframes(strokeColor.keyframes, timeUs);
   const width = numberOf(node.animations, 'stroke/width', node.stroke.width, timeUs);
+  const path = shapePath(geometryAt(node, timeUs), size);
   return {
     size,
-    path: shapePath(geometryAt(node, timeUs), size),
+    path,
     fill: fillOf(node, timeUs),
-    stroke: strokeOf(node.stroke, color, width, trim),
+    stroke: strokeOf(node.stroke, color, width, trim, path),
     trim,
   };
 }

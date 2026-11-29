@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.33",
+  "schemaVersion": "0.34",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -142,7 +142,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 6,
-            "dash": [60, 30],
+            "dash": { "unit": "permille", "lengths": [60, 30] },
             "cap": "round",
             "join": "round"
           },
@@ -229,7 +229,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "round",
             "join": "round"
           },
@@ -390,7 +390,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "round",
             "join": "round"
           },
@@ -507,7 +507,7 @@
           "stroke": {
             "color": "#36bffa",
             "width": 10,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "round",
             "join": "round"
           },
@@ -768,7 +768,7 @@
           "stroke": {
             "color": "#ffffff",
             "width": 0,
-            "dash": [],
+            "dash": { "unit": "permille", "lengths": [] },
             "cap": "round",
             "join": "round"
           },

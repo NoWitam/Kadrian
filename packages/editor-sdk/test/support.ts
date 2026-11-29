@@ -91,7 +91,7 @@ export const SHAPE_NODE = Object.freeze({
   stroke: Object.freeze({
     color: '#ffffff',
     width: 4,
-    dash: Object.freeze([]),
+    dash: Object.freeze({ unit: 'permille', lengths: Object.freeze([]) }),
     cap: 'butt',
     join: 'miter',
   }),

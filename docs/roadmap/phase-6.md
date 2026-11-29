@@ -1108,7 +1108,8 @@ approval of each.
   and the markup it had (every golden PNG file keeps its bytes); lengths of
   the measure against closed forms; a pattern in pixels keeps its lengths in
   pinned Chromium (`tests/pinned/shapes.pinned.test.ts`); parity measured
-  again.
+  again. Status: done; the measurements are in the implementation notes of
+  D96.
 - **PR-109** (D96.3, D96.4, D96.6, schema `0.35`): `heads` in the schema,
   `head-on-closed-outline`, the frozen `0.34`, `step034To035`, the pair
   `migration-0-34-to-0-35`, the corpus `compatibility/v0-35`; the geometry of

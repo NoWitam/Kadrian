@@ -54,9 +54,21 @@ const ROWS: readonly { field: string; command: Command; expected: unknown }[] = 
     command: {
       type: 'SetShapeStroke',
       nodeId: SHAPE,
-      stroke: { color: '#ff0000', width: 0, dash: [20, 10], cap: 'round', join: 'bevel' },
+      stroke: {
+        color: '#ff0000',
+        width: 0,
+        dash: { unit: 'px', lengths: [20, 10] },
+        cap: 'round',
+        join: 'bevel',
+      },
     },
-    expected: { color: '#ff0000', width: 0, dash: [20, 10], cap: 'round', join: 'bevel' },
+    expected: {
+      color: '#ff0000',
+      width: 0,
+      dash: { unit: 'px', lengths: [20, 10] },
+      cap: 'round',
+      join: 'bevel',
+    },
   },
   {
     field: 'trim',
@@ -108,7 +120,13 @@ describe('the commands of shapes (D73)', () => {
     const stroke: Command = {
       type: 'SetShapeStroke',
       nodeId: SHAPE,
-      stroke: { color: '#ff0000', width: 2, dash: [20], cap: 'butt', join: 'miter' },
+      stroke: {
+        color: '#ff0000',
+        width: 2,
+        dash: { unit: 'permille', lengths: [20] },
+        cap: 'butt',
+        join: 'miter',
+      },
     };
     expect(codeOf(() => applyCommand(everyType(), stroke))).toBe('invalid-result');
   });
