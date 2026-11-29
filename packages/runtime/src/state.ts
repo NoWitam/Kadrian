@@ -460,6 +460,19 @@ export interface ShapeStrokeState {
 }
 
 /**
+ * A head of a stroke at one instant (D96.4): which end it is at, its kind, its
+ * path in the pixels of the box, and whether it is painted as a fill or, for
+ * an arrow, as a stroke of the stroke's width, cap, and join, in the stroke's
+ * colour.
+ */
+export interface ShapeHeadState {
+  readonly end: 'start' | 'end';
+  readonly kind: 'arrow' | 'triangle' | 'circle' | 'bar';
+  readonly paint: 'fill' | 'stroke';
+  readonly path: readonly PathCommandState[];
+}
+
+/**
  * A shape node (D73): its box, its path in the pixels of the box, its fill, its
  * trim, and its stroke, `null` while it draws nothing (a width of 0, or
  * nothing left by its trim and dashes).
@@ -470,6 +483,23 @@ export interface ShapeNodeState extends LeafNodeState<'shape'>, EffectsState, Co
   readonly fill: ShapeFillState;
   readonly stroke: ShapeStrokeState | null;
   readonly trim: TrimState;
+  /**
+   * The heads of the stroke that are drawn, start before end (D96.4); absent
+   * when none is, so the state of a shape without heads keeps its keys. The
+   * colour, width, cap, and join of an arrow are those of `stroke`, or of the
+   * stroke before its shortening when the heads take the whole of it.
+   */
+  readonly heads?: readonly ShapeHeadState[];
+  /** The paint of the heads (D96.4): present with `heads`. */
+  readonly headPaint?: HeadPaintState;
+}
+
+/** The colour and the stroke of the heads at one instant (D96.4). */
+export interface HeadPaintState {
+  readonly color: string;
+  readonly width: number;
+  readonly cap: 'butt' | 'round' | 'square';
+  readonly join: 'miter' | 'round' | 'bevel';
 }
 
 export interface GroupNodeState

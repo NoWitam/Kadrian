@@ -45,7 +45,7 @@ from `main` at `94d03fc` (schema `0.33`, `v0.16.0`) on 2026-11-29:
 
 ## Decision
 
-> D96: A dash list states its unit: per mille of the outline, as before, or pixels. A shape whose dashes are in pixels or whose stroke has heads is measured by the runtime (16 chords per command, arcs as cubics) and drawn without `pathLength`; every other shape keeps the bytes of D73. A stroke of an open outline may end in a head at either end (an arrow, a triangle, a circle, or a bar), computed by the runtime as geometry at the visible end of the trim. Schema `0.34` adds the unit and `0.35` the heads, each by a lossless step; four commands edit single points of a polygon or a path.
+> D96: A dash list states its unit: per mille of the outline, as before, or pixels. A shape whose dashes are in pixels or whose stroke has heads is measured by the runtime (64 chords per command, arcs as cubics) and drawn without `pathLength`; every other shape keeps the bytes of D73. A stroke of an open outline may end in a head at either end (an arrow, a triangle, a circle, or a bar), computed by the runtime as geometry at the visible end of the trim. Schema `0.34` adds the unit and `0.35` the heads, each by a lossless step; four commands edit single points of a polygon or a path.
 
 ### 96.1 Dashes with a unit (schema `0.34`, PR-108)
 
@@ -76,12 +76,13 @@ from `main` at `94d03fc` (schema `0.33`, `v0.16.0`) on 2026-11-29:
   shape is drawn as D73.3 says, its dash array in per mille over
   `pathLength="1000"`; its state and its markup keep their bytes.
 - **The measure** (`packages/runtime/src/outline.ts`). A line and a close
-  are their exact length. A quadratic and a cubic are measured by 16 equal
-  steps of their parameter, the sum of the chords. An arc is first converted
+  are their exact length. A quadratic and a cubic are measured by 64 equal
+  steps of their parameter, the sum of the chords (16 until PR-109, whose
+  drift probe of 96.6 found 16 too few; see the implementation notes). An arc is first converted
   to cubics of at most a quarter turn each, by the conversion of SVG 1.1,
   appendix F.6.5, that D94.2 uses, duplicated into the runtime because the
   runtime may not depend on `@kadrion/editor-sdk` (D12); each cubic is then
-  measured in 16 steps. A move adds no length. Only `+ - * /`,
+  measured in 64 steps. A move adds no length. Only `+ - * /`,
   `Math.sqrt`, `cosSinOfDegrees`, and `atan2Degrees` are used (D24).
 - **A trim in pixels.** The trim stays in per mille of the outline (D73.1).
   In a measured shape, a trim of `t` per mille is the length `t × L / 1000`
@@ -98,7 +99,7 @@ from `main` at `94d03fc` (schema `0.33`, `v0.16.0`) on 2026-11-29:
   measured shape. Its absence means per mille over `pathLength` 1000, so the
   state of every shape of `0.33` is deep-equal to what it was.
 - **Drift.** The browser measures the outline itself; a length of the
-  runtime differs from it by the error of 16 chords. Only a trim end or the
+  runtime differs from it by the error of 64 chords. Only a trim end or the
   head at it can move by that error; the pattern's dashes are absolute
   pixels from the start. The error is measured in the pinned Chromium
   (96.6).
@@ -269,3 +270,50 @@ a length above 10 000 pixels, and a `stroke-dashoffset` other than 0 are
   pinned container), and the time to the first frame of growing Custom HTML
   assets (298 ms against 200 ms on a shared machine; timing that D96 does not
   touch, also seen during PR-104).
+
+- **PR-109** (2026-11-29): schema `0.35`, the frozen `0.34`, `step034To035`,
+  the pair `migration-0-34-to-0-35`, and the corpus `compatibility/v0-35`
+  (every file of `v0-34` an input of its own, and one document of its own,
+  `heads.json`); `head-on-closed-outline`; `packages/runtime/src/heads.ts`
+  and the paths of the heads in the renderer, each a
+  `<path data-kadrion-head>` after the shape's own path. The fixture
+  `heads.json` (640x360, 1.6 s) holds an animated trim on a line, a cubic
+  with dashes in pixels and an animated width, arcs with animated trims, a
+  morph with dashes in per mille, and a path of two subpaths in a group.
+  - **The drift probe of 96.6** (`tests/pinned/shapes.pinned.test.ts`,
+    report `shapes/drift.json`) puts the tip of an arrow at trim ends of 100,
+    250, 500, 750, 900, and 1000 per mille on seven outlines at 1080p and
+    compares it with `getPointAtLength` of the browser at the same fraction
+    of its own length. With 16 chords per curve, as PR-108 measured, the
+    worst drift was 4.35 pixels (a cubic, and a cubic with a cusp), so the
+    gate failed; a simulation of the chords against the exact length gave
+    4.35 for 16, 1.17 for 32, 0.48 for 48, and 0.28 for 64. The measure now
+    uses 64 chords per quadratic, cubic, and quarter arc (96.2, amended
+    here). The worst drift is then 0.279 pixels, under the gate of 0.5:
+    a line 0, a quadratic 0.041, a cubic 0.279, a cubic with a cusp 0.230,
+    an arc 0.031, an arc of more than a half turn 0.038, and a path of
+    every kind 0.106. No golden PNG file of PR-108 changed with it.
+  - **Golden frames.** The runtime build is
+    `sha256:61314043b84991c88a43b6dfe84aadb90a6f89933256835ca6dd5e044436fdf2`
+    (580 774 bytes). In the pinned container (`--network none`), two
+    isolated `goldens:update` passes wrote all 147 golden files byte for
+    byte the same; every earlier PNG file came out as committed, the
+    twenty-four earlier manifests changed in `schemaVersion`,
+    `compositionHash`, and `render.runtime.contentHash` alone, and the four
+    frames of `heads.json` joined them. The Player of the conformance host
+    shows those four frames with zero differing pixels
+    (`shapes/heads-player-comparison.json`). `tests/pinned/shapes.pinned.test.ts`
+    passed (9 of 9), and the `test:pinned` pass that followed (393 of 393
+    in 41 files) wrote the parity records, every row 0/0; the Player's dist
+    tree is
+    `sha256:39b627525ab9fa6eec854cf9eedad0bb4415770809299be759321a7e32f77a19`
+    (90 files, with `heads.js`).
+  - **Dashes restart at each subpath.** A stroke shortened for its heads is
+    drawn by a dash array cut from the whole outline, but Chromium starts the
+    dash array again at each subpath, so in the fixture the visible stroke of
+    the second subpath of `heads-polyline` begins about 6 pixels later than
+    the runtime's measure puts it. The heads are where the runtime puts them;
+    a dash array over several subpaths has done the same since D73.3, and
+    the question stays in 96.9.
+  - A matte (D75) draws its shape's path as the state gives it, shortened by
+    the insets of its heads, and draws no heads.

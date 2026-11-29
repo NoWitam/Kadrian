@@ -7,7 +7,7 @@
  * cubic, an arc cubics of at most a quarter turn each by the conversion of SVG
  * 1.1, appendix F.6.5, which `@kadrion/editor-sdk` uses for a morph (D94.2) and
  * which is written here again because the runtime depends on the schema alone
- * (D12). A line is its exact length; a cubic is measured by 16 equal steps of
+ * (D12). A line is its exact length; a cubic is measured by 64 equal steps of
  * its parameter, the sum of the chords. A move adds no length; a close is the
  * line back to the start of its subpath. Everything here is `+ − × /`,
  * comparisons, `Math.sqrt`, `cosSinOfDegrees`, and `atan2Degrees` (D24).
@@ -17,8 +17,12 @@ import { atan2Degrees, cosSinOfDegrees } from '@kadrion/schema';
 import { unsupported } from './errors.js';
 import type { PathCommandState } from './state.js';
 
-/** The steps of the parameter in which a cubic is measured (D96.2). */
-export const OUTLINE_STEPS = 16;
+/**
+ * The steps of the parameter in which a cubic is measured (D96.2): 64, since
+ * 16 put the tip of a head up to 4.3 pixels from the end of the stroke on a
+ * cubic as wide as a frame of 1080p, and 64 keep it under 0.3 (D96.6).
+ */
+export const OUTLINE_STEPS = 64;
 
 export interface OutlinePoint {
   readonly x: number;
@@ -28,7 +32,7 @@ export interface OutlinePoint {
 /**
  * One segment of a measured outline: a line, or a cubic from `from` through
  * `c1` and `c2` to `to`. `start` is the length of the outline before it;
- * `chords` the lengths along it at each of the 16 steps of a cubic, the first
+ * `chords` the lengths along it at each of the 64 steps of a cubic, the first
  * 0 and the last its length (a line has the two only).
  */
 export interface OutlineSegment {

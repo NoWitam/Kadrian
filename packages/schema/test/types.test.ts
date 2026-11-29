@@ -575,6 +575,16 @@ interface ExpectedCustomHtmlNode extends ExpectedTransform {
 }
 
 /** A vector shape (D73). */
+type ExpectedHeadSize =
+  | { readonly unit: 'px'; readonly value: number }
+  | { readonly unit: 'stroke'; readonly percent: number };
+type ExpectedHead =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'arrow'; readonly size: ExpectedHeadSize }
+  | { readonly kind: 'triangle'; readonly size: ExpectedHeadSize }
+  | { readonly kind: 'circle'; readonly size: ExpectedHeadSize }
+  | { readonly kind: 'bar'; readonly size: ExpectedHeadSize };
+
 interface ExpectedShapeNode extends ExpectedTransform<ExpectedShapeAnimation> {
   readonly id: string;
   readonly type: 'shape';
@@ -590,6 +600,7 @@ interface ExpectedShapeNode extends ExpectedTransform<ExpectedShapeAnimation> {
       | { readonly unit: 'px'; readonly lengths: readonly number[] };
     readonly cap: 'butt' | 'round' | 'square';
     readonly join: 'miter' | 'round' | 'bevel';
+    readonly heads: { readonly start: ExpectedHead; readonly end: ExpectedHead };
   };
   readonly trim: { readonly start: number; readonly end: number };
   readonly effects: readonly ExpectedEffect[];
@@ -944,7 +955,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.34';
+  readonly schemaVersion: '0.35';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

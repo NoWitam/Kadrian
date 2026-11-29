@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.34",
+  "schemaVersion": "0.35",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -159,7 +159,8 @@
             "width": 6,
             "dash": { "unit": "permille", "lengths": [60, 30] },
             "cap": "round",
-            "join": "round"
+            "join": "round",
+            "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
           },
           "trim": {
             "start": 0,
@@ -287,7 +288,8 @@
             "width": 4,
             "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
-            "join": "miter"
+            "join": "miter",
+            "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
           },
           "trim": {
             "start": 0,
@@ -441,7 +443,8 @@
             "width": 8,
             "dash": { "unit": "permille", "lengths": [] },
             "cap": "round",
-            "join": "round"
+            "join": "round",
+            "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
           },
           "trim": {
             "start": 0,
@@ -732,7 +735,8 @@
             "width": 3,
             "dash": { "unit": "permille", "lengths": [] },
             "cap": "butt",
-            "join": "bevel"
+            "join": "bevel",
+            "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
           },
           "trim": {
             "start": 0,
@@ -933,7 +937,8 @@
                 "width": 6,
                 "dash": { "unit": "permille", "lengths": [] },
                 "cap": "round",
-                "join": "round"
+                "join": "round",
+                "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
               },
               "trim": {
                 "start": 0,
@@ -1005,7 +1010,8 @@
                 "width": 2,
                 "dash": { "unit": "permille", "lengths": [10, 10, 40, 10] },
                 "cap": "square",
-                "join": "miter"
+                "join": "miter",
+                "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
               },
               "trim": {
                 "start": 0,

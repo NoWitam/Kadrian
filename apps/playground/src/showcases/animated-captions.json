@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.34",
+  "schemaVersion": "0.35",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -158,7 +158,8 @@
             "width": 2,
             "dash": { "unit": "permille", "lengths": [10, 10] },
             "cap": "butt",
-            "join": "round"
+            "join": "round",
+            "heads": { "start": { "kind": "none" }, "end": { "kind": "none" } }
           },
           "trim": {
             "start": 0,

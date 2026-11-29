@@ -366,6 +366,12 @@ export declare const goldenTimestamps: readonly GoldenTimestamp[];
 ---- greenScreenFixtureArguments
 export declare function greenScreenFixtureArguments(output: string): readonly string[];
 
+---- headsComposition
+export declare const headsComposition: unknown;
+
+---- headsGoldenTimestamps
+export declare const headsGoldenTimestamps: readonly GoldenTimestamp[];
+
 ---- invalidCompositionCases
 export declare const invalidCompositionCases: readonly InvalidCompositionCase[];
 
@@ -449,6 +455,9 @@ export declare const invalidCompositionCasesV032: readonly InvalidCompositionCas
 
 ---- invalidCompositionCasesV033
 export declare const invalidCompositionCasesV033: readonly InvalidCompositionCase[];
+
+---- invalidCompositionCasesV034
+export declare const invalidCompositionCasesV034: readonly InvalidCompositionCase[];
 
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
@@ -551,6 +560,9 @@ export declare const migrationPair032To033: MigrationPair;
 
 ---- migrationPair033To034
 export declare const migrationPair033To034: MigrationPair;
+
+---- migrationPair034To035
+export declare const migrationPair034To035: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -680,6 +692,9 @@ export declare const referenceCompositionV032: unknown;
 
 ---- referenceCompositionV033
 export declare const referenceCompositionV033: unknown;
+
+---- referenceCompositionV034
+export declare const referenceCompositionV034: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

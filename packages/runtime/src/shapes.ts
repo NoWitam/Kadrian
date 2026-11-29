@@ -11,6 +11,7 @@ import type { NodeAnimation, ShapeGeometry, ShapeNode } from '@kadrion/schema';
 
 import { easedValue, type Bounds } from './easing.js';
 import { unsupported } from './errors.js';
+import { headInset, headsOf } from './heads.js';
 import { measureOutline } from './outline.js';
 import {
   PROPERTY_BOUNDS,
@@ -21,8 +22,10 @@ import {
   type Keyframe,
 } from './keyframes.js';
 import type {
+  HeadPaintState,
   PathCommandState,
   ShapeFillState,
+  ShapeHeadState,
   ShapeStrokeState,
   Size,
   TrimState,
@@ -411,6 +414,59 @@ function strokeOf(
   return dashes === null ? null : { ...base, ...dashes };
 }
 
+/** Whether a stroke has a head that is not `none` (D96.3). */
+function hasHeads(stroke: ShapeNode['stroke']): boolean {
+  return stroke.heads.start.kind !== 'none' || stroke.heads.end.kind !== 'none';
+}
+
+/** The stroke and the heads of a shape whose stroke has heads (D96.2, D96.4). */
+interface HeadedStroke {
+  readonly stroke: ShapeStrokeState | null;
+  readonly heads: readonly ShapeHeadState[];
+  readonly headPaint: HeadPaintState;
+}
+
+/**
+ * The stroke and the heads of a shape with heads at one instant (D96.2,
+ * D96.4), or `null` when nothing is drawn: a width of 0 or a trim that leaves
+ * nothing. The outline is measured; the visible range of the trim, in pixels,
+ * is shortened at each end by the inset of its head, and the dashes, in
+ * pixels or converted from per mille by the measured length, are cut to it.
+ * The stroke is `null` when the heads take the whole of it.
+ */
+function headedStrokeOf(
+  stroke: ShapeNode['stroke'],
+  color: string,
+  width: number,
+  trim: TrimState,
+  path: readonly PathCommandState[],
+): HeadedStroke | null {
+  if (width <= 0) return null;
+  const outline = measureOutline(path);
+  const { length } = outline;
+  const from = (Math.max(trim.start, 0) * length) / 1000;
+  const to = (Math.min(trim.end, 1000) * length) / 1000;
+  if (to <= from) return null;
+  const headPaint = { color, width, cap: stroke.cap, join: stroke.join };
+  const heads = headsOf(stroke.heads, outline, from, to, width);
+  const a = from + headInset(stroke.heads.start, width);
+  const b = to - headInset(stroke.heads.end, width);
+  const { dash } = stroke;
+  const lengths =
+    dash.unit === 'px' ? dash.lengths : dash.lengths.map((each) => (each * length) / 1000);
+  let drawn: ShapeStrokeState | null = null;
+  if (b > a) {
+    if (lengths.length === 0 && a <= 0 && b >= length) {
+      drawn = { ...headPaint, dashArray: null, dashOffset: 0, dashUnit: 'px' };
+    } else {
+      const parts = lengths.length === 0 ? [[a, b] as const] : visiblePixelParts(lengths, a, b);
+      const dashes = dashesOf(parts, length + 1000);
+      drawn = dashes === null ? null : { ...headPaint, ...dashes, dashUnit: 'px' };
+    }
+  }
+  return { stroke: drawn, heads, headPaint };
+}
+
 /** What a shape is filled with at one instant (D73). */
 function fillOf(node: ShapeNode, timeUs: number): ShapeFillState {
   switch (node.fill.kind) {
@@ -454,6 +510,10 @@ export interface ShapeValues {
   readonly fill: ShapeFillState;
   readonly stroke: ShapeStrokeState | null;
   readonly trim: TrimState;
+  /** The heads that are drawn (D96.4); absent when none is. */
+  readonly heads?: readonly ShapeHeadState[];
+  /** The paint of the heads (D96.4); present with `heads`. */
+  readonly headPaint?: HeadPaintState;
 }
 
 /** The values of a shape at `timeUs` (D73): each row its own value or what its animation replaces it with. */
@@ -472,11 +532,21 @@ export function shapeAt(node: ShapeNode, timeUs: number): ShapeValues {
       : sampleColorKeyframes(strokeColor.keyframes, timeUs);
   const width = numberOf(node.animations, 'stroke/width', node.stroke.width, timeUs);
   const path = shapePath(geometryAt(node, timeUs), size);
-  return {
-    size,
-    path,
-    fill: fillOf(node, timeUs),
-    stroke: strokeOf(node.stroke, color, width, trim, path),
-    trim,
-  };
+  const fill = fillOf(node, timeUs);
+  if (hasHeads(node.stroke)) {
+    const headed = headedStrokeOf(node.stroke, color, width, trim, path);
+    if (headed === null || headed.heads.length === 0) {
+      return { size, path, fill, stroke: headed?.stroke ?? null, trim };
+    }
+    return {
+      size,
+      path,
+      fill,
+      stroke: headed.stroke,
+      trim,
+      heads: headed.heads,
+      headPaint: headed.headPaint,
+    };
+  }
+  return { size, path, fill, stroke: strokeOf(node.stroke, color, width, trim, path), trim };
 }

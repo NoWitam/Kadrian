@@ -1,0 +1,156 @@
+{
+  "render": {
+    "manifestVersion": 3,
+    "compositionHash": "sha256:c6d0993b701ca644a68de8b723faf23165a29aafc3bb8daab0649ed9dc9fba08",
+    "schemaVersion": "0.35",
+    "runtime": {
+      "contentHash": "sha256:61314043b84991c88a43b6dfe84aadb90a6f89933256835ca6dd5e044436fdf2",
+      "bundler": "esbuild@0.28.2",
+      "compiler": "typescript@6.0.3"
+    },
+    "chromium": {
+      "playwrightCore": "1.63.0",
+      "revision": "1243",
+      "expectedVersion": "153.0.8010.12",
+      "reportedVersion": "153.0.8010.12",
+      "channel": "chromium",
+      "args": [
+        "--force-color-profile=srgb",
+        "--disable-lcd-text",
+        "--hide-scrollbars",
+        "--mute-audio",
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+      ]
+    },
+    "environment": {
+      "pinned": true,
+      "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+      "pinnedPlatform": "linux/amd64",
+      "os": "linux",
+      "arch": "x64",
+      "node": "v24.20.0",
+      "playwrightCore": "1.63.0",
+      "chromiumRevision": "1243",
+      "chromiumVersion": "153.0.8010.12",
+      "reportedVersion": "153.0.8010.12",
+      "channel": "chromium",
+      "args": [
+        "--force-color-profile=srgb",
+        "--disable-lcd-text",
+        "--hide-scrollbars",
+        "--mute-audio",
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+      ],
+      "locale": "en-US",
+      "timezone": "UTC",
+      "viewport": {
+        "width": 640,
+        "height": 360
+      },
+      "deviceScaleFactor": 1,
+      "network": {
+        "interfaces": [
+          "lo"
+        ],
+        "loopbackOnly": true
+      }
+    },
+    "assets": [],
+    "durationUs": 1600000,
+    "frameCount": 48,
+    "video": null,
+    "preset": {
+      "name": "frames-png",
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "deviceScaleFactor": 1
+    },
+    "frames": [
+      {
+        "index": 0,
+        "timeUs": 0,
+        "sha256": "sha256:65d9cc7208f958bd2a996795af9f792a01eefd7788cf0abc497cd429a68fc15b"
+      },
+      {
+        "index": 15,
+        "timeUs": 500000,
+        "sha256": "sha256:9e7b4a8d9ff470ea2d9031919351045a03a05c5e29aa1efddecedd6e4987ac4c"
+      },
+      {
+        "index": 30,
+        "timeUs": 1000000,
+        "sha256": "sha256:7aa52c09390fdfc4e7f1ed5ba26fcb517e561d02f2d26780efc87a485e10d89f"
+      },
+      {
+        "index": 42,
+        "timeUs": 1400000,
+        "sha256": "sha256:b28f1af829040aabcdb9f24b1ab6a64e81da47c7d9f993a8a60de5de2f502623"
+      }
+    ],
+    "blockedRequests": [],
+    "ffmpeg": null
+  },
+  "environment": {
+    "pinned": true,
+    "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+    "pinnedPlatform": "linux/amd64",
+    "os": "linux",
+    "arch": "x64",
+    "node": "v24.20.0",
+    "playwrightCore": "1.63.0",
+    "chromiumRevision": "1243",
+    "chromiumVersion": "153.0.8010.12",
+    "reportedVersion": "153.0.8010.12",
+    "channel": "chromium",
+    "args": [
+      "--force-color-profile=srgb",
+      "--disable-lcd-text",
+      "--hide-scrollbars",
+      "--mute-audio",
+      "--disable-partial-raster",
+      "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+    ],
+    "locale": "en-US",
+    "timezone": "UTC",
+    "viewport": {
+      "width": 1080,
+      "height": 1920
+    },
+    "deviceScaleFactor": 1,
+    "network": {
+      "interfaces": [
+        "lo"
+      ],
+      "loopbackOnly": true
+    }
+  },
+  "frames": [
+    {
+      "file": "heads-0.png",
+      "timeUs": 0,
+      "index": 0,
+      "sha256": "sha256:65d9cc7208f958bd2a996795af9f792a01eefd7788cf0abc497cd429a68fc15b"
+    },
+    {
+      "file": "heads-500000.png",
+      "timeUs": 500000,
+      "index": 15,
+      "sha256": "sha256:9e7b4a8d9ff470ea2d9031919351045a03a05c5e29aa1efddecedd6e4987ac4c"
+    },
+    {
+      "file": "heads-1000000.png",
+      "timeUs": 1000000,
+      "index": 30,
+      "sha256": "sha256:7aa52c09390fdfc4e7f1ed5ba26fcb517e561d02f2d26780efc87a485e10d89f"
+    },
+    {
+      "file": "heads-1400000.png",
+      "timeUs": 1400000,
+      "index": 42,
+      "sha256": "sha256:b28f1af829040aabcdb9f24b1ab6a64e81da47c7d9f993a8a60de5de2f502623"
+    }
+  ]
+}

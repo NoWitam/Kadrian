@@ -1117,7 +1117,9 @@ approval of each.
   with heads. Acceptance: heads under a trim, a morph, and an animated width
   in unit tests; golden frames of a fixture of heads, exact in both hosts;
   the drift probe below 0.5 pixel at 1080p, recorded in D96; every earlier
-  golden PNG file keeps its bytes; parity measured again.
+  golden PNG file keeps its bytes; parity measured again. Status: done; the
+  measurements, and the measure in 64 chords that the drift probe required,
+  are in the implementation notes of D96.
 - **PR-110** (D96.5): `MoveShapePoint`, `InsertShapePoint`,
   `DeleteShapePoint`, and `SetShapeSegmentCurve` with their tools and the
   catalogue's snapshot. No runtime build, Player dist tree, or pinned file

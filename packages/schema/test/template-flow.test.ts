@@ -419,6 +419,7 @@ describe('mattes in a template (D75)', () => {
         dash: { unit: 'permille', lengths: [] },
         cap: 'butt',
         join: 'miter',
+        heads: { start: { kind: 'none' }, end: { kind: 'none' } },
       },
       trim: { start: 0, end: 1000 },
       effects: [],

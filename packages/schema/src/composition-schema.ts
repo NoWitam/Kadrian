@@ -70,8 +70,9 @@
  * plus the asset types data and script, the assets of a Custom HTML element,
  * and its list parameters (D94.3, D94.4); 0.34 is 0.33 with the dashes of a
  * stroke tagged with their unit, per mille of the outline or composition
- * pixels (D96.1). The schemas of 0.1 to 0.33 are kept as data in `v0-1` to
- * `v0-33` (D35.4).
+ * pixels (D96.1); 0.35 is 0.34 plus the heads of a stroke at the start and
+ * the end of an open outline (D96.3). The schemas of 0.1 to 0.34 are kept as
+ * data in `v0-1` to `v0-34` (D35.4).
  */
 import {
   closedObject,
@@ -84,7 +85,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.34';
+export const SCHEMA_VERSION = '0.35';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -789,9 +790,94 @@ export const shapeDashSchema = {
   oneOf: [permilleDashSchema, pixelDashSchema],
 } as const satisfies UnionSchema;
 
+/** A head that is not drawn (D96.3). */
+export const noHeadSchema = closedObject('No head at this end of the stroke (D96.3).', {
+  kind: { type: 'string', const: 'none' },
+});
+
+/** The size of a head in composition pixels (D96.3). */
+export const pixelHeadSizeSchema = closedObject(
+  'The size of the head in composition pixels (D96.3).',
+  {
+    unit: { type: 'string', const: 'px' },
+    value: {
+      type: 'number',
+      description: 'The size of the head in composition pixels, 1 to 1000 (D96.3).',
+      minimum: 1,
+      maximum: 1000,
+    },
+  },
+);
+
+/** The size of a head in per cent of the stroke's width (D96.3). */
+export const strokeHeadSizeSchema = closedObject(
+  "The size of the head in per cent of the stroke's width at the instant, so that it follows an animated width (D96.3).",
+  {
+    unit: { type: 'string', const: 'stroke' },
+    percent: {
+      type: 'number',
+      description: "The size of the head in per cent of the stroke's width, 100 to 2000 (D96.3).",
+      minimum: 100,
+      maximum: 2000,
+    },
+  },
+);
+
+/** The size of a drawn head (D96.3). */
+const headSizeSchema = {
+  description:
+    'The size of the head: {unit: "px", value} in composition pixels or {unit: "stroke", percent} of the stroke\'s width (D96.3).',
+  oneOf: [pixelHeadSizeSchema, strokeHeadSizeSchema],
+} as const satisfies UnionSchema;
+
+/** A head of one kind that is drawn (D96.3, D96.4). */
+function drawnHeadSchema<K extends string>(kind: K, description: string) {
+  return closedObject(description, {
+    kind: { type: 'string', const: kind },
+    size: headSizeSchema,
+  });
+}
+
+/** An arrow: two lines to the tip, stroked as the stroke is (D96.4). */
+export const arrowHeadSchema = drawnHeadSchema(
+  'arrow',
+  'An arrow: two lines from size behind the tip and size / 2 to either side to the tip, stroked with the width, cap, and join of the stroke; it does not shorten the stroke (D96.4).',
+);
+
+/** A filled triangle (D96.4). */
+export const triangleHeadSchema = drawnHeadSchema(
+  'triangle',
+  'A filled triangle: the tip and two points size behind it and size / 2 to either side; the stroke ends size before the tip (D96.4).',
+);
+
+/** A filled circle (D96.4). */
+export const circleHeadSchema = drawnHeadSchema(
+  'circle',
+  'A filled circle of diameter size centred on the end; the stroke ends at its rim (D96.4).',
+);
+
+/** A filled bar (D96.4). */
+export const barHeadSchema = drawnHeadSchema(
+  'bar',
+  'A filled bar of length size across the outline, as thick as the stroke, centred on the end (D96.4).',
+);
+
+/** The head at one end of a stroke (D96.3). */
+export const shapeHeadSchema = {
+  description:
+    'The head at this end of the stroke: {kind: "none"}, or a kind and a size; a head that is not none needs an open outline (D96.3).',
+  oneOf: [noHeadSchema, arrowHeadSchema, triangleHeadSchema, circleHeadSchema, barHeadSchema],
+} as const satisfies UnionSchema;
+
+/** The heads of a stroke (D96.3). */
+export const shapeHeadsSchema = closedObject(
+  'The heads at the start and the end of the visible outline; only an open outline (a line, a polyline, or a path without close) may carry a head that is not none (D96.3).',
+  { start: shapeHeadSchema, end: shapeHeadSchema },
+);
+
 /** The outline of a shape (D73). */
 export const shapeStrokeSchema = closedObject(
-  'The outline of the shape: its colour and width, its dashes in per mille of the length of the outline or in pixels, and its caps and joins as SVG draws them (D73, D96.1).',
+  'The outline of the shape: its colour and width, its dashes in per mille of the length of the outline or in pixels, its caps and joins as SVG draws them, and its heads (D73, D96.1, D96.3).',
   {
     color,
     width: strokeWidth,
@@ -807,6 +893,7 @@ export const shapeStrokeSchema = closedObject(
         'The corners of the outline, as SVG stroke-linejoin, a miter limited to 4 (D73).',
       enum: ['miter', 'round', 'bevel'],
     },
+    heads: shapeHeadsSchema,
   },
 );
 
