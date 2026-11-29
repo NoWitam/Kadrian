@@ -8,6 +8,7 @@
   the sanitiser after its hash is verified), and D35 (the step from `0.18` to
   `0.19` and the frozen `0.18` schema), each with an
   `Amended by: PR-53 (D74)` line
+- Amended by: PR-107 (D96) on 2026-11-29: 74.5, `svgToShapes` converts a `stroke-dasharray` in user units into dashes in pixels instead of refusing it; more than 16 lengths, a length above 10 000 pixels, and a `stroke-dashoffset` other than 0 stay `svg-not-convertible` (PR-108, D96.7)
 - Related: D03, D22, D23, D44, D46, D49, D50, D62, D73,
   [phase five](../roadmap/phase-5.md) PR-53
 

@@ -38,6 +38,7 @@
 - Amended by: PR-96 (D91) on 2026-11-26: the step from `0.30` to `0.31`, which writes `number: { "kind": "none" }` after the `text` of every text node, never a caption, and the frozen `0.30` schema (D91.2)
 - Amended by: PR-103 (D94) on 2026-11-28: the step from `0.31` to `0.32`, which writes `orientToPath: false` after the `property` of every position animation and zero tangents `inTangent` and `outTangent` after the `easing` of each of its keyframes, and the frozen `0.31` schema (D94.1)
 - Amended by: PR-104 (D94) on 2026-11-28: the step from `0.32` to `0.33`, which writes `assetIds: []` after the `fontAssetIds` of every Custom HTML node, and the frozen `0.32` schema (D94.3)
+- Amended by: PR-107 (D96) on 2026-11-29: the step from `0.33` to `0.34`, which replaces every `dash` array `a` of a shape's stroke with `{ "unit": "permille", "lengths": a }`, and the frozen `0.33` schema (PR-108); the step from `0.34` to `0.35`, which writes `heads` of two `{ "kind": "none" }` after the `join` of every shape's stroke, and the frozen `0.34` schema (PR-109) (D96.1, D96.3)
 - Related: D02, D16, D17, D24,
   [specification](../spike/vertical-spike.md) §11 and open question Q16,
   [spike report](../spike/report.md)
