@@ -51,7 +51,11 @@ pixels keep their length while the outline grows, and PR-109 gives a stroke an
 arrow, a triangle, a circle, or a bar at either end of an open outline in
 schema `0.35`, which follows its trim; PR-110 adds four commands that move,
 insert, and delete one point of a polygon or a path, or make one of its
-segments a curve or a line, each with its tool, for the release `v0.17.0`.
+segments a curve or a line, each with its tool, for the release `v0.17.0`,
+and whose step PR-112 lets every frame loop start late and skip ahead by a
+seek (D97, proposed) for the patch release `v0.17.1` (before it,
+`renderFrames` decoded every video node from frame 0, so a sheet of frames of
+a film cut from a long recording decoded the recording again for each cut).
 Schema `0.35` with its forward migrations from `0.1` to `0.34`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -73,8 +77,8 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D96; all accepted except D10, superseded by
-  D37, and D79 and D81, proposed)
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D97; all accepted except D10, superseded by
+  D37, and D79, D81, and D97, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
 - [`docs/spike/report.md`](docs/spike/report.md) — what the spike proved, with
@@ -1596,12 +1600,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.1.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.1.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.1.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.1.tgz"
   }
 }
 ```

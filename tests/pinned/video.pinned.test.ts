@@ -562,9 +562,11 @@ describe.skipIf(!available)('video nodes in the Producer (D49, D50)', () => {
  * its decoder at the IDR picture of frame 240 and reads across those of 360
  * and 480, and its frames are the frames of a job that read from frame 0. A
  * film joined from ranges equals the film exported in one pass: in its MP4
- * bytes, its frames, and its manifest apart from `video.seekArgs`.
+ * bytes, its frames, and its manifest apart from `video.seekArgs`. The frames
+ * of `renderFrames` that start late or skip ahead by a seek are the bytes of
+ * frames read on from frame 0 (D97).
  */
-describe.skipIf(!available)('a first start that seeks in an export (D88.3, D88.4)', () => {
+describe.skipIf(!available)('a late start and a skip ahead by a seek (D88.3, D88.4, D97)', () => {
   const LONG = { width: 160, height: 96, fps: 30, seconds: 25 } as const;
   let chromium: LaunchedChromium;
   let directory: string;
@@ -763,6 +765,25 @@ describe.skipIf(!available)('a first start that seeks in an export (D88.3, D88.4
     expect(joined.manifest.frames).toEqual(onePass.manifest.frames);
     expect(withoutSeek(joined.manifest)).toEqual(withoutSeek(onePass.manifest));
   }, 900_000);
+
+  it('renders the frames of renderFrames after a late start or a skip ahead as after reading on (D97)', async () => {
+    const document = film(long, 12_000_000, 0);
+    const frames = (timesUs: number[]) =>
+      renderFrames({ document, resolveAsset: resolver(long), timesUs, ffmpeg: FFMPEG, chromium });
+    // Frame 240 first, below FIRST_SEEK_FRAMES: the decoder starts at frame 0 and reads on to 300.
+    const readOn = await frames([8_000_000, 10_000_000]);
+    // Frame 300 first: a start at the IDR picture of frame 240 (D88.3).
+    const late = await frames([10_000_000]);
+    // Frame 0, then frame 300, 299 frames ahead: a skip to the IDR picture of frame 240 (D97).
+    const ahead = await frames([0, 10_000_000]);
+    expect(readOn.manifest.video).not.toHaveProperty('seekArgs');
+    expect(late.manifest.video).toHaveProperty('seekArgs');
+    expect(ahead.manifest.video).toHaveProperty('seekArgs');
+    const reference = readOn.frames[1]?.png;
+    expect(reference).toBeDefined();
+    expect(late.frames[0]?.png).toEqual(reference);
+    expect(ahead.frames[1]?.png).toEqual(reference);
+  }, 600_000);
 
   it('writes equal manifests when the clip starts at 256 or later and both seek (D88.4)', async () => {
     // The clip starts at source frame 300; the ranges enter it at 300 and 480.
