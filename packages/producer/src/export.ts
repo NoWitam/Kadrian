@@ -290,10 +290,9 @@ export interface ExportResult {
   readonly stats: ExportStats;
 }
 
-/** How the frame loop of an export and of a range job runs (D88.1, D88.3). */
+/** How the frame loop of an export and of a range job runs (D88.1). */
 export interface ExportLoop {
   readonly capture: FrameCapture;
-  readonly firstSeek: boolean;
 }
 
 /** A browser for one render: its frame loop, and how to let it go. */
@@ -307,8 +306,7 @@ export interface ExportBrowser {
 export interface ExportDependencies {
   readonly tools: (paths: FfmpegPaths) => Promise<FfmpegTools>;
   /**
-   * A browser whose frame loop captures as `loop.capture` asks (D88.1) and
-   * whose first decoder of a node may start by a seek (D88.3).
+   * A browser whose frame loop captures as `loop.capture` asks (D88.1).
    */
   readonly browser: (
     request: SegmentsRequest | ExportRequest,
@@ -804,11 +802,7 @@ async function segmentsWith(
   const { prepared, size, segmentFrames, grid, frames, segments, keys, tools } = given;
   const timeoutMs = request.encoderTimeoutMs ?? DEFAULT_TIMEOUT_MS;
   // An export and a range job capture for speed; their frames go only to the encoder (D88.1).
-  // A node's first decoder starts at the IDR picture before a late first frame (D88.3).
-  const browser = await dependencies.browser(request, {
-    capture: EXPORT_CAPTURE,
-    firstSeek: true,
-  });
+  const browser = await dependencies.browser(request, { capture: EXPORT_CAPTURE });
   try {
     throwIfCancelled(request.signal);
     const targets = segments.map((segment) => {

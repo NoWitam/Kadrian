@@ -385,7 +385,7 @@ describe('the frames of a frame loop (D49.5, D50.4)', () => {
   });
 });
 
-describe('the first start of a decoder in an export (D88.3)', () => {
+describe('the first start of a decoder (D88.3)', () => {
   // 1000 frames at 100 fps (10 s), an IDR picture every 120 frames.
   const LONG: VideoProbe = {
     ...PROBE,
@@ -413,6 +413,26 @@ describe('the first start of a decoder in an export (D88.3)', () => {
       })(),
     );
 
+  /** node-video-full alone, from source time 0, for 5 s: it shows frame t / 10 ms up to 500. */
+  const fromStart = (): ValidatedComposition =>
+    composition(
+      (() => {
+        const draft = structuredClone(videoComposition) as {
+          durationUs: number;
+          scenes: { durationUs: number; nodes: { id: string; durationUs: number }[] }[];
+        };
+        draft.durationUs = 5_000_000;
+        for (const scene of draft.scenes) {
+          scene.durationUs = 5_000_000;
+          scene.nodes = scene.nodes.filter(
+            ({ id }) => id === 'node-background' || id === 'node-video-full',
+          );
+          for (const node of scene.nodes) node.durationUs = 5_000_000;
+        }
+        return draft;
+      })(),
+    );
+
   /** The byte a frame's pixels hold: its index, modulo 256 (`frameBytes`). */
   const byteOf = (index: number): number => index % 256;
 
@@ -422,7 +442,7 @@ describe('the first start of a decoder in an export (D88.3)', () => {
   it('starts at the IDR picture before a first frame at 256 or beyond, and records the seek', async () => {
     const run = fakeTools(LONG, 1000, EVERY_120);
     const library = await prepareVideos(startingAt(3_000_000), [VIDEO_ASSET], run.tools);
-    const source = await library?.open({ firstSeek: true });
+    const source = await library?.open();
     if (source === undefined || library === null) throw new Error('no source');
     run.log.length = 0;
     expect(pixelOf((await source.framesAt(0))[0]?.bytes ?? new Uint8Array())).toBe(byteOf(300));
@@ -441,7 +461,7 @@ describe('the first start of a decoder in an export (D88.3)', () => {
   it('keeps no window after a first start by a seek: going back decodes again (D82.5)', async () => {
     const run = fakeTools(LONG, 1000, EVERY_120);
     const library = await prepareVideos(startingAt(3_000_000), [VIDEO_ASSET], run.tools);
-    const source = await library?.open({ firstSeek: true });
+    const source = await library?.open();
     if (source === undefined) throw new Error('no source');
     await source.framesAt(40_000);
     run.log.length = 0;
@@ -454,7 +474,7 @@ describe('the first start of a decoder in an export (D88.3)', () => {
   it('starts at frame 0 below 256, without reading the IDR pictures', async () => {
     const run = fakeTools(LONG, 1000, EVERY_120);
     const library = await prepareVideos(startingAt(2_550_000), [VIDEO_ASSET], run.tools);
-    const source = await library?.open({ firstSeek: true });
+    const source = await library?.open();
     if (source === undefined || library === null) throw new Error('no source');
     run.log.length = 0;
     expect(pixelOf((await source.framesAt(0))[0]?.bytes ?? new Uint8Array())).toBe(byteOf(255));
@@ -466,7 +486,7 @@ describe('the first start of a decoder in an export (D88.3)', () => {
   it('starts at frame 0 at 256 when the IDR picture before it is the first', async () => {
     const run = fakeTools(LONG, 1000, [0]);
     const library = await prepareVideos(startingAt(2_560_000), [VIDEO_ASSET], run.tools);
-    const source = await library?.open({ firstSeek: true });
+    const source = await library?.open();
     if (source === undefined || library === null) throw new Error('no source');
     run.log.length = 0;
     expect(pixelOf((await source.framesAt(0))[0]?.bytes ?? new Uint8Array())).toBe(byteOf(256));
@@ -475,15 +495,73 @@ describe('the first start of a decoder in an export (D88.3)', () => {
     await source.close();
   });
 
-  it('starts at frame 0 in a frame loop that does not ask for it, as renderFrames and a still do', async () => {
+  it('skips ahead by a seek to a frame 256 or more ahead of its decoder (D97)', async () => {
     const run = fakeTools(LONG, 1000, EVERY_120);
-    const library = await prepareVideos(startingAt(3_000_000), [VIDEO_ASSET], run.tools);
+    const library = await prepareVideos(fromStart(), [VIDEO_ASSET], run.tools);
     const source = await library?.open();
     if (source === undefined || library === null) throw new Error('no source');
-    run.log.length = 0;
-    await source.framesAt(0);
-    expect(run.log).toEqual(['decode 4x2', ...reads(0, 300)]);
+    expect(pixelOf((await source.framesAt(0))[0]?.bytes ?? new Uint8Array())).toBe(byteOf(0));
     expect(library.manifest).not.toHaveProperty('seekArgs');
+    run.log.length = 0;
+    // Frame 300 is 299 frames ahead; the IDR picture before it (240) is ahead of the decoder.
+    expect(pixelOf((await source.framesAt(3_000_000))[0]?.bytes ?? new Uint8Array())).toBe(
+      byteOf(300),
+    );
+    expect(run.log).toEqual([
+      'idrs',
+      'close decoder',
+      'decode 4x2 from 2400000',
+      ...reads(240, 300),
+    ]);
+    expect(library.manifest.seekArgs).toEqual(videoSeekArgs('<input>', '<start>'));
+    await source.close();
+  });
+
+  it('reads on to a frame less than 256 ahead, or when no IDR picture lies ahead (D97)', async () => {
+    const near = fakeTools(LONG, 1000, EVERY_120);
+    const nearLibrary = await prepareVideos(fromStart(), [VIDEO_ASSET], near.tools);
+    const nearSource = await nearLibrary?.open();
+    if (nearSource === undefined || nearLibrary === null) throw new Error('no source');
+    await nearSource.framesAt(0);
+    near.log.length = 0;
+    // 255 frames ahead: below FIRST_SEEK_FRAMES, the decoder reads on.
+    expect(pixelOf((await nearSource.framesAt(2_550_000))[0]?.bytes ?? new Uint8Array())).toBe(
+      byteOf(255),
+    );
+    expect(near.log).toEqual(reads(1, 255));
+    expect(nearLibrary.manifest).not.toHaveProperty('seekArgs');
+    await nearSource.close();
+    // The only IDR picture is frame 0, behind the decoder: it reads on.
+    const far = fakeTools(LONG, 1000, [0]);
+    const farLibrary = await prepareVideos(fromStart(), [VIDEO_ASSET], far.tools);
+    const farSource = await farLibrary?.open();
+    if (farSource === undefined || farLibrary === null) throw new Error('no source');
+    await farSource.framesAt(0);
+    far.log.length = 0;
+    expect(pixelOf((await farSource.framesAt(3_000_000))[0]?.bytes ?? new Uint8Array())).toBe(
+      byteOf(300),
+    );
+    expect(far.log).toEqual(['idrs', ...reads(1, 300)]);
+    expect(farLibrary.manifest).not.toHaveProperty('seekArgs');
+    await farSource.close();
+  });
+
+  it('keeps the window it had when it skips ahead (D82.5, D97)', async () => {
+    const run = fakeTools(LONG, 1000, EVERY_120);
+    const library = await prepareVideos(fromStart(), [VIDEO_ASSET], run.tools);
+    const source = await library?.open();
+    if (source === undefined) throw new Error('no source');
+    await source.framesAt(1_300_000);
+    // Back to frame 125: a seek to the IDR picture of frame 120 opens the window.
+    await source.framesAt(1_250_000);
+    // Frame 400 is 274 frames ahead: a seek to the IDR picture of frame 360.
+    await source.framesAt(4_000_000);
+    run.log.length = 0;
+    // Frame 124 was read after the seek back and kept: no decode.
+    expect(pixelOf((await source.framesAt(1_240_000))[0]?.bytes ?? new Uint8Array())).toBe(
+      byteOf(124),
+    );
+    expect(run.log).toEqual([]);
     await source.close();
   });
 
@@ -500,7 +578,7 @@ describe('the first start of a decoder in an export (D88.3)', () => {
     };
     const library = await prepareVideos(startingAt(3_000_000), [VIDEO_ASSET], tools);
     const controller = new AbortController();
-    const source = await library?.open({ firstSeek: true, signal: controller.signal });
+    const source = await library?.open({ signal: controller.signal });
     if (source === undefined) throw new Error('no source');
     await source.framesAt(0);
     expect(signals).toEqual([controller.signal]);

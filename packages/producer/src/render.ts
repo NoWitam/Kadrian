@@ -76,13 +76,7 @@ import {
   type ProducerAssetResolver,
 } from './media-path.js';
 import { loadRuntimeBuild, type RuntimeBuild } from './runtime.js';
-import {
-  prepareVideos,
-  videoNodes,
-  type NodeVideoFrame,
-  type VideoLibrary,
-  type VideoOpenOptions,
-} from './video.js';
+import { prepareVideos, videoNodes, type NodeVideoFrame, type VideoLibrary } from './video.js';
 
 export interface RenderTimeouts {
   /** How long the page waits for a Custom HTML acknowledgement (D23.4). */
@@ -648,13 +642,9 @@ export function withWhiteClear(composition: ValidatedComposition): ValidatedComp
 /** The frame sequence of a browser from `launchChromium`. */
 export function chromiumSequence(
   chromium: LaunchedChromium,
-  options: RenderTimeouts &
-    Pick<JobOptions, 'signal'> &
-    Pick<RenderSessionOptions, 'capture'> &
-    Pick<VideoOpenOptions, 'firstSeek'>,
+  options: RenderTimeouts & Pick<JobOptions, 'signal'> & Pick<RenderSessionOptions, 'capture'>,
 ): FrameSequence {
-  const { ackTimeoutMs, pageTimeoutMs, presentationTimeoutMs, signal, capture, firstSeek } =
-    options;
+  const { ackTimeoutMs, pageTimeoutMs, presentationTimeoutMs, signal, capture } = options;
   return async (prepared, frames, deliver) => {
     const { composition, assets, runtime, videos } = prepared;
     throwIfCancelled(signal);
@@ -678,12 +668,8 @@ export function chromiumSequence(
     let source: Awaited<ReturnType<VideoLibrary['open']>> | null = null;
     try {
       throwIfCancelled(signal);
-      // An export's first decoder of a node may start by a seek (D88.3).
-      source =
-        (await videos?.open({
-          ...(firstSeek === undefined ? {} : { firstSeek }),
-          ...(signal === undefined ? {} : { signal }),
-        })) ?? null;
+      // A node's decoder may start late or skip ahead by a seek (D88.3, D97).
+      source = (await videos?.open(signal === undefined ? {} : { signal })) ?? null;
       await session.load(JSON.stringify(composition), assets);
       for (const { index, timeUs } of frames) {
         throwIfCancelled(signal);
@@ -790,7 +776,6 @@ async function framesOf(request: RenderRequest): Promise<RenderResult> {
     const { blockedRequests } = await chromiumSequence(chromium, {
       ...request,
       capture: 'reference',
-      firstSeek: false,
     })(prepared, grid, (frame) => {
       frames.push(frame);
       onProgress?.({

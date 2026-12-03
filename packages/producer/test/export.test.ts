@@ -1186,8 +1186,7 @@ describe('the one-pass export on a fake frame loop and FFmpeg (D29.3, D47.6)', (
     expect(manifest.capture).toBe('fast');
     // A video is drawn over white, and the manifest says so (D89.2).
     expect(manifest.clear).toBe('white');
-    // A node's first decoder may start by a seek in an export (D88.3).
-    expect(run.loops).toEqual([{ capture: 'fast', firstSeek: true }]);
+    expect(run.loops).toEqual([{ capture: 'fast' }]);
     expect(manifest.preset).toEqual({
       name: 'mp4-1080p',
       width: 1080,
@@ -1500,7 +1499,7 @@ describe('jobs of one render on a fake frame loop and FFmpeg (D47.3–D47.6)', (
     const middle = await segmentsJob(run, { fromUs: 2_000_000, toUs: 4_000_000 }, '/jobs/b');
     expect(late.manifest.segments.map(({ file }) => file)).toEqual(SEGMENT_NAMES.slice(2));
     // Every range job captures for speed and says so (D88.1, D88.2).
-    expect(run.loops).toEqual(Array(3).fill({ capture: 'fast', firstSeek: true }));
+    expect(run.loops).toEqual(Array(3).fill({ capture: 'fast' }));
     expect([late, early, middle].map(({ manifest }) => manifest.capture)).toEqual([
       'fast',
       'fast',

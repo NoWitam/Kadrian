@@ -73,21 +73,14 @@ export interface VideoLibrary {
   /**
    * What the render manifest records of the decode (D50.5), read after the
    * frames: `seekArgs` only once a frame loop of this library has gone back
-   * by a seek (D82.5), or started late by one (D88.3).
+   * by a seek (D82.5), or started late or skipped ahead by one (D88.3, D97).
    */
   readonly manifest: ManifestVideo;
   open(options?: VideoOpenOptions): Promise<VideoFrameSource>;
 }
 
-/** How a frame loop opens its decoders (D88.3). */
+/** How a frame loop opens its decoders. */
 export interface VideoOpenOptions {
-  /**
-   * Whether a node's first decoder may start by a seek: when its first frame
-   * is at or beyond `FIRST_SEEK_FRAMES`, at the IDR picture before it. Only an
-   * export and a range job ask for it; without it every decoder starts at
-   * frame 0, as before D88.
-   */
-  readonly firstSeek?: boolean;
   /** The job's signal, which the scan for IDR pictures takes (D48.2, D88.3). */
   readonly signal?: AbortSignal;
 }
@@ -100,10 +93,11 @@ export interface VideoOpenOptions {
 export const DECODE_WINDOW_FRAMES = 64;
 
 /**
- * The source frame from which a node's first decoder in an export starts by a
- * seek (D88.3): four windows of `DECODE_WINDOW_FRAMES`, just above the
- * default distance of key pictures of libx264 (250). A constant of source
- * frames, never of a measured time.
+ * The source frame from which a node's first decoder starts by a seek (D88.3),
+ * and the distance ahead of its decoder from which a node skips ahead by one
+ * (D97): four windows of `DECODE_WINDOW_FRAMES`, just above the default
+ * distance of key pictures of libx264 (250). A constant of source frames,
+ * never of a measured time.
  */
 export const FIRST_SEEK_FRAMES = 256;
 
@@ -360,9 +354,13 @@ async function openFrameSource(
    * seeks to the IDR picture before the frame (D82.5), or starts again from
    * frame 0 when that picture is the first or none is known, and from then on
    * keeps a window of the frames it read, so a clip shown backwards decodes
-   * each group of pictures once while the group is at most 64 frames. With
-   * `firstSeek`, its first decoder starts the same way when the frame is at or
-   * beyond `FIRST_SEEK_FRAMES`, and keeps no window (D88.3).
+   * each group of pictures once while the group is at most 64 frames. Its
+   * first decoder starts the same way when the frame is at or beyond
+   * `FIRST_SEEK_FRAMES`, and keeps no window (D88.3). A frame at least
+   * `FIRST_SEEK_FRAMES` ahead of the decoder is reached by a seek to the IDR
+   * picture before it when that picture is ahead of the decoder; the window
+   * stays as it was (D97). Every frame loop reads so: an export, a range job,
+   * `renderFrames`, and a still.
    */
   const frameOf = async (
     node: VideoNode,
@@ -380,10 +378,15 @@ async function openFrameSource(
     const file = files.get(node.assetId) ?? '';
     let rgb = state.window?.get(index) ?? null;
     if (rgb === null) {
-      /** A decoder at the IDR picture before the frame, or at frame 0 (D82.5). */
-      const startAt = async (): Promise<void> => {
-        const idrs = await seeking.idrTimestamps(node.assetId, file, options.signal);
-        const start = idrFrameBefore(probe.timestamps, idrs, index);
+      /** The IDR picture at or before the frame, or frame 0 (D82.5). */
+      const idrBefore = async (): Promise<number> =>
+        idrFrameBefore(
+          probe.timestamps,
+          await seeking.idrTimestamps(node.assetId, file, options.signal),
+          index,
+        );
+      /** A decoder at source frame `start`: by a seek, or from frame 0 (D82.5). */
+      const startAt = (start: number): void => {
         const startUs = start === 0 ? null : startUsOf(probe, start);
         if (startUs === null) {
           state.decoder = tools.decodeVideo(file, probe.width, probe.height);
@@ -395,18 +398,21 @@ async function openFrameSource(
         }
       };
       if (state.decoder === null) {
-        if (options.firstSeek === true && index >= FIRST_SEEK_FRAMES) {
-          // The first start of an export seeks; the window stays closed (D88.3).
-          await startAt();
-        } else {
-          state.decoder = tools.decodeVideo(file, probe.width, probe.height);
-          state.position = 0;
-        }
+        // A late first frame starts by a seek; the window stays closed (D88.3).
+        startAt(index >= FIRST_SEEK_FRAMES ? await idrBefore() : 0);
       } else if (index < state.position) {
         state.decoder.close();
         state.decoder = null;
         state.window = new Map();
-        await startAt();
+        startAt(await idrBefore());
+      } else if (index - state.position >= FIRST_SEEK_FRAMES) {
+        // Far ahead: a seek when the IDR picture before the frame is ahead (D97).
+        const start = await idrBefore();
+        if (start > state.position) {
+          state.decoder.close();
+          state.decoder = null;
+          startAt(start);
+        }
       }
       const { decoder, window } = state;
       if (decoder === null) throw new Error('A node has no decoder after its start.');

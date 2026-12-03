@@ -135,6 +135,7 @@ first, so that the schema step only wires what is already proven.
 |    52 | PR-109 | D96.3, D96.4: schema `0.35`, the heads of a stroke           | `0.35` | yes           | yes         | yes | L    |
 |    53 | PR-110 | D96.5: four commands of points and their tools               | —      | —             | —           | —   | M    |
 |    54 | PR-111 | D96: the host guide, a showcase, and `v0.17.0`               | —      | —             | —           | —   | S    |
+|    55 | PR-112 | D97: every frame loop skips ahead by a seek, `v0.17.1`       | —      | —             | —           | yes | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1133,6 +1134,25 @@ approval of each.
   steps from `0.33`, dashes in pixels, heads, and the commands of points
   (sections 2, 5, and 6). The tag is the owner's.
 
+### PR-112 — every frame loop skips ahead by a seek: D97
+
+A host's AI editor reads a sheet of frames of the film it cut, and every sheet
+of a film cut from a long recording ran past its limit of 240 s, because
+`renderFrames` decoded each video node from frame 0 (D88.3 left it there). The
+owner approved the fix on 2026-12-03.
+[D97](../adr/D97-every-frame-loop-skips-ahead-by-a-seek.md) gives every frame
+loop the first start by a seek of D88.3 and adds a skip ahead by the same seek.
+
+- **PR-112** (D97): the option `firstSeek` of the frame loop removed, so
+  `renderFrames`, a still, and the Custom HTML check start late by a seek as
+  an export does; a node skips ahead by a seek to a frame 256 or more source
+  frames ahead when the IDR picture before it is ahead of the decoder; unit
+  tests of the decoder's reads and a pinned test of `renderFrames` against a
+  read on from frame 0; every package at `0.17.1` for the patch release
+  `v0.17.1`, whose tag the owner pushes from `main`. No schema, runtime
+  build, Player dist tree, golden frame, or parity record changes. Status:
+  proposed; D97 waits for the owner's acceptance.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1203,6 +1223,9 @@ approval of each.
   a fixture of heads with golden frames, so `REQUIRED_PINNED_FILES` and the
   Q14 artifact list grow if it enters as a pinned file of its own. PR-107,
   PR-110, and PR-111 change no runtime build or Player dist tree.
+- PR-112 (D97) changes no runtime build, Player dist tree, golden frame, or
+  parity record. It adds a test to an existing pinned file, so
+  `REQUIRED_PINNED_FILES` does not change.
 
 ## Debts carried into this phase
 
@@ -1244,4 +1267,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it.
