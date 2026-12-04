@@ -1,6 +1,6 @@
 /**
  * A video node with alpha from a second video asset in the Producer and in
- * the Player (D99, PR-115 and PR-116), in pinned Chromium with the pinned
+ * the Player (D99, PR-115 to PR-117), in pinned Chromium with the pinned
  * FFmpeg:
  *
  * - a cut-out alone in a transparent document is, in every frame, the picture
@@ -18,9 +18,12 @@
  *   merges and shows the Producer's page, refuses each wrong pair with the
  *   code, reasons, asset, and words of the Producer, on a load and on an
  *   update, as `inspectVideoAlpha` says beforehand (but for the one file it
- *   does not read at all, D79.3), shows a node with alpha
- *   by the path of a sought frame while a film plays, and its parity on the
- *   composition of alpha is measured against the golden frames (D99.6, D33).
+ *   does not read at all, D79.3), merges in a worker, from two streams, the
+ *   bytes of the sought path, and shows a playing frame of a node with alpha
+ *   as the sought frame, at its own size over each background (PR-117); its
+ *   parity on the composition of alpha is measured against the golden frames,
+ *   and the frames per second of a film of 1080 × 1920 are recorded (D99.6,
+ *   D99.9, D33).
  *
  * Skipped without `KADRION_FFMPEG` and `KADRION_FFPROBE`; required where the
  * run is pinned.
@@ -49,6 +52,7 @@ import {
   alphaComposition,
   alphaGoldenTimestamps,
   generateReferenceAssets,
+  ROTATED_VIDEO_FIXTURES,
   VIDEO_FIXTURE,
   videoComposition,
 } from '@kadrion/test-fixtures';
@@ -72,14 +76,15 @@ import {
   encodedMatte,
   mergeRgba,
   pictureDecodeArgs,
+  turned,
   withOption,
+  withoutOption,
 } from './alpha-probe.js';
 import {
   closeConformanceHost,
   openConformanceHost,
   playback,
   playerFailure,
-  playerState,
   playerWarnings,
   seekAndCapture,
   type ConformanceHost,
@@ -799,64 +804,420 @@ describe.skipIf(!available)('a video node with alpha in the Producer and the Pla
       }
     }, 900_000);
 
-    it('shows a node with alpha by the path of a sought frame while a film plays, the same pixels as after a pause (D99.6)', async () => {
-      const host = await openConformanceHost(chromium, JSON.stringify(overWhite()), sent(), {
-        manualClock: true,
-      });
-      const rows: { timeUs: number; differingPixels: number; maxChannelDifference: number }[] = [];
-      try {
-        // Source frames on both sides of the IDR samples at 1 s and 2 s.
-        for (const frame of [2, 24, 26, 49, 51, 70]) {
-          const timeUs = frameToTimeUs(frame, 25);
-          await host.page.evaluate(
-            (time) =>
-              (
-                window as unknown as { conformance: { seek(t: number): Promise<void> } }
-              ).conformance.seek(time),
-            frameToTimeUs(frame - 1, 25),
-          );
-          await playback(host, 'play');
-          await playback(host, { advanceMs: 0 });
-          await playback(host, { advanceMs: 40 });
-          await host.page.waitForFunction(
-            (time) =>
-              (
-                window as unknown as { conformance: { state(): { timeUs: number | null } } }
-              ).conformance.state().timeUs === time,
-            timeUs,
-          );
-          await awaitPresented(host.page, 5_000);
-          expect((await playerState(host)).status, String(timeUs)).toBe('playing');
-          const playing = await shownNode(host);
-          expect(playing?.tag, String(timeUs)).toBe('img');
-          const played = await captureFrame(host.page, host.width, host.height);
-          await playback(host, 'pause');
-          await host.page.waitForFunction(
-            () =>
-              (
-                window as unknown as { conformance: { state(): { status: string } } }
-              ).conformance.state().status === 'ready',
-          );
-          await awaitPresented(host.page, 5_000);
-          const sought = await captureFrame(host.page, host.width, host.height);
-          expect((await shownNode(host))?.source, String(timeUs)).toBe(playing?.source);
-          const metric = measure(decodePng(played), decodePng(sought));
+    it('merges in a worker, from two streams, every frame into the bytes of the sought path: MP4, Matroska, and turned (D99.6, D99.9)', async () => {
+      const turnedBy = ROTATED_VIDEO_FIXTURES[0];
+      if (turnedBy === undefined) throw new Error('No turned fixture.');
+      const pairs = [
+        { name: 'MP4', picture, alpha },
+        {
+          name: 'Matroska',
+          picture: await remuxed(ffmpeg, picture, 'mkv', []),
+          alpha: await remuxed(ffmpeg, alpha, 'mkv', []),
+        },
+        {
+          name: turnedBy.name,
+          picture: await turned(ffmpeg, picture, turnedBy.display),
+          alpha: await turned(ffmpeg, alpha, turnedBy.display),
+        },
+      ];
+      const rows: {
+        name: string;
+        frames: number;
+        bytesPerFrame: number;
+        /** Bytes of a worker's bitmap that are not the bytes its function gives. */
+        differingFromFunction: number;
+        /** Frames whose worker's bitmap is not the RGBA of the PNG of the sought path. */
+        framesDifferingFromSought: number;
+        alphaLevels: number;
+        restarts: number[];
+      }[] = [];
+      for (const pair of pairs) {
+        const hashes = { picture: sha256(pair.picture), alpha: sha256(pair.alpha) };
+        const text = JSON.stringify(cutOut(SIZE, hashes));
+        const host = await openConformanceHost(chromium, text, sent(pair));
+        try {
+          expect(await playerFailure(host), pair.name).toBeNull();
+          // Run in the page as a string: the Player's own modules, as the host serves them.
+          const shown = await host.page.evaluate<{
+            error?: string;
+            width: number;
+            height: number;
+            frames: { png: string; sha256: string; differing: number }[];
+            restarts: number[];
+          }>(`(async () => {
+            const args = ${JSON.stringify({
+              picture: Buffer.from(pair.picture).toString('base64'),
+              alpha: Buffer.from(pair.alpha).toString('base64'),
+              hashes,
+              text,
+            })};
+            const player = await import('/pkg/player/video.js');
+            const { VideoStream } = await import('/pkg/player/stream.js');
+            const { createConversionPool } = await import('/pkg/player/pool.js');
+            const { shownRgba } = await import('/pkg/player/convert.js');
+            const schema = await import('/pkg/schema/index.js');
+            const bytesOf = (text) => Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+            const read = async (id, contentHash, bytes) =>
+              player.readVideo(
+                await player.verifyVideo({ id, type: 'video', contentHash }, () => ({ bytes, mediaType: 'video/mp4' }), Blob),
+              );
+            const picture = await read('asset-video', args.hashes.picture, bytesOf(args.picture));
+            const alpha = await read('asset-video-alpha', args.hashes.alpha, bytesOf(args.alpha));
+            const validated = schema.validateComposition(JSON.parse(args.text));
+            if (!validated.ok) return { error: 'invalid document' };
+            const composition = validated.composition;
+            const sought = player.createVideoFrameSource(
+              window,
+              new Map([[picture.contentHash, picture], [alpha.contentHash, alpha]]),
+              new player.RunCache(),
+            );
+            const pool = createConversionPool(window);
+            if (pool === null || !(await pool.start())) return { error: 'no worker started' };
+            const codecs = player.codecsOf(window);
+            const count = picture.track.samples.length;
+            const upcoming = (index) => [1, 2, 3, 4, 5, 6].map((ahead) => index + ahead).filter((at) => at < count);
+            // The two streams of a playing node with alpha, as playback.ts makes them.
+            const pictures = new VideoStream({ codecs, video: picture, upcoming, convert: (planes) => Promise.resolve(planes), release() {} });
+            const mattes = new VideoStream({ codecs, video: alpha, upcoming, convert: (planes) => Promise.resolve(player.alphaPlaneOf(alpha, planes)), release() {} });
+            // The bytes of a bitmap, exactly: a texture that keeps straight alpha, read back.
+            const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
+            if (gl === null) return { error: 'no webgl2' };
+            const texture = gl.createTexture();
+            const target = gl.createFramebuffer();
+            const bytesOfBitmap = (bitmap) => {
+              gl.bindTexture(gl.TEXTURE_2D, texture);
+              gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+              gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+              gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+              gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+              gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+              const out = new Uint8Array(bitmap.width * bitmap.height * 4);
+              gl.readPixels(0, 0, bitmap.width, bitmap.height, gl.RGBA, gl.UNSIGNED_BYTE, out);
+              return out;
+            };
+            const hex = async (bytes) =>
+              [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+            const base64 = (bytes) => {
+              let text = '';
+              for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+              return btoa(text);
+            };
+            const frames = [];
+            let width = 0;
+            let height = 0;
+            for (let index = 0; index < count; index += 1) {
+              const [planes, matte] = await Promise.all([pictures.frame(index), mattes.frame(index)]);
+              const job = { ...player.jobOf(picture, planes), alpha: matte };
+              // What the worker's function gives for copies of the planes the job transfers.
+              const expected = shownRgba({ ...job, data: job.data.slice(), alpha: { ...matte, data: matte.data.slice() } }).rgba;
+              const bitmap = await pool.convert(job);
+              width = bitmap.width;
+              height = bitmap.height;
+              const given = bytesOfBitmap(bitmap);
+              bitmap.close();
+              let differing = given.length === expected.length ? 0 : -1;
+              for (let at = 0; differing >= 0 && at < given.length; at += 1) {
+                if (given[at] !== expected[at]) differing += 1;
+              }
+              const [entry] = await sought.framesAt(composition, schema.frameToTimeUs(index, composition.fps));
+              frames.push({ png: base64(new Uint8Array(entry.bytes)), sha256: await hex(given), differing });
+            }
+            const restarts = [pictures.restarts, mattes.restarts];
+            pictures.close();
+            mattes.close();
+            pool.close();
+            return { width, height, frames, restarts };
+          })()`);
+          expect(shown.error, pair.name).toBeUndefined();
+          const levels = new Set<number>();
+          let differingFromFunction = 0;
+          let framesDifferingFromSought = 0;
+          for (const frame of shown.frames) {
+            differingFromFunction += frame.differing === 0 ? 0 : Math.abs(frame.differing);
+            const png = new Uint8Array(Buffer.from(frame.png, 'base64'));
+            expect(png[25], pair.name).toBe(6);
+            const image = decodePng(png);
+            expect([image.width, image.height], pair.name).toEqual([shown.width, shown.height]);
+            for (let at = 3; at < image.data.length; at += 4) levels.add(image.data[at] ?? -1);
+            if (sha256(image.data) !== `sha256:${frame.sha256}`) framesDifferingFromSought += 1;
+          }
           rows.push({
-            timeUs,
-            differingPixels: metric.differingPixels,
-            maxChannelDifference: metric.maxChannelDifference,
+            name: pair.name,
+            frames: shown.frames.length,
+            bytesPerFrame: shown.width * shown.height * 4,
+            differingFromFunction,
+            framesDifferingFromSought,
+            alphaLevels: levels.size,
+            restarts: shown.restarts,
           });
+        } finally {
+          await closeConformanceHost(host);
         }
-        expect(await playerWarnings(host)).toEqual([]);
-      } finally {
-        await closeConformanceHost(host);
       }
-      writeReport(join('alpha', 'player-playing.json'), rows);
+      writeReport(join('alpha', 'player-worker.json'), rows);
       for (const row of rows) {
-        expect(row.differingPixels, String(row.timeUs)).toBe(0);
-        expect(row.maxChannelDifference, String(row.timeUs)).toBe(0);
+        expect(row.frames, row.name).toBe(VIDEO_FIXTURE.frames);
+        expect(row.alphaLevels, row.name).toBe(256);
+        // One decoder for each asset for the whole read.
+        expect(row.restarts, row.name).toEqual([1, 1]);
+        expect(row.differingFromFunction, row.name).toBe(0);
+        expect(row.framesDifferingFromSought, row.name).toBe(0);
       }
-    }, 600_000);
+    }, 900_000);
+
+    /** The cut-out in a box, over what lies under it in a document of 640 by 360. */
+    const playedDocument = (
+      under: 'white' | 'colour' | 'image' | 'video',
+      box: { readonly width: number; readonly height: number; readonly fit: string },
+    ): Draft => {
+      const draft = cutOut({ width: 640, height: 360 });
+      const [scene] = draft.scenes;
+      const [node] = scene?.nodes ?? [];
+      const source = (structuredClone(alphaComposition) as Draft).scenes[0]?.nodes ?? [];
+      const lower = (id: string, edit: Record<string, unknown> = {}): Record<string, unknown> => {
+        const found = source.find((candidate) => candidate['id'] === id);
+        if (found === undefined) throw new Error(`No node ${id}.`);
+        return { ...found, durationUs: draft.durationUs, ...edit };
+      };
+      if (scene === undefined || node === undefined) throw new Error('No cut-out.');
+      const beneath =
+        under === 'colour'
+          ? [lower('alpha-background')]
+          : under === 'image'
+            ? [lower('alpha-backdrop')]
+            : under === 'video'
+              ? // Another video under it: an opaque clip of the same picture, half a second ahead.
+                [lower('use-clip', { ...SIZE, sourceStartUs: 0, position: { x: 0, y: 0 } })]
+              : [];
+      scene.nodes = [...beneath, { ...node, ...box }];
+      return { ...draft, clear: 'white' };
+    };
+
+    it('shows a playing frame of a node with alpha as the page shows the sought frame: gated at its own size over each background, measured scaled (D99.9, D87.6)', async () => {
+      const own = { ...SIZE, fit: 'fill' };
+      const variants: {
+        name: string;
+        under: 'white' | 'colour' | 'image' | 'video';
+        box: { width: number; height: number; fit: string };
+        gated: boolean;
+      }[] = [
+        { name: 'own size, over white', under: 'white', box: own, gated: true },
+        { name: 'own size, over a colour', under: 'colour', box: own, gated: true },
+        { name: 'own size, over an image', under: 'image', box: own, gated: true },
+        { name: 'own size, over another video', under: 'video', box: own, gated: true },
+        {
+          name: 'half its size',
+          under: 'colour',
+          box: { width: 160, height: 90, fit: 'fill' },
+          gated: false,
+        },
+        {
+          name: 'twice its size',
+          under: 'colour',
+          box: { width: 640, height: 360, fit: 'fill' },
+          gated: false,
+        },
+        {
+          name: 'cropped',
+          under: 'colour',
+          box: { width: 160, height: 160, fit: 'cover' },
+          gated: false,
+        },
+      ];
+      const rows: {
+        name: string;
+        timeUs: number;
+        differingPixels: number;
+        maxChannelDifference: number;
+      }[] = [];
+      const tagOf = (host: ConformanceHost, id: string): Promise<string | undefined> =>
+        host.renderFrame.evaluate(
+          (nodeId) => document.querySelector(`[data-kadrion-node="${nodeId}"]`)?.localName,
+          id,
+        );
+      for (const { name, under, box } of variants) {
+        const host = await openConformanceHost(
+          chromium,
+          JSON.stringify(playedDocument(under, box)),
+          sent(),
+          { manualClock: true },
+        );
+        try {
+          expect(await playerFailure(host), name).toBeNull();
+          // Source frames on both sides of the IDR samples at 1 s and 2 s.
+          for (const frame of [2, 24, 26, 49, 51, 70]) {
+            const timeUs = frameToTimeUs(frame, 25);
+            await host.page.evaluate(
+              (time) =>
+                (
+                  window as unknown as { conformance: { seek(t: number): Promise<void> } }
+                ).conformance.seek(time),
+              frameToTimeUs(frame - 1, 25),
+            );
+            await playback(host, 'play');
+            await playback(host, { advanceMs: 0 });
+            await playback(host, { advanceMs: 40 });
+            await host.page.waitForFunction(
+              (time) =>
+                (
+                  window as unknown as { conformance: { state(): { timeUs: number | null } } }
+                ).conformance.state().timeUs === time,
+              timeUs,
+            );
+            await awaitPresented(host.page, 5_000);
+            // A bitmap on a canvas: the node with alpha has its streams and its worker's job.
+            expect(await tagOf(host, NODE), `${name} ${String(timeUs)}`).toBe('canvas');
+            const played = await captureFrame(host.page, host.width, host.height);
+            await playback(host, 'pause');
+            await host.page.waitForFunction(
+              () =>
+                (
+                  window as unknown as { conformance: { state(): { status: string } } }
+                ).conformance.state().status === 'ready',
+            );
+            await expect.poll(() => tagOf(host, NODE)).toBe('img');
+            await awaitPresented(host.page, 5_000);
+            const sought = await captureFrame(host.page, host.width, host.height);
+            const metric = measure(decodePng(played), decodePng(sought));
+            rows.push({
+              name,
+              timeUs,
+              differingPixels: metric.differingPixels,
+              maxChannelDifference: metric.maxChannelDifference,
+            });
+          }
+          expect(await playerWarnings(host), name).toEqual([]);
+        } finally {
+          await closeConformanceHost(host);
+        }
+      }
+      const file = writeReport(join('alpha', 'player-playing.json'), rows);
+      console.info(`Playing frames of a node with alpha against sought frames: ${file}`);
+      for (const row of rows) {
+        if (variants.find((variant) => variant.name === row.name)?.gated !== true) continue;
+        expect(row.differingPixels, `${row.name} ${String(row.timeUs)}`).toBe(0);
+        expect(row.maxChannelDifference, `${row.name} ${String(row.timeUs)}`).toBe(0);
+      }
+    }, 900_000);
+
+    it('records the frames per second of a film of 1080 × 1920 with an opaque clip and its cut-out, under the clock of the Player (D99.6)', async () => {
+      const film = { width: 1080, height: 1920 } as const;
+      // Eight seconds, as the film D87 measured its rates with: the start of the streams is a small part of it.
+      const seconds = 8;
+      const size = `${String(film.width)}x${String(film.height)}`;
+      // Encoded with the assembly of this machine, so the bytes are not pinned; nothing is compared with them.
+      const large = await encodedMatte(ffmpeg, '', (given) => [
+        ...['-nostdin', '-v', 'error', '-y', '-f', 'lavfi'],
+        ...['-i', `testsrc2=size=${size}:rate=25:duration=${String(seconds)}`, '-map', '0:v:0'],
+        ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-g', '25', '-bf', '2'],
+        ...['-pix_fmt', 'yuv420p', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'mp4'],
+        given.at(-1) ?? '',
+      ]);
+      const largeMatte = await encodedMatte(
+        ffmpeg,
+        `${ALPHA_FIXTURE_SOURCE.replace('duration=3', `duration=${String(seconds)}`)},scale=${String(film.width)}:${String(film.height)}:flags=bicubic`,
+        (given) => withoutOption('-x264-params')(withoutOption('-cpuflags')(given)),
+      );
+      const pair = { picture: large, alpha: largeMatte };
+      // At the rate of the source, which two workers of this container do not reach at this
+      // size (D99, PR-114), and at a rate they do.
+      const films = [25, 10].flatMap((fps) =>
+        (['an opaque clip', 'its cut-out', 'an opaque clip and its cut-out'] as const).map(
+          (kind) => {
+            const draft = cutOut(
+              film,
+              { picture: sha256(large), alpha: sha256(largeMatte) },
+              seconds * 1_000_000,
+            );
+            const [scene] = draft.scenes;
+            const [node] = scene?.nodes ?? [];
+            if (scene === undefined || node === undefined) throw new Error('No cut-out.');
+            const cut = { ...node, ...film };
+            const opaque = { ...cut, id: 'film-opaque', alpha: { kind: 'none' } };
+            scene.nodes =
+              kind === 'an opaque clip' ? [opaque] : kind === 'its cut-out' ? [cut] : [opaque, cut];
+            return {
+              name: `${kind}, a film of ${String(fps)} fps`,
+              fps,
+              document: { ...draft, fps, clear: 'white' },
+            };
+          },
+        ),
+      );
+      const rows: {
+        name: string;
+        fps: number;
+        /** Distinct film frames shown in each pass of the eight seconds. */
+        framesShown: number[];
+        framesPerSecond: number[];
+        warnings: string[];
+      }[] = [];
+      for (const { name, fps, document } of films) {
+        const host = await openConformanceHost(chromium, JSON.stringify(document), sent(pair));
+        try {
+          expect(await playerFailure(host), name).toBeNull();
+          const pass = (): Promise<{ frames: number; milliseconds: number }> =>
+            host.page.evaluate(
+              `(async () => {
+                const { conformance } = window;
+                // After the pause of the pass before, the Player still shows the frame of its time.
+                for (let attempt = 0; ; attempt += 1) {
+                  try {
+                    await conformance.seek(0);
+                    break;
+                  } catch (error) {
+                    if (attempt === 400) throw error;
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                  }
+                }
+                const seen = new Set();
+                const started = performance.now();
+                conformance.play();
+                let last = started;
+                // Until the film ended: the clock shows the frames it has time for, to the last one.
+                while (performance.now() - started < 60000) {
+                  await new Promise((resolve) => requestAnimationFrame(resolve));
+                  const { status, timeUs } = conformance.state();
+                  if (timeUs !== null && !seen.has(timeUs)) {
+                    seen.add(timeUs);
+                    last = performance.now();
+                  }
+                  if (status !== 'playing' && status !== 'waiting' && seen.size > 1) break;
+                }
+                conformance.pause();
+                return { frames: seen.size, milliseconds: last - started };
+              })()`,
+            );
+          // Once to warm the decoders and the workers, then three times measured.
+          await pass();
+          const passes = [await pass(), await pass(), await pass()];
+          rows.push({
+            name,
+            fps,
+            framesShown: passes.map(({ frames }) => frames),
+            framesPerSecond: passes.map(
+              ({ frames, milliseconds }) =>
+                Math.round(((frames - 1) / Math.max(milliseconds, 1)) * 100_000) / 100,
+            ),
+            warnings: await playerWarnings(host),
+          });
+        } finally {
+          await closeConformanceHost(host);
+        }
+      }
+      const file = writeReport(join('alpha', 'player-rate.json'), {
+        environment: { pinned: pinnedRun(chromium).pinned, chromium: chromium.reportedVersion },
+        film: { ...film, sourceFps: 25, seconds },
+        rows,
+      });
+      console.info(`Frames per second of a film with a cut-out: ${file}`);
+      // A record, not a gate: the times are those of this machine beside whatever else it did.
+      for (const row of rows) {
+        expect(row.warnings, row.name).toEqual([]);
+        for (const frames of row.framesShown) expect(frames, row.name).toBeGreaterThan(1);
+      }
+    }, 900_000);
 
     it('measures parity of the composition of alpha against its committed golden frames, gated in the pinned environment (D33, D34, D51.6)', async () => {
       rmSync(join(OUTPUT_DIRECTORY, RECORD), { force: true });

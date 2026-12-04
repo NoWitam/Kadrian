@@ -173,6 +173,16 @@ export class VideoStream<T> {
     return entry.promise;
   }
 
+  /**
+   * The converted frame of `index` if the stream holds or awaits it, without
+   * asking for it: the frame asked for last and the frames beyond it stay as
+   * they are. For a second reader of the frames the clock will ask for next
+   * (D99.6).
+   */
+  peek(index: number): Promise<T> | undefined {
+    return this.closed || this.failure !== null ? undefined : this.entries.get(index)?.promise;
+  }
+
   /** Whether the stream was closed, read afresh after an `await`. */
   private ended(): boolean {
     return this.closed;

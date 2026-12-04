@@ -3,11 +3,13 @@
  * node that is not reversed gets a stream (`stream.ts`) whose frames the pool
  * of workers converts (`pool.ts`), and gives the page its frame as an
  * `ImageBitmap`; a reversed clip (D82.4) keeps the path of D51 and gives image
- * bytes, as a sought frame does, and so does a node with alpha until it has a
- * second stream (D99.6). The stream holds the bitmap of the frame a
- * node shows until the node shows another, so the message carries a copy of
- * it (the page receives a structured clone), and every message has exactly
- * one frame per active node (D50.4). A seek, a pause, or an update ends every
+ * bytes, as a sought frame does. A node with alpha that is not reversed has a
+ * second stream over its alpha asset, asked for the same indices, and one job
+ * of a worker takes the planes of the picture and the luma plane of the alpha
+ * and gives a bitmap whose alpha is that luma (D99.6). The bitmap of the
+ * frame a node shows is held until the node shows another, so the message
+ * carries a copy of it (the page receives a structured clone), and every
+ * message has exactly one frame per active node (D50.4). A seek, a pause, or an update ends every
  * stream (`close`); the next playing frame starts them again. Neither the
  * frames kept for seeks nor the runs of D82.4 are read or filled here.
  */
@@ -22,11 +24,16 @@ import {
   type ValidatedComposition,
 } from '@kadrion/schema';
 
-import { PlayerError, withAsset } from './errors.js';
+import type { AlphaPlane } from './convert.js';
+import { PlayerError, withAsset, type PlayerErrorAsset } from './errors.js';
 import { PoolClosed, type ConversionPool } from './pool.js';
 import { STREAM_AHEAD, StreamSuperseded, VideoStream, type StreamCodecs } from './stream.js';
 import {
+  alphaAssetOf,
+  alphaPlaneOf,
   jobOf,
+  undecodable,
+  type DecodedPlanes,
   type VerifiedVideo,
   type VideoFrameMessage,
   type VideoFrameSource,
@@ -48,12 +55,133 @@ export interface PlaybackFrameSource {
   close(): void;
 }
 
+/** The bitmaps of one playing node: of one stream, or of the two of a node with alpha. */
+interface FrameReader {
+  /** The bitmap of presentation index `index`, held until a later one is asked for. */
+  frame(index: number): Promise<ImageBitmap>;
+  close(): void;
+}
+
 interface Streamed {
-  readonly stream: VideoStream<ImageBitmap>;
-  readonly contentHash: string;
+  readonly reader: FrameReader;
+  /** The content hash of the picture, and of the alpha after a space for a node with alpha. */
+  readonly key: string;
   /** The film's time of the frame asked for last, which `upcoming` counts from. */
   timeUs: number;
   placed: PlacedVideo;
+}
+
+/** A bitmap of a node with alpha, merged ahead of the clock or when it asks. */
+interface Merged {
+  readonly promise: Promise<ImageBitmap>;
+  /** A stream let go of a plane before the job was sent: nothing was used up, so it is made again. */
+  lost: boolean;
+  /** Let go before its job ended: the bitmap is closed when it comes. */
+  dropped: boolean;
+}
+
+/**
+ * The bitmaps of a node with alpha (D99.6): two streams, one over each asset,
+ * asked for the same indices, whose frames stay planes until one job of a
+ * worker takes the planes of the picture and the luma plane of the alpha.
+ * The jobs of the frames the clock asks for next are sent as both streams
+ * give their frames, so a bitmap is as far ahead as that of an opaque node.
+ * Either stream starts again by itself (the two assets have IDR pictures of
+ * their own); what was merged stays, and what was not is merged when the
+ * clock asks.
+ */
+function pairedReader(
+  streams: {
+    readonly picture: VideoStream<DecodedPlanes>;
+    readonly alpha: VideoStream<AlphaPlane>;
+  },
+  video: VerifiedVideo,
+  alphaAsset: PlayerErrorAsset,
+  pool: ConversionPool,
+  upcoming: () => readonly number[],
+): FrameReader {
+  const { picture, alpha } = streams;
+  const merged = new Map<number, Merged>();
+  const drop = (entry: Merged): void => {
+    entry.dropped = true;
+    void entry.promise.then(
+      (bitmap) => {
+        bitmap.close();
+      },
+      () => undefined,
+    );
+  };
+  const mergeOf = (
+    at: number,
+    planes: Promise<DecodedPlanes>,
+    matte: Promise<AlphaPlane>,
+  ): Merged => {
+    let sent = false;
+    const entry: Merged = {
+      lost: false,
+      dropped: false,
+      promise: Promise.all([planes, matte])
+        .then(([given, luma]) => {
+          sent = true;
+          return pool.convert({ ...jobOf(video, given), alpha: luma });
+        })
+        .catch((reason: unknown) => {
+          if (!sent && reason instanceof StreamSuperseded) entry.lost = true;
+          // As for an opaque node: a pool that refuses the job ends the frame, not the film (D87.2).
+          if (reason instanceof PoolClosed) throw new StreamSuperseded();
+          if (reason instanceof PlayerError || reason instanceof StreamSuperseded) throw reason;
+          throw undecodable(
+            video,
+            `frame ${String(at)} cannot be converted: ${reason instanceof Error ? reason.message : String(reason)}`,
+          );
+        }),
+    };
+    // A bitmap nobody awaits any more is no unhandled rejection.
+    entry.promise.catch(() => undefined);
+    return entry;
+  };
+  /** What fails of the alpha asset names the alpha asset (D61.4). */
+  const ofAlpha = <T>(promise: Promise<T>): Promise<T> =>
+    promise.catch((reason: unknown) => {
+      throw reason instanceof PlayerError ? withAsset(reason, alphaAsset) : reason;
+    });
+  return {
+    async frame(index) {
+      for (const [at, entry] of merged) {
+        if (at < index) {
+          merged.delete(at);
+          drop(entry);
+        }
+      }
+      // Both streams move to the frame, each from its own IDR picture.
+      const [planes, matte] = await Promise.all([
+        picture.frame(index),
+        ofAlpha(alpha.frame(index)),
+      ]);
+      let entry = merged.get(index);
+      if (entry === undefined || entry.lost) {
+        entry = mergeOf(index, Promise.resolve(planes), Promise.resolve(matte));
+        merged.set(index, entry);
+      }
+      const ahead = [...new Set(upcoming().filter((at) => at > index))]
+        .sort((a, b) => a - b)
+        .slice(0, picture.ahead);
+      for (const at of ahead) {
+        if (merged.get(at)?.lost === false) continue;
+        const [next, nextMatte] = [picture.peek(at), alpha.peek(at)];
+        if (next !== undefined && nextMatte !== undefined) {
+          merged.set(at, mergeOf(at, next, ofAlpha(nextMatte)));
+        }
+      }
+      return entry.promise;
+    },
+    close() {
+      picture.close();
+      alpha.close();
+      for (const entry of merged.values()) drop(entry);
+      merged.clear();
+    },
+  };
 }
 
 /** The presentation index a placed video node shows at the film's time `timeUs`, or `null`. */
@@ -77,40 +205,42 @@ export function createPlaybackFrameSource(
 ): PlaybackFrameSource {
   const streams = new Map<string, Streamed>();
   const close = (): void => {
-    for (const { stream } of streams.values()) stream.close();
+    for (const { reader } of streams.values()) reader.close();
     streams.clear();
   };
   const streamOf = (
     composition: ValidatedComposition,
     placed: PlacedVideo,
     video: VerifiedVideo,
+    alpha: { readonly video: VerifiedVideo; readonly asset: PlayerErrorAsset } | null,
   ): Streamed => {
+    const key =
+      alpha === null ? video.contentHash : `${video.contentHash} ${alpha.video.contentHash}`;
     const known = streams.get(placed.node.id);
-    if (known !== undefined && known.contentHash === video.contentHash) {
+    if (known !== undefined && known.key === key) {
       known.placed = placed;
       return known;
     }
-    known?.stream.close();
+    known?.reader.close();
     const { fps, durationUs } = composition;
-    const entry: Streamed = {
-      contentHash: video.contentHash,
-      timeUs: 0,
-      placed,
-      stream: new VideoStream<ImageBitmap>({
+    // The source frames of the next film frames, by the rule of D49.5 through the time map of D82.
+    const upcoming = (): number[] => {
+      const frame = timeUsToFrame(entry.timeUs, fps);
+      const next: number[] = [];
+      for (let ahead = 1; ahead <= STREAM_AHEAD; ahead += 1) {
+        const timeUs = frameToTimeUs(frame + ahead, fps);
+        if (timeUs >= durationUs) break;
+        const index = indexAt(entry.placed, video, timeUs);
+        if (index !== null) next.push(index);
+      }
+      return next;
+    };
+    let reader: FrameReader;
+    if (alpha === null) {
+      reader = new VideoStream<ImageBitmap>({
         codecs,
         video,
-        // The source frames of the next film frames, by the rule of D49.5 through the time map of D82.
-        upcoming: () => {
-          const frame = timeUsToFrame(entry.timeUs, fps);
-          const next: number[] = [];
-          for (let ahead = 1; ahead <= STREAM_AHEAD; ahead += 1) {
-            const timeUs = frameToTimeUs(frame + ahead, fps);
-            if (timeUs >= durationUs) break;
-            const index = indexAt(entry.placed, video, timeUs);
-            if (index !== null) next.push(index);
-          }
-          return next;
-        },
+        upcoming,
         // A pool that refuses the job ends the stream's frame, not the film: the Player
         // shows it by the path of D51 and says once that the workers are gone (D87.2).
         convert: (planes) =>
@@ -120,8 +250,35 @@ export function createPlaybackFrameSource(
         release: (bitmap) => {
           bitmap.close();
         },
-      }),
-    };
+      });
+    } else {
+      // The frames of both streams stay planes: one job of a worker takes both (D99.6).
+      const matte = alpha.video;
+      reader = pairedReader(
+        {
+          picture: new VideoStream<DecodedPlanes>({
+            codecs,
+            video,
+            upcoming,
+            convert: (planes) => Promise.resolve(planes),
+            release: () => undefined,
+          }),
+          // One index for both, from the picture's timestamps (D99.4).
+          alpha: new VideoStream<AlphaPlane>({
+            codecs,
+            video: matte,
+            upcoming,
+            convert: (planes) => Promise.resolve(alphaPlaneOf(matte, planes)),
+            release: () => undefined,
+          }),
+        },
+        video,
+        alpha.asset,
+        pool,
+        upcoming,
+      );
+    }
+    const entry: Streamed = { key, timeUs: 0, placed, reader };
     streams.set(placed.node.id, entry);
     return entry;
   };
@@ -142,26 +299,40 @@ export function createPlaybackFrameSource(
             asset,
           );
         }
-        return [{ placed, video, asset }];
+        // The alpha asset of a playing node with alpha, for its second stream (D99.6).
+        const alphaId = alphaAssetOf(placed.node);
+        let alpha: { video: VerifiedVideo; asset: PlayerErrorAsset } | null = null;
+        if (alphaId !== null && !placed.node.reverse) {
+          const alphaAsset = { id: alphaId, contentHash: hashes.get(alphaId) ?? '' };
+          const matte = videos.get(alphaAsset.contentHash);
+          if (matte === undefined) {
+            throw new PlayerError(
+              'asset-missing',
+              `The video "${alphaId}" was not resolved.`,
+              [],
+              alphaAsset,
+            );
+          }
+          alpha = { video: { ...matte, id: alphaId }, asset: alphaAsset };
+        }
+        return [{ placed, video, asset, alpha }];
       });
       // A node that is no longer active, or no longer in the document, lets go of its stream.
       const shown = new Set(active.map(({ placed }) => placed.node.id));
-      for (const [nodeId, { stream }] of streams) {
+      for (const [nodeId, { reader }] of streams) {
         if (!shown.has(nodeId)) {
-          stream.close();
+          reader.close();
           streams.delete(nodeId);
         }
       }
-      // A reversed clip (D82.4) and, until it has a second stream, a node with alpha (D99.6).
-      const bySeek = ({ reverse, alpha }: PlacedVideo['node']): boolean =>
-        reverse || alpha.kind !== 'none';
-      const sought = active.some(({ placed }) => bySeek(placed.node))
+      // A reversed clip keeps the path of a sought frame, with alpha or without (D82.4, D87.1).
+      const sought = active.some(({ placed }) => placed.node.reverse)
         ? await fallback.framesAt(composition, timeUs)
         : [];
       const entries: VideoFrameEntry[] = [];
-      for (const { placed, video, asset } of active) {
+      for (const { placed, video, asset, alpha } of active) {
         const { node } = placed;
-        if (bySeek(node)) {
+        if (node.reverse) {
           const frame = sought.find(({ nodeId }) => nodeId === node.id);
           if (frame === undefined) {
             throw new PlayerError(
@@ -174,10 +345,10 @@ export function createPlaybackFrameSource(
         }
         const index = indexAt(placed, video, timeUs);
         if (index === null) continue;
-        const streamed = streamOf(composition, placed, video);
+        const streamed = streamOf(composition, placed, video, alpha);
         streamed.timeUs = timeUs;
         try {
-          entries.push({ nodeId: node.id, bitmap: await streamed.stream.frame(index) });
+          entries.push({ nodeId: node.id, bitmap: await streamed.reader.frame(index) });
         } catch (reason) {
           throw reason instanceof PlayerError ? withAsset(reason, asset) : reason;
         }

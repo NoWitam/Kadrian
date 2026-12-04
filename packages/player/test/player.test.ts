@@ -1710,16 +1710,19 @@ describe('video in the host window (D51)', () => {
     expect(sent(harness)).toEqual([]);
   });
 
-  /** A stand-in for `ImageBitmap`: its size and the red of its first pixel. */
+  /** A stand-in for `ImageBitmap`: its size and the red and the alpha of its first pixel. */
   class TestBitmap {
     readonly width: number;
     readonly height: number;
     readonly red: number;
+    /** The alpha of its first pixel. */
+    readonly alpha: number;
     closed = false;
-    constructor(width: number, height: number, red: number) {
+    constructor(width: number, height: number, red: number, alpha: number) {
       this.width = width;
       this.height = height;
       this.red = red;
+      this.alpha = alpha;
     }
     get [Symbol.toStringTag](): string {
       return 'ImageBitmap';
@@ -1745,7 +1748,9 @@ describe('video in the host window (D51)', () => {
             return;
           }
           const { width, height, rgba } = shownRgba(job);
-          this.onmessage?.({ data: { id, bitmap: new TestBitmap(width, height, rgba[0] ?? 0) } });
+          this.onmessage?.({
+            data: { id, bitmap: new TestBitmap(width, height, rgba[0] ?? 0, rgba[3] ?? 0) },
+          });
         });
       }
       terminate(): void {
@@ -1873,20 +1878,112 @@ describe('video in the host window (D51)', () => {
     );
   });
 
-  it('sends a node with alpha the merged PNG while a film plays, and the other nodes their bitmaps (D99.6)', async () => {
+  it.each([
+    ['on the grid of the picture', 25],
+    ['every 10 samples, a grid of its own', 10],
+  ])(
+    'plays a node with alpha from two streams and one job of a worker for both frames, the IDR samples of the alpha %s (D99.6)',
+    async (_, gop) => {
+      const own = testMp4({
+        width: 32,
+        height: 16,
+        timescale: 1000,
+        samples: Array.from({ length: 75 }, (__, at) => ({
+          data: new Uint8Array([200 - at, at]),
+          duration: 40,
+          sync: at % gop === 0,
+        })),
+        sps: { vui: { fullRange: true } },
+      });
+      const { document, all } = await cutOutDocument(own, ['node-video-full']);
+      const harness = createHarness();
+      const log = installCodecs(harness.window);
+      const jobs = installWorkers(harness.window);
+      const clock = manualScheduler();
+      const warnings: PlayerWarning[] = [];
+      const player = await started(harness, {
+        scheduler: clock.scheduler,
+        onWarning: (warning) => warnings.push(warning),
+      });
+      const drawn = drawnBitmaps(harness);
+      await player.load(document, resolverOf(all));
+      log.decoded.length = 0;
+      await playing(harness, player, clock, 8);
+      expect(warnings).toEqual([]);
+      const played = seeksOf(harness).filter(({ videoFrames }) =>
+        videoFrames.some((entry) => 'bitmap' in entry),
+      );
+      expect(played.length).toBeGreaterThan(2);
+      for (const { timeUs, videoFrames } of played) {
+        // Every node is a bitmap: the node with alpha no longer takes the path of a sought frame.
+        expect(
+          videoFrames.map((entry) => [
+            (entry as { nodeId: string }).nodeId,
+            Object.keys(entry).sort().join(),
+          ]),
+        ).toEqual([
+          ['node-video-full', 'bitmap,nodeId'],
+          ['node-video-cover', 'bitmap,nodeId'],
+          ['node-video-contain', 'bitmap,nodeId'],
+        ]);
+        // One index for the picture and its alpha: 25 fps from 0 s.
+        const index = Math.floor((timeUs * 25) / 1_000_000);
+        const [full, cover] = videoFrames as { bitmap: TestBitmap }[];
+        expect([full?.bitmap.red, full?.bitmap.alpha], String(timeUs)).toEqual([
+          expectedRed(index),
+          200 - index,
+        ]);
+        expect(cover?.bitmap.alpha, String(timeUs)).toBe(255);
+      }
+      // One job carries both frames: the planes of the picture and the luma plane of the alpha.
+      const withAlpha = jobs.filter((job) => job.alpha !== undefined);
+      expect(withAlpha.length).toBeGreaterThan(2);
+      for (const job of withAlpha) {
+        expect(job.alpha).toMatchObject({ width: 32, height: 16 });
+        expect(job.alpha?.data[0]).toBe(200 - ((job.data[0] ?? 0) - 16));
+      }
+      // Beyond the frame the seek before the play decoded (25), the stream over the
+      // alpha asset decoded each sample once, forward.
+      const beyond = log.decoded
+        .map(({ first }) => first)
+        .filter((first) => first > 120 && first < 200 - 25);
+      expect(beyond.length).toBeGreaterThan(2);
+      expect(beyond).toEqual([...new Set(beyond)].sort((x, y) => y - x));
+      const shownAt = player.getState().timeUs ?? -1;
+      const canvas = pageView(harness).document.querySelector(
+        '[data-kadrion-node="node-video-full"]',
+      ) as HTMLCanvasElement;
+      expect(canvas.localName).toBe('canvas');
+      expect(drawn.get(canvas)?.alpha).toBe(200 - Math.floor((shownAt * 25) / 1_000_000));
+      // A pause shows the merged frame of its time by the path of a sought frame, as an image.
+      player.pause();
+      await vi.waitFor(
+        async () => {
+          await harness.settle();
+          expect(
+            seeksOf(harness)
+              .at(-1)
+              ?.videoFrames.every((entry) => 'mediaType' in entry),
+          ).toBe(true);
+        },
+        { timeout: 10_000, interval: 5 },
+      );
+      expect(sourceOf(harness, 'node-video-full')).toBe(
+        await expectedCutOut(Math.floor((shownAt * 25) / 1_000_000)),
+      );
+    },
+  );
+
+  it('keeps the path of a sought frame for a reversed clip with alpha while a film plays (D87.1, D99.6)', async () => {
     const { document, all } = await cutOutDocument(matte, ['node-video-full']);
+    (nodeOf(document as VideoDraft, 'node-video-full') as { reverse?: boolean }).reverse = true;
     const harness = createHarness();
     installCodecs(harness.window);
-    installWorkers(harness.window);
+    const jobs = installWorkers(harness.window);
     const clock = manualScheduler();
-    const warnings: PlayerWarning[] = [];
-    const player = await started(harness, {
-      scheduler: clock.scheduler,
-      onWarning: (warning) => warnings.push(warning),
-    });
+    const player = await started(harness, { scheduler: clock.scheduler });
     await player.load(document, resolverOf(all));
     await playing(harness, player, clock, 5);
-    expect(warnings).toEqual([]);
     const played = seeksOf(harness).filter(({ videoFrames }) =>
       videoFrames.some((entry) => 'bitmap' in entry),
     );
@@ -1902,11 +1999,11 @@ describe('video in the host window (D51)', () => {
         ['node-video-cover', 'bitmap,nodeId'],
         ['node-video-contain', 'bitmap,nodeId'],
       ]);
+      const [full] = videoFrames as { bytes: ArrayBuffer | Uint8Array }[];
+      // Colour type 6: the merged frame of the sought path.
+      expect(new Uint8Array(full?.bytes ?? new Uint8Array())[25]).toBe(6);
     }
-    const shownAt = player.getState().timeUs ?? -1;
-    expect(sourceOf(harness, 'node-video-full')).toBe(
-      await expectedCutOut(Math.floor((shownAt * 25) / 1_000_000)),
-    );
+    expect(jobs.some((job) => job.alpha !== undefined)).toBe(false);
   });
 
   it('plays by the path of D51 and warns once where the window makes no worker (D87.2)', async () => {

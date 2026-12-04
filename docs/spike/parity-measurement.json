@@ -46,7 +46,7 @@
     "width": 1080,
     "height": 1920
   },
-  "playerDistTreeSha256": "sha256:511bd04a54d54112ca46d12ccb1e9cf16c9451e6a9b70d3ce08641d635e2b81a",
+  "playerDistTreeSha256": "sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f",
   "playerDistManifest": [
     {
       "path": "packages/player/dist/agent.js",
@@ -70,8 +70,8 @@
     },
     {
       "path": "packages/player/dist/convert.js",
-      "size": 3195,
-      "sha256": "sha256:f62eaf0203b4eaad3ec5e97ba96e8540e0baf13b31cdef6aa65833f9b97c3766"
+      "size": 3858,
+      "sha256": "sha256:b633eaa3b6f4beff0b0bde33cc3ba077ab96337926d91486037257915ddfd41e"
     },
     {
       "path": "packages/player/dist/errors.js",
@@ -85,8 +85,8 @@
     },
     {
       "path": "packages/player/dist/playback.js",
-      "size": 6525,
-      "sha256": "sha256:485e002b62f27daa6e8cff55a5038ad40ed7f4932c7cf24ad9cc593fb3b220bb"
+      "size": 12004,
+      "sha256": "sha256:4c5a37f55dbd0b29d71ff94e98dba80d1c39cd49d473685257c30ce94dabe441"
     },
     {
       "path": "packages/player/dist/player.js",
@@ -95,8 +95,8 @@
     },
     {
       "path": "packages/player/dist/pool.js",
-      "size": 5269,
-      "sha256": "sha256:08bf12752407969f103c096922c7a7de7454ea62a1b8bcdea91783c0cea143ed"
+      "size": 5513,
+      "sha256": "sha256:8c462c8bfb78adbd8f7f3727416b62e14f1231c2d9013167d23c7e52d540daae"
     },
     {
       "path": "packages/player/dist/protocol.js",
@@ -110,13 +110,13 @@
     },
     {
       "path": "packages/player/dist/stream.js",
-      "size": 12964,
-      "sha256": "sha256:36372020323c498eaf37e91bddc92ab09ca47ad9056b083dd7225cfa959486a0"
+      "size": 13359,
+      "sha256": "sha256:959f663e3c016fd6aae5cd893f8674d6a4fa6076bb58e7c11d07e8a23633340e"
     },
     {
       "path": "packages/player/dist/video.js",
-      "size": 29412,
-      "sha256": "sha256:2b5869c0860eacd8131200c06767ccb3d20776e7906b413bd4b139e2e9d383dc"
+      "size": 30005,
+      "sha256": "sha256:42d7fdeaaba0432c2a50f7bfc3b476678239e4678f50a4dc85d37860a4b5e0aa"
     },
     {
       "path": "packages/player/dist/yuv.js",

@@ -11,6 +11,7 @@
   video's frame from a bitmap as well as from image bytes), D25 (the protocol
   version), and D33 (a measurement of playing frames beside the parity
   record, D87.6)
+- Amended by: PR-117 (D99) on 2026-12-04: 87.1: a playing video node with alpha that is not reversed has a second stream over its alpha asset, asked for the same indices as the stream of its picture, and the frames of both stay planes until one job takes them; 87.2: a job may carry the luma plane of the alpha asset beside the planes of the picture, and the worker writes that luma where it wrote 255, so the alpha of a bitmap is no longer always 255; the options of the bitmap stay `premultiplyAlpha: 'none'` and `colorSpaceConversion: 'none'`; 87.6: the bytes of a worker's bitmap of a node with alpha equal the RGBA of the sought path, and a playing frame at the clip's own size equals the sought frame over each background, both gated at zero in `tests/pinned/alpha.pinned.test.ts`; the rows of a scaled clip are recorded (D99.6, D99.9)
 - Related: D26, D28, D34, D61, D79, D81, D82. D79 and D81 are `Proposed` in
   the index although their code is on `main`; this ADR builds on what `main`
   does.

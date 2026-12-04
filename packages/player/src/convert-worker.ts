@@ -1,8 +1,9 @@
 /**
  * The worker of D87.2. It converts the planes of one frame by the conversion
- * of D51.4 and the turn of D81 (`convert.ts`), adds an alpha of 255, and
- * returns an `ImageBitmap` of exactly those bytes: no colour conversion, no
- * resize, no premultiplication. The build bundles it with what it imports into
+ * of D51.4 and the turn of D81 (`convert.ts`), adds an alpha of 255 or, for a
+ * job with the luma plane of an alpha asset, that luma as the alpha (D99.6),
+ * and returns an `ImageBitmap` of exactly those bytes: no colour conversion,
+ * no resize, no premultiplication. The build bundles it with what it imports into
  * `dist/worker/kadrion-convert-worker.js`, a module with no import, because a
  * worker does not see the import map of the page that starts it.
  *

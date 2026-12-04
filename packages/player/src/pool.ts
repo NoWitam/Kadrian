@@ -93,14 +93,22 @@ export class ConversionPool {
 
   /**
    * Converts one frame in the worker with the fewest jobs in hand; the planes
-   * are transferred, so `job.data` is empty afterwards.
+   * are transferred, and the luma plane of a job with alpha with them
+   * (D99.6), so `job.data` and `job.alpha.data` are empty afterwards.
    */
   convert(job: ConvertJob): Promise<ImageBitmap> {
     let chosen = this.members[0] as Member;
     for (const member of this.members) {
       if (member.pending.size < chosen.pending.size) chosen = member;
     }
-    return this.send(chosen, job, [job.data.buffer]);
+    const { alpha } = job;
+    return this.send(
+      chosen,
+      job,
+      alpha === undefined || alpha.data.buffer === job.data.buffer
+        ? [job.data.buffer]
+        : [job.data.buffer, alpha.data.buffer],
+    );
   }
 
   /** Ends every worker; jobs in hand are refused. */
