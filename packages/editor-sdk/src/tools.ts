@@ -121,6 +121,7 @@ import {
   setTextContentArgumentsSchema,
   setTextFontArgumentsSchema,
   setTextFontSizeArgumentsSchema,
+  setVideoAlphaArgumentsSchema,
   setVideoAssetArgumentsSchema,
   setVideoSourceArgumentsSchema,
   setVideoVolumeArgumentsSchema,
@@ -149,6 +150,7 @@ import {
   type SetBlendModeArgumentsSchema,
   type SetNodeMaskArgumentsSchema,
   type SetNodeMatteArgumentsSchema,
+  type SetVideoAlphaArgumentsSchema,
   type SetShapeStrokeArgumentsSchema,
   type AddTextAnimationArgumentsSchema,
   type RemoveTextAnimationArgumentsSchema,
@@ -215,6 +217,7 @@ export type CommandArgumentsSchema =
   | SetBlendModeArgumentsSchema
   | SetNodeMaskArgumentsSchema
   | SetNodeMatteArgumentsSchema
+  | SetVideoAlphaArgumentsSchema
   | SetShapeStrokeArgumentsSchema
   | AddTextAnimationArgumentsSchema
   | RemoveTextAnimationArgumentsSchema
@@ -313,7 +316,7 @@ const METADATA = deepFreeze<MetadataTable>({
     argumentsSchema: setTextContentArgumentsSchema,
   },
   AddNode: {
-    description: `Inserts one complete node into a scene, or into a group, at a layer index: 0 is the bottom layer and the length of the list the top. The node is given exactly as the document stores it, with every field of its type (describe_document shows the stored fields of existing nodes): an ID unused in the document, its type (text, image, video, captions, shape, group, instance, or custom-html), startUs and durationUs, position, scale, rotation, origin, flip, corners (four zero offsets {"x":0,"y":0} for none; set_node_corners describes them), opacity, animations, and its own fields, a text's number {"kind":"none"} after its text (set_text_number describes one); an image, video, text, captions node, shape, group, or instance ends with its effects, [] for none (add_effect describes one), then mask {"kind":"none"}, matte {"kind":"none"}, and blendMode "normal" (set_node_mask, set_node_matte, and set_blend_mode describe each). A shape is {width, height, geometry, fill, stroke, trim, effects} after its animations, drawn in its box: set_shape_geometry, set_shape_fill, set_shape_stroke, and set_shape_trim describe each field. An instance places a definition (add_definition describes one) and is {definitionId, inputs, sourceStartUs, width, height, fit, effects} after its animations: inputs [] or the values of an Element's inputs as set_instance_input takes them, sorted by inputId; sourceStartUs the definition time shown at its startUs; fit "fill", "contain", or "cover" of the definition's canvas in its box. A video stores its time map after sourceStartUs: sourceStartRemainder 0, speed {"num":1,"den":1} (describe_document shows a speed as a multiplier such as "x0.5"; stored, it is the fraction {"num":1,"den":2}, from 1/4 to 4, or {"num":0,"den":1} for a freeze frame of the frame at sourceStartUs), and reverse false. A group takes text, image, video, and shape nodes only. ${TIME_US} A video must sample inside its source. Refused with unknown-parent, unsupported-node when the parent takes no children, index-out-of-range, id-in-use with the IDs already taken, and invalid-result when the node is not one the document can hold; a video also with media-facts-missing and source-range-exceeded.`,
+    description: `Inserts one complete node into a scene, or into a group, at a layer index: 0 is the bottom layer and the length of the list the top. The node is given exactly as the document stores it, with every field of its type (describe_document shows the stored fields of existing nodes): an ID unused in the document, its type (text, image, video, captions, shape, group, instance, or custom-html), startUs and durationUs, position, scale, rotation, origin, flip, corners (four zero offsets {"x":0,"y":0} for none; set_node_corners describes them), opacity, animations, and its own fields, a text's number {"kind":"none"} after its text (set_text_number describes one); an image, video, text, captions node, shape, group, or instance ends with its effects, [] for none (add_effect describes one), then mask {"kind":"none"}, matte {"kind":"none"}, and blendMode "normal" (set_node_mask, set_node_matte, and set_blend_mode describe each). A shape is {width, height, geometry, fill, stroke, trim, effects} after its animations, drawn in its box: set_shape_geometry, set_shape_fill, set_shape_stroke, and set_shape_trim describe each field. An instance places a definition (add_definition describes one) and is {definitionId, inputs, sourceStartUs, width, height, fit, effects} after its animations: inputs [] or the values of an Element's inputs as set_instance_input takes them, sorted by inputId; sourceStartUs the definition time shown at its startUs; fit "fill", "contain", or "cover" of the definition's canvas in its box. A video stores alpha {"kind":"none"} after its assetId, or {"kind":"video", assetId} (set_video_alpha describes it), and its time map after sourceStartUs: sourceStartRemainder 0, speed {"num":1,"den":1} (describe_document shows a speed as a multiplier such as "x0.5"; stored, it is the fraction {"num":1,"den":2}, from 1/4 to 4, or {"num":0,"den":1} for a freeze frame of the frame at sourceStartUs), and reverse false. A group takes text, image, video, and shape nodes only. ${TIME_US} A video must sample inside its source. Refused with unknown-parent, unsupported-node when the parent takes no children, index-out-of-range, id-in-use with the IDs already taken, and invalid-result when the node is not one the document can hold; a video also with media-facts-missing and source-range-exceeded.`,
     example: {
       parentId: 'scene-main',
       index: 4,
@@ -576,6 +579,12 @@ const METADATA = deepFreeze<MetadataTable>({
     description: `Points a video node at another video asset that the document declares (add one with add_asset first); its source start, size, and fit stay. The part of the source the node samples must lie inside the new video: describe_document reports a video's sourceDurationUs when the host knows it. Refused with unknown-node, unsupported-node for a node that is not a video, unknown-asset, asset-type-mismatch when the asset is not a video, media-facts-missing when the host does not know the video's duration, and source-range-exceeded when the node would sample past its end.`,
     example: { nodeId: 'node-video', assetId: 'asset-clip' },
     argumentsSchema: setVideoAssetArgumentsSchema,
+  },
+  SetVideoAlpha: {
+    description:
+      'Replaces the alpha of a video node: {"kind":"none"}, every pixel of its picture opaque, or {"kind":"video", assetId}, a second video asset the document declares (add one with add_asset first) whose luma is the alpha of the picture, frame for frame: black is transparent, white opaque, and what lies under the node shows through. The alpha asset is a video with the frames, the timing, and the shown size of the picture\'s own, in H.264 of full range; its sound is never heard. The node keeps its alpha when it is split, trimmed, sped up, reversed, or copied. To give such a node another video, set its alpha to none, run set_video_asset, and set the new alpha, in one transaction. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a video, unknown-asset, asset-type-mismatch when the asset is not a video, invalid-result, media-facts-missing when the host does not know the duration of either video, and video-alpha-invalid when the two do not last equally long.',
+    example: { nodeId: 'node-video', alpha: { kind: 'video', assetId: 'asset-clip-alpha' } },
+    argumentsSchema: setVideoAlphaArgumentsSchema,
   },
   SetVideoSource: {
     description: `Sets the source time a video node shows at the start of its lifetime; it keeps its speed and its direction. ${TIME_US} Source times count from the video's first frame. The node samples the source range describe_document states as its sampledSourceRange, from sourceStartUs at speed 1 forwards, which must lie inside the video: describe_document reports its sourceDurationUs when the host knows it. To trim the start of a clip, use trim_clip_start, which keeps every frame that remains at any speed. Refused with invalid-argument, unknown-node, unsupported-node for a node that is not a video, media-facts-missing, and source-range-exceeded.`,

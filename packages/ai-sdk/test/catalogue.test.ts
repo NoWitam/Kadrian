@@ -40,8 +40,8 @@ describe('the catalogue covers the command registry exactly (D46.2)', () => {
       'check_custom_html',
       'run_transaction',
     ]);
-    expect(COMMAND_TOOLS).toHaveLength(108);
-    expect(TOOL_CATALOGUE).toHaveLength(114);
+    expect(COMMAND_TOOLS).toHaveLength(109);
+    expect(TOOL_CATALOGUE).toHaveLength(115);
   });
 
   it('offers speed, reverse, and the freeze frame, so a model can do each edit of D82 (D82.9)', () => {
@@ -338,6 +338,30 @@ function pointToolsGrowth(): number {
  */
 const CATALOGUE_LENGTH_OF_0_35 = 256_987;
 
+/**
+ * The catalogue of schema `0.36` before the alpha of a video node had a tool
+ * (the committed snapshot after PR-117), from where the alpha of D99.8 is
+ * measured.
+ */
+const CATALOGUE_LENGTH_OF_0_36 = 266_568;
+
+/**
+ * D99.8 in `add_node`: ` alpha {"kind":"none"} after its assetId, or
+ * {"kind":"video", assetId} (set_video_alpha describes it), and` in the
+ * sentence of a video, escaped as JSON.
+ */
+const ADD_NODE_GROWTH_OF_D99 = 114;
+
+/**
+ * D99.8: `set_video_alpha`, its name in run_transaction (`"set_video_alpha",`),
+ * and the alpha of a video in `add_node`; no other entry changes.
+ */
+function alphaGrowth(): number {
+  const tool = TOOL_CATALOGUE.find(({ name }) => name === 'set_video_alpha');
+  if (tool === undefined) throw new Error('No set_video_alpha.');
+  return JSON.stringify(tool).length + '"set_video_alpha",'.length + ADD_NODE_GROWTH_OF_D99;
+}
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -360,7 +384,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
         CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
-        pointToolsGrowth(),
+        pointToolsGrowth() -
+        alphaGrowth(),
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -376,7 +401,8 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
         CHECK_CUSTOM_HTML_GROWTH_OF_D95 -
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
-        pointToolsGrowth(),
+        pointToolsGrowth() -
+        alphaGrowth(),
     ).toBe(JSON.stringify(tool).length);
   });
 });
@@ -407,8 +433,32 @@ describe('the points of a shape of D96.5 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.35 by the four tools of points and their names in run_transaction alone', () => {
     const names = TOOL_CATALOGUE.map(({ name }) => name);
     for (const name of POINT_TOOLS) expect(names).toContain(name);
-    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_35).toBe(pointToolsGrowth());
+    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_35 - alphaGrowth()).toBe(
+      pointToolsGrowth(),
+    );
     expect(pointToolsGrowth()).toBe(2579 + 2313 + 1640 + 2962 + 19 + 21 + 21 + 26);
+  });
+});
+
+describe('the alpha of a video node of D99.8 in the catalogue (D46.5)', () => {
+  it('grows the catalogue over the snapshot of 0.36 by set_video_alpha, its name in run_transaction, and the alpha of add_node alone', () => {
+    const tool = (name: string): ToolDefinition => {
+      const found = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+      if (found === undefined) throw new Error(`No ${name}.`);
+      return found;
+    };
+    const names = TOOL_CATALOGUE.map(({ name }) => name);
+    expect(names.indexOf('set_video_alpha')).toBe(names.indexOf('set_video_asset') + 1);
+    expect(JSON.stringify(tool('run_transaction'))).toContain(
+      '"set_video_asset","set_video_alpha","set_video_source"',
+    );
+    expect(tool('add_node').description).toContain(
+      'A video stores alpha {"kind":"none"} after its assetId, or {"kind":"video", assetId} (set_video_alpha describes it), and its time map after sourceStartUs',
+    );
+    expect(JSON.stringify(tool('add_node')).length).toBe(4425 + ADD_NODE_GROWTH_OF_D99);
+    expect(JSON.stringify(tool('set_video_alpha')).length).toBe(1943);
+    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_36).toBe(1943 + 18 + 114);
+    expect(alphaGrowth()).toBe(1943 + 18 + 114);
   });
 });
 

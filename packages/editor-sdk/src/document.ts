@@ -563,8 +563,9 @@ export interface ValidationFinding {
  * `unresolved-asset-reference` whose path holds `assetId` names a user, the
  * object that holds the field, by its `id`. Returns the users' IDs, each once and
  * sorted, when every error is such a use; `null` when any error is something
- * else, or a use whose holder has no ID. Knows no field name: a reference field
- * the validator checks is found whatever it is called.
+ * else, or a use whose holder has no ID. Knows no field name but `alpha`, whose
+ * user is the video node that holds it (D99.8): a reference field the validator
+ * checks is found whatever it is called.
  */
 export function assetUsers(
   document: object,
@@ -576,7 +577,11 @@ export function assetUsers(
     if (code !== 'unresolved-asset-reference') return null;
     const field = fieldAt(document, path);
     if (field?.value !== assetId) return null;
-    const user = field.owner['id'];
+    // The alpha of a video node holds its asset one object below the node (D99.8).
+    const holder = path.endsWith('/alpha/assetId')
+      ? fieldAt(document, path.slice(0, -'/assetId'.length))?.owner
+      : field.owner;
+    const user = holder?.['id'];
     if (typeof user !== 'string') return null;
     users.add(user);
   }

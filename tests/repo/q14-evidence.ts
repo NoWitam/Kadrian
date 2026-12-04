@@ -438,6 +438,8 @@ export const ARTIFACT_FILES = Object.freeze([
   'alpha/player-merged.json',
   'alpha/player-pairs.json',
   'alpha/player-playing.json',
+  'alpha/player-rate.json',
+  'alpha/player-worker.json',
   'audio-curves-player-report.json',
   'audio-curves-report.json',
   'audio-curves/audio.wav',

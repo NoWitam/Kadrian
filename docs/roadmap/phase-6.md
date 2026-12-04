@@ -1284,6 +1284,21 @@ the same rule (D99.11).
   D87.6 says; the pull request states frames per second before and after
   for a film of 1080 × 1920 with an opaque clip and its cut-out. Parity
   measured again.
+  Status: done in this branch, in `@kadrion/player` alone; the runtime build
+  keeps its hash. A worker's bitmap equals the RGBA of the sought path for
+  all 75 frames of the pair in MP4, in Matroska, and turned (0 differing);
+  a playing frame equals the sought frame at the clip's own size over
+  white, a colour, an image, and another video, and at half and at twice
+  its size (0 pixels); a clip cropped by `cover` at 8/9 differs by its
+  filter, as D87 recorded, and its rows are recorded. Frames per second
+  under the Player's clock, the film of 1080 × 1920 for 8 s in the pinned
+  container, before and after: in a film of 10 fps the cut-out alone 2.6
+  and 8.9 (the opaque clip alone 9.1 and 9.2), the opaque clip with its
+  cut-out 1.4 and 2.0 to 3.0; in a film of 25 fps, the rate of the source,
+  nothing gains (the cut-out 2.8 and 2.7, both 1.3 and 1.5), because this
+  container does not keep up with that size at that rate for the opaque
+  clip either (3.5 and 3.3). The numbers and what they mean are in the
+  notes of D99.
 - **PR-118** (D99.8): `SetVideoAlpha` and its tool `set_video_alpha`, with
   undo and redo; `SetVideoAsset` refuses a node with alpha; `alpha` in
   `add_node` and in `describe_document`; `video-alpha-invalid` in the bus.
@@ -1292,7 +1307,11 @@ the same rule (D99.11).
   refuse the alpha, each with a test; the catalogue has 109 command tools
   and 115 tools, and a test pins its growth to the tool, its name in
   `run_transaction`, and `alpha` in `add_node`. No schema, runtime build,
-  Player dist tree, or pinned file changes.
+  Player dist tree, or pinned file changes. Status: done in this branch. The
+  bus judges a pair of picture and alpha that a result brings, whatever
+  command brought it, and none the document held already; `RemoveAsset`
+  needed the one change the notes of D99 record; the catalogue grows by
+  2 075 characters (1 943, 18, and 114).
 - **PR-119** (D99 and the release): the host guide (the step from `0.35`,
   how to encode an alpha asset, the rules of a pair and the reasons of its
   refusal, the known difference of a scaled playing frame if PR-117 records

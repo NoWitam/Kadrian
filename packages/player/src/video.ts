@@ -37,7 +37,7 @@ import {
 } from '@kadrion/schema';
 
 import { readVideoTrack, type VideoTrack } from './container.js';
-import { shownLuma, shownRgb, type ConvertJob } from './convert.js';
+import { shownLuma, shownRgb, type AlphaPlane, type ConvertJob } from './convert.js';
 import { PlayerError, withAsset } from './errors.js';
 import { Sha256 } from './sha256.js';
 
@@ -596,6 +596,24 @@ export function jobOf(video: VerifiedVideo, planes: DecodedPlanes): ConvertJob {
     orientation: track.orientation,
     data: planes.data,
     layout: planes.layout,
+  };
+}
+
+/**
+ * The luma plane of decoded planes of an alpha asset, for the job of a
+ * worker (D99.6): the rows of the Y plane in a buffer of their own, which
+ * the job transfers.
+ */
+export function alphaPlaneOf(video: VerifiedVideo, planes: DecodedPlanes): AlphaPlane {
+  const { track } = video;
+  const [y] = planes.layout;
+  if (y === undefined) throw new RangeError('A frame has no luma plane.');
+  return {
+    width: track.width,
+    height: track.height,
+    orientation: track.orientation,
+    data: planes.data.slice(y.offset, y.offset + y.stride * track.height),
+    stride: y.stride,
   };
 }
 

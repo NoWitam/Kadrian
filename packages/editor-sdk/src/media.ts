@@ -232,6 +232,80 @@ export function checkSourceRanges(
   }
 }
 
+/** A video node with alpha, by the content hashes of its picture and of its alpha (D99.8). */
+interface AlphaPair {
+  readonly nodeId: string;
+  readonly pictureHash: string;
+  readonly alphaHash: string;
+}
+
+/** Every video node with alpha of the scenes, in document order. */
+function alphaPairs(document: ValidatedComposition): AlphaPair[] {
+  const hashes = new Map(document.assets.map((asset) => [asset.id, asset.contentHash]));
+  const pairs: AlphaPair[] = [];
+  for (const scene of document.scenes) {
+    for (const node of scene.nodes) {
+      const members = node.type === 'group' ? node.children : [node];
+      for (const member of members) {
+        if (member.type !== 'video' || member.alpha.kind !== 'video') continue;
+        pairs.push({
+          nodeId: member.id,
+          pictureHash: hashes.get(member.assetId) ?? '',
+          alphaHash: hashes.get(member.alpha.assetId) ?? '',
+        });
+      }
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Checks every video node with alpha of `after` whose pair of picture and
+ * alpha — the content hashes of both assets — no node of `before` has
+ * (D99.8): a pair the document held already was judged when it came, so a
+ * split, a copy, or a trim of such a node needs nothing. Throws
+ * `media-facts-missing` when the host has no video facts for either asset,
+ * and `video-alpha-invalid` when their durations differ; the details name the
+ * nodes, in document order. Equal durations are necessary, not sufficient: the
+ * facts hold no timestamps (D49.6), and the full check is the hosts' (D99.3).
+ */
+export function checkVideoAlphas(
+  before: ValidatedComposition,
+  after: ValidatedComposition,
+  lookup: MediaFactsLookup | null,
+): void {
+  const key = (pair: AlphaPair): string => `${pair.pictureHash} ${pair.alphaHash}`;
+  const held = new Set(alphaPairs(before).map(key));
+  const missing: string[] = [];
+  const invalid: string[] = [];
+  for (const pair of alphaPairs(after)) {
+    if (held.has(key(pair))) continue;
+    const picture = lookup === null ? null : factsOf(lookup, pair.pictureHash);
+    const alpha = lookup === null ? null : factsOf(lookup, pair.alphaHash);
+    if (picture?.type !== 'video' || alpha?.type !== 'video') {
+      missing.push(pair.nodeId);
+    } else if (picture.durationUs !== alpha.durationUs) {
+      invalid.push(
+        `${pair.nodeId}: a picture of ${String(picture.durationUs)} µs and an alpha of ${String(alpha.durationUs)} µs`,
+      );
+    }
+  }
+  if (missing.length > 0) {
+    throw new EditorError(
+      'media-facts-missing',
+      'The host supplied no media facts for the picture or the alpha of a video node whose alpha the command sets (D49.6, D99.8).',
+      missing,
+    );
+  }
+  if (invalid.length > 0) {
+    throw new EditorError(
+      'video-alpha-invalid',
+      'The alpha of a video node would not last as long as its picture (D99.8).',
+      invalid,
+    );
+  }
+}
+
 /**
  * The sounds of the audio plan of `after` (D52.4) that read source time the
  * sound of the same clip or node in `before` did not — a new sound, another

@@ -826,3 +826,171 @@ writes `.kadrion-out/alpha-parity/alpha-parity-measurement.json`.
 - **Not in this pull request.** The second stream and the worker's merge of
   a playing frame (PR-117); commands and tools (PR-118); the host guide
   (PR-119).
+
+## Implementation notes (PR-117)
+
+PR-117 brings the playing frame of D99.6 into force in `@kadrion/player`
+alone. The runtime build is still
+`sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`;
+`applyVideoFrames`, the messages, and protocol version 3 are as they were.
+The readings are those of the pinned container of the notes above.
+`tests/pinned/alpha.pinned.test.ts` adds `player-worker.json` and
+`player-rate.json` to `.kadrion-out/alpha/` and writes the rows of
+`player-playing.json` anew.
+
+- **Two streams.** A playing node with alpha that is not reversed has a
+  stream over its picture and one over its alpha asset, each with its own
+  decoder and its own IDR pictures, both asked for the index computed from
+  the picture's timestamps and given the same frames to come. Their frames
+  stay planes; the alpha's is cut down to the rows of its luma plane, in a
+  buffer of its own. A stream can be asked what it holds without moving
+  (`peek`), so the job of a frame the clock will ask for is sent as soon as
+  both streams gave it, as far ahead as the bitmap of an opaque node. Either
+  stream starts again by itself; a bitmap already merged stays, and one whose
+  planes a stream let go of before the job was sent is merged when the clock
+  asks. A reversed clip with alpha keeps the path of a sought frame.
+- **One job.** `ConvertJob` may carry `alpha`, the luma plane with its
+  stride, its coded size, and the turn of its own container; the pool
+  transfers both buffers. The worker converts and turns the picture as
+  before and writes the luma, turned by its own matrix, where it wrote 255.
+  The loop is the worker's own, not `mergeVideoAlpha`: the bundle of the
+  worker holds one module of `@kadrion/renderer-dom`, the turn, and stays
+  so; a unit test holds the two equal. The bitmap is made with
+  `premultiplyAlpha: 'none'` and `colorSpaceConversion: 'none'`, as PR-114
+  measured. What fails of the alpha asset names the alpha asset; a pool that
+  refuses the job ends the frame, not the film, as for an opaque node.
+- **The bytes of a worker** (D99.9, "the merged frame"). For every frame of
+  the reference pair in MP4, of both files copied into Matroska, and of both
+  turned by a quarter, the two streams and the Player's own pool give a
+  bitmap whose bytes, read back through a texture that keeps straight alpha,
+  differ from what the worker's function gives in 0 bytes and from the RGBA
+  of the PNG of the sought path in 0 of 75 frames, with all 256 levels of
+  alpha present and one decoder for each asset for the whole read. With the
+  gate of PR-116 (the sought path against the Producer's merge) the three
+  are equal.
+- **A playing frame against the sought frame** (D99.9), six frames on both
+  sides of the IDR samples, the page captured while playing (a canvas) and
+  after the pause (an image):
+
+  | Clip                                                       | Rows | Differing pixels | Largest difference |
+  | ---------------------------------------------------------- | ---: | ---------------: | -----------------: |
+  | At its own size, over white                                |    6 |                0 |                  0 |
+  | At its own size, over a colour                             |    6 |                0 |                  0 |
+  | At its own size, over an image                             |    6 |                0 |                  0 |
+  | At its own size, over another video (a canvas too)         |    6 |                0 |                  0 |
+  | At half its size                                           |    6 |                0 |                  0 |
+  | At twice its size                                          |    6 |                0 |                  0 |
+  | `cover` in a box of 160 by 160 (scaled by 8/9 and cropped) |    6 |   4 840 to 6 106 |                 57 |
+
+  The four rows at the clip's own size are gates at zero. The rows of a
+  scaled clip are recorded: the rule of D87.6 holds for a node with alpha as
+  PR-114 found, and the sought frame and the export stay the reference.
+
+- **The rate** (the roadmap asks for it before and after). A film of 1080 by
+  1920 for 8 s whose clip fills the frame, `testsrc2` at 25 fps with a key
+  picture every second and the matte of the alpha fixture scaled up, played
+  by the Player's own clock in the pinned container (four processors, so two
+  workers), three passes after one to warm, each build measured alone. The
+  number is the distinct film frames shown, by the time to the last one.
+
+  | Film                                    | Before (PR-116) | After (PR-117) |
+  | --------------------------------------- | --------------: | -------------: |
+  | 10 fps, the opaque clip                 |      8.9 to 9.3 |     9.0 to 9.3 |
+  | 10 fps, its cut-out                     |      2.5 to 2.7 |     8.8 to 9.0 |
+  | 10 fps, the opaque clip and its cut-out |      1.3 to 1.4 |     2.0 to 3.0 |
+  | 25 fps, the opaque clip                 |      3.4 to 3.5 |     3.2 to 3.3 |
+  | 25 fps, its cut-out                     |      2.7 to 2.8 |     2.6 to 2.7 |
+  | 25 fps, the opaque clip and its cut-out |             1.3 |     1.4 to 1.5 |
+
+  Where the workers keep up, a cut-out now plays at the rate of an opaque
+  clip. At the rate of the source they do not keep up in this container,
+  with alpha or without: a worker converts a frame of this size in 85 to 92
+  ms (PR-114), two of them give at most 22 frames per second where the clock
+  asks for 25, the clock passes over frames, and a stream whose frame lies
+  beyond what it decodes starts again, as D87 recorded for 2160p. The opaque
+  rows are the code of D87 unchanged, and read 3.3 here where D87 recorded
+  23.4 for a film of 30 fps on the day it was measured; that difference is
+  not of this decision and is left to the owner. Two nodes of this size
+  halve what the workers give each. The numbers are a record, not a gate; a
+  host's machine is not this container.
+
+- **Parity (D33, D51.6).** Measured again with the new dist tree of the
+  Player,
+  `sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f`
+  of 91 files: 0 differing pixels and a channel difference of 0 in
+  every row of the three records.
+- **Nothing else moves.** Two passes of `goldens:update` in the pinned
+  container wrote all 128 golden PNG files and all 26 golden manifests byte
+  for byte as committed.
+- **The pinned run.** All 43 pinned files pass in the container, 415 tests,
+  run in four batches after the two passes of `goldens:update`. In its
+  batch, the time to the first frame of growing Custom HTML assets
+  (`tests/pinned/custom-html-ai.pinned.test.ts`) read 354 ms against its
+  bound of 200 ms while the same machine built and tested outside the
+  container, a measure of timing that this change does not touch; the file
+  run alone passed with all 11 tests.
+- **Not in this pull request.** Commands and tools (PR-118); the host guide
+  (PR-119).
+
+## Implementation notes (PR-118)
+
+PR-118 brings D99.8 into force in `@kadrion/editor-sdk`, and with it in the
+catalogue of `@kadrion/ai-sdk`. No schema, runtime build, Player dist tree,
+golden file, parity record, or pinned file changes.
+
+- **The command.** `SetVideoAlpha { nodeId, alpha }` stands after
+  `SetVideoAsset` in the registry, and `set_video_alpha` after
+  `set_video_asset` in the catalogue. It refuses a node that is no video with
+  `unsupported-node`, an alpha asset the document does not declare with
+  `unknown-asset`, and one that is no video with `asset-type-mismatch`; an
+  alpha that is not one of the schema is `invalid-result`, as a matte is
+  (D75). Its inverse is the same command with the value before, and the same
+  value changes nothing.
+- **Where the bus judges a pair.** The check is of the result, not of the
+  command, beside the check of sampled source ranges (D49.6): every video
+  node with alpha of the result whose pair — the content hashes of its
+  picture's asset and of its alpha's asset — no node of the document before
+  has. So `AddNode`, `AddScene`, and an undo that bring a new pair are judged
+  as `SetVideoAlpha` is, which D99.8 states for the command alone; and a
+  split, a freeze frame, a duplicate, a trim, or any edit of a node whose
+  pair the document holds needs no facts for it. A pair needs the video
+  facts of both assets (`media-facts-missing`, the details the nodes) and
+  equal `durationUs` (`video-alpha-invalid`, the details each node with both
+  durations). A node whose alpha is its picture's own asset needs the facts
+  of that asset. The check reads the scenes, as the check of source ranges
+  does; a definition holds no video (D76).
+- **`SetVideoAsset`.** On a node with alpha it is refused with
+  `video-alpha-invalid`, the details the node, after `unknown-asset` and
+  `asset-type-mismatch`; the asset the node has still changes nothing. Its
+  tool text is unchanged: `set_video_alpha` states the three steps of one
+  transaction, so that the catalogue grows in the three places of D99.8
+  alone.
+- **Carried by construction, with one exception.** `SplitClip`, a freeze
+  frame in both modes, `JoinClips` (`clips-not-joinable` for different
+  alphas), `TrimClipStart`, `TrimClipEnd`, `SetClipSpeed`, `SetClipReverse`,
+  `SetVideoSource`, and `DuplicateNode` needed no change and each has a test.
+  `RemoveAsset` did not hold as D99.8 expected: the users of an asset are
+  read from the object that holds the reference field (D40.4), and the
+  alpha's `assetId` lies one object below its node, which has no ID, so an
+  alpha asset in use was `invalid-result`. `assetUsers` now names the video
+  node for a path that ends in `/alpha/assetId`, and the refusal is
+  `asset-in-use` with that node, once when the asset is its picture too. An
+  image asset used by a mask (D75) lies the same way and is still
+  `invalid-result`; it is not of this decision and is left to the owner.
+- **`add_node` and `describe_document`.** A video node given to `add_node`
+  carried `alpha` since `0.36`, as every stored field; its description now
+  states it. `describe_document` states the alpha of a video node as the
+  document stores it, after `assetId`, with no change of code or of its tool
+  text; a test holds it.
+- **The catalogue.** 109 command tools and 115 tools. It grows by 2 075
+  characters over the snapshot of `0.36` (266 568): `set_video_alpha`
+  (1 943), `"set_video_alpha",` in `run_transaction` (18), and in `add_node`
+  ` alpha {"kind":"none"} after its assetId, or {"kind":"video", assetId}
+(set_video_alpha describes it), and`, escaped as JSON (114). A test pins
+  the growth to these three.
+- **The pinned run.** Not run: no file a pinned test reads changes. The
+  runtime build keeps
+  `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`
+  and the Player's dist tree
+  `sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f`.
+- **Not in this pull request.** The host guide and the release (PR-119).

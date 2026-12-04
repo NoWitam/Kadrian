@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { UPRIGHT } from '@kadrion/renderer-dom';
+import { mergeVideoAlpha, UPRIGHT } from '@kadrion/renderer-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { VideoTrack } from '../src/container.js';
@@ -315,6 +315,22 @@ describe('the stream of a playing video node (D87.1)', () => {
     stream.close();
   });
 
+  it('lets a second reader peek at the frames it holds or awaits, without moving (D99.6)', async () => {
+    const { stream } = streamOf({ frames: 30, gop: 30 });
+    expect(stream.peek(0)).toBeUndefined();
+    await stream.frame(3);
+    const held = stream.held;
+    expect(held).toEqual([3, 4, 5, 6, 7, 8, 9]);
+    expect((await stream.peek(5))?.luma).toBe(5);
+    // A peek asks for nothing: the frames held, and the decoder, are as before.
+    expect(stream.held).toEqual(held);
+    expect(stream.peek(2)).toBeUndefined();
+    expect(stream.peek(10)).toBeUndefined();
+    expect(stream.restarts).toBe(1);
+    stream.close();
+    expect(stream.peek(5)).toBeUndefined();
+  });
+
   it('does not start again for a jump inside the group it decodes', async () => {
     const { stream } = streamOf({ frames: 60, gop: 30 });
     await stream.frame(0);
@@ -423,6 +439,29 @@ describe('the conversion of a frame (D51.4, D87.2)', () => {
     expect([...rgb].sort()).toEqual([...planesToRgb(JOB)].sort());
   });
 
+  it('writes the luma of the alpha asset where it wrote 255, the bytes of the merge of the sought path (D99.6)', () => {
+    // The alpha asset has rows of its own stride and a turn of its own.
+    const alpha = {
+      width: 2,
+      height: 2,
+      orientation: { rotation: 90, flipped: false },
+      data: new Uint8Array([0, 64, 7, 128, 255, 7]),
+      stride: 3,
+    } as const;
+    const { width, height, rgb } = shownRgb(JOB);
+    const { luma } = shownLuma({ ...alpha, layout: [{ offset: 0, stride: 3 }] });
+    expect([...luma]).toEqual([128, 0, 255, 64]);
+    const merged = shownRgba({ ...JOB, alpha });
+    expect([merged.width, merged.height]).toEqual([width, height]);
+    expect([...merged.rgba]).toEqual([...mergeVideoAlpha(rgb, luma)]);
+    // Nothing but the alpha differs from the bitmap of the opaque frame.
+    const opaque = shownRgba(JOB).rgba;
+    for (let at = 0; at < opaque.length; at += 1) {
+      if (at % 4 !== 3) expect(merged.rgba[at]).toBe(opaque[at]);
+    }
+    expect(() => shownRgba({ ...JOB, alpha: { ...alpha, width: 4 } })).toThrow(RangeError);
+  });
+
   it('is answered by the worker as a transferred bitmap of exactly those bytes', async () => {
     class TestImageData {
       readonly data: Uint8ClampedArray;
@@ -452,6 +491,20 @@ describe('the conversion of a frame (D51.4, D87.2)', () => {
         { id: 8 },
         [],
       ]);
+      // A job with alpha: the same options, and the bytes with the luma as their alpha (D99.6).
+      const cutOut = {
+        ...JOB,
+        alpha: { ...JOB, data: new Uint8Array([1, 2, 3, 4]), stride: 2 },
+      };
+      await answer({ id: 10, job: cutOut }, (image, options) => {
+        seen.push({ image, options });
+        return Promise.resolve(bitmap);
+      });
+      expect(seen[1]?.options).toEqual({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      expect([...(seen[1]?.image.data ?? [])]).toEqual([...shownRgba(cutOut).rgba]);
+      expect([...(seen[1]?.image.data ?? [])].filter((_, at) => at % 4 === 3).sort()).toEqual([
+        1, 2, 3, 4,
+      ]);
       const [failed] = await answer({ id: 9, job: { ...JOB, layout: [] } }, () =>
         Promise.resolve(bitmap),
       );
@@ -468,13 +521,15 @@ class TestWorker implements ConvertWorker {
   onmessage: ((event: MessageEvent) => void) | null = null;
   onerror: ((event: Event) => void) | null = null;
   readonly received: { id: number; job?: ConvertJob }[] = [];
+  readonly transferred: Transferable[][] = [];
   terminated = false;
   private readonly startsWell: boolean;
   constructor(startsWell = true) {
     this.startsWell = startsWell;
   }
-  postMessage(message: { id: number; job?: ConvertJob }): void {
+  postMessage(message: { id: number; job?: ConvertJob }, transfer: Transferable[] = []): void {
     this.received.push(message);
+    this.transferred.push(transfer);
     if (message.job === undefined) {
       queueMicrotask(() => {
         if (this.startsWell) this.onmessage?.({ data: { id: message.id } } as MessageEvent);
@@ -519,6 +574,20 @@ describe('the pool of conversion workers (D87.2)', () => {
     expect(pool.load).toEqual([0, 0]);
     pool.close();
     expect(workers.every((worker) => worker.terminated)).toBe(true);
+  });
+
+  it('transfers the planes of a job, and the luma plane of a job with alpha with them (D99.6)', async () => {
+    const worker = new TestWorker();
+    const pool = new ConversionPool([worker]);
+    await pool.start();
+    const opaque = job();
+    void pool.convert(opaque).catch(() => undefined);
+    expect(worker.transferred.at(-1)).toEqual([opaque.data.buffer]);
+    const cutOut = { ...job(), alpha: { ...JOB, data: new Uint8Array([1, 2, 3, 4]), stride: 2 } };
+    void pool.convert(cutOut).catch(() => undefined);
+    expect(worker.transferred.at(-1)).toEqual([cutOut.data.buffer, cutOut.alpha.data.buffer]);
+    expect(worker.received.at(-1)?.job?.alpha?.stride).toBe(2);
+    pool.close();
   });
 
   it('does not start when a worker fails, and refuses its jobs from then on', async () => {

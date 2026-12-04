@@ -108,6 +108,14 @@ export type EditorErrorCode =
   /** A video node would sample past the end of its source; `details` name the nodes and ranges (D49.6). */
   | 'source-range-exceeded'
   /**
+   * A video node would have an alpha whose asset does not last as long as its
+   * picture's, by the media facts of both — necessary, not sufficient: a host
+   * compares the frames (D99.3); `details` name the nodes and both durations.
+   * Also `SetVideoAsset` on a node that has an alpha; `details` name the node
+   * (D99.8).
+   */
+  | 'video-alpha-invalid'
+  /**
    * A speed is not one a clip can have (D82.1, D82.11): outside x0.25 to x4 and
    * not x0, not in the notation, with no exact fraction of a denominator up to
    * 1 000 (the message names the nearest speed), x0 for an audio clip or a

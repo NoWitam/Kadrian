@@ -12,7 +12,7 @@ import {
 import type { Command } from './commands.js';
 import { fieldsOf, holdersOf, isObject, nodeAt, transitionAt } from './document.js';
 import { EditorError } from './errors.js';
-import { checkSourceRanges, type MediaFactsLookup } from './media.js';
+import { checkSourceRanges, checkVideoAlphas, type MediaFactsLookup } from './media.js';
 import { bindingsAt, editDocument, parseCommand } from './registry.js';
 
 export interface CommandResult {
@@ -71,6 +71,8 @@ export function executeCommand(
   }
   // The sampled source ranges the command changed, against the host's media facts (D49.6).
   checkSourceRanges(document, result.composition, mediaFacts);
+  // The pairs of picture and alpha the command brought, against the same facts (D99.8).
+  checkVideoAlphas(document, result.composition, mediaFacts);
   return {
     document: result.composition,
     inverse: edit.invert(),
