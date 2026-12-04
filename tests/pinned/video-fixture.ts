@@ -13,8 +13,12 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 import {
+  ALPHA_FIXTURE,
+  alphaFixtureArguments,
   GREEN_SCREEN_FIXTURE,
   greenScreenFixtureArguments,
+  HIDDEN_COLOUR_FIXTURE,
+  hiddenColourFixtureArguments,
   rotatedVideoFixtureArguments,
   VIDEO_FIXTURE,
   VIDEO_SOUND_FIXTURE,
@@ -37,6 +41,16 @@ export function makeVideoSoundFixture(ffmpegPath: string): Promise<Uint8Array> {
 /** The bytes of the green-screen video of the SVG effects (D72), made and checked the same way. */
 export function makeGreenScreenFixture(ffmpegPath: string): Promise<Uint8Array> {
   return made(ffmpegPath, greenScreenFixtureArguments, GREEN_SCREEN_FIXTURE.contentHash);
+}
+
+/** The bytes of the grey matte of an alpha pair (D99.2), made and checked the same way. */
+export function makeAlphaFixture(ffmpegPath: string): Promise<Uint8Array> {
+  return made(ffmpegPath, (output) => alphaFixtureArguments(output), ALPHA_FIXTURE.contentHash);
+}
+
+/** The bytes of the picture with a hidden colour (D99.9), made and checked the same way. */
+export function makeHiddenColourFixture(ffmpegPath: string): Promise<Uint8Array> {
+  return made(ffmpegPath, hiddenColourFixtureArguments, HIDDEN_COLOUR_FIXTURE.contentHash);
 }
 
 /**

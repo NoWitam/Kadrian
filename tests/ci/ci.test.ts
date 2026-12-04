@@ -95,15 +95,15 @@ describe('the pinned test summary', () => {
     expect(summary).toMatchObject({
       schemaVersion: 1,
       root: ROOT,
-      testFileCount: 41,
+      testFileCount: 42,
       testFiles: [...REQUIRED_PINNED_FILES],
-      tests: 82,
-      passed: 82,
+      tests: 84,
+      passed: 84,
       failed: 0,
       skipped: 0,
       todo: 0,
       startedAt: new Date(1_000).toISOString(),
-      lastTestEndedAt: new Date(3_040).toISOString(),
+      lastTestEndedAt: new Date(3_041).toISOString(),
       success: true,
     });
     expect(pinnedSummaryProblems(summary)).toEqual([]);
@@ -239,7 +239,7 @@ describe('the pinned test summary', () => {
     [
       'a file whose tests did not all pass',
       (summary) => (((summary.files as { passed: number }[])[0] as { passed: number }).passed = 1),
-      'tests/pinned/audio.pinned.test.ts: not every test passed',
+      'tests/pinned/alpha-probe.pinned.test.ts: not every test passed',
     ],
   ])('refuses a summary with %s', (_, edit, problem) => {
     const summary = structuredClone(summarizeVitestReport(raw(), ROOT)) as unknown as Record<

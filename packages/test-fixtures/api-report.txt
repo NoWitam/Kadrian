@@ -3,6 +3,20 @@ Generated from the built .d.ts by `node --run api:update` (D60). Do not edit by 
 
 ==== Entry "."
 
+---- ALPHA_FIXTURE
+export declare const ALPHA_FIXTURE: Readonly<{
+    id: "asset-video-alpha";
+    mediaType: "video/mp4";
+    contentHash: "sha256:3539a8abbf9f2125a903c7f2dbd5c797f088e61617f07db6d992f1b591c93363";
+    width: 320;
+    height: 180;
+    frames: 75;
+    sourceDurationUs: 3000000;
+}>;
+
+---- ALPHA_FIXTURE_SOURCE
+export declare const ALPHA_FIXTURE_SOURCE: string;
+
 ---- AUDIO_SAMPLE_RATE
 export declare const AUDIO_SAMPLE_RATE = 48000;
 
@@ -138,6 +152,19 @@ export interface GoldenTimestamp {
     readonly frame: number;
 }
 
+---- HIDDEN_COLOUR_FIXTURE
+export declare const HIDDEN_COLOUR_FIXTURE: Readonly<{
+    id: "asset-video-hidden-colour";
+    mediaType: "video/mp4";
+    contentHash: "sha256:231a0aa7e73f1984d0fddd2be05879ff558fe146a6e76bef4f5acc75d7a6a841";
+    width: 320;
+    height: 180;
+    frames: 75;
+    sourceDurationUs: 3000000;
+    hidden: "#ff00ff";
+    shown: "#00ff00";
+}>;
+
 ---- IMAGE_SIZE
 export declare const IMAGE_SIZE = 128;
 
@@ -251,6 +278,9 @@ export declare const VIDEO_SOUND_FIXTURE: Readonly<{
     toneHz: 440;
     sampleRate: 48000;
 }>;
+
+---- alphaFixtureArguments
+export declare function alphaFixtureArguments(output: string, source?: string): readonly string[];
 
 ---- captionsComposition
 export declare const captionsComposition: unknown;
@@ -371,6 +401,9 @@ export declare const headsComposition: unknown;
 
 ---- headsGoldenTimestamps
 export declare const headsGoldenTimestamps: readonly GoldenTimestamp[];
+
+---- hiddenColourFixtureArguments
+export declare function hiddenColourFixtureArguments(output: string): readonly string[];
 
 ---- invalidCompositionCases
 export declare const invalidCompositionCases: readonly InvalidCompositionCase[];

@@ -1209,6 +1209,17 @@ the same rule (D99.11).
   request records; the rows of a scaled clip are recorded as D87.6 recorded
   its own. If the luma, the clip at its own size, or the bleed fails, the
   series stops and D99 returns to the owner before PR-115.
+  Status: done in this branch. None of the three stop conditions is met: the
+  luma is equal byte for byte in eight files with `-vf extractplanes=y`, a
+  clip at its own size is equal pixel for pixel in all 36 rows with each
+  option of `premultiplyAlpha`, and no level of the hidden colour reaches a
+  frame of exact pixels at any of five sizes; `cover` at 8/9 differs in
+  5 589 to 6 730 of 25 600 pixels by up to 65 levels, recorded as D87.6
+  recorded its own. The numbers, the arguments of the alpha decoder, the
+  threshold of the bleed, and the cost are in the implementation notes of
+  D99. The measurement stays as `tests/pinned/alpha-probe.pinned.test.ts`,
+  so `REQUIRED_PINNED_FILES` and the Q14 artifact list grow by it; Q14 does
+  not reopen by its rule‡.
 - **PR-115** (D99.1 to D99.5, schema `0.36`): `alpha` on a video node in
   `packages/schema/src/composition-schema.ts`, the two reference errors at
   `alpha/assetId`, the frozen `0.35`, `step035To036`, the pair

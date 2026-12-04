@@ -370,3 +370,166 @@ export function rotatedVideoFixtureArguments(
     output,
   ];
 }
+
+/**
+ * The alpha of a cut-out (D99.2), measured in PR-114: a grey matte whose luma
+ * is the alpha of a picture, frame for frame. Three seconds at 320x180 and
+ * 25 fps, so it pairs with `VIDEO_FIXTURE` and with `HIDDEN_COLOUR_FIXTURE`:
+ * the same number of frames, time base, timestamps, and size. Above row 144 a
+ * disc of radius 50 with a soft edge of 8 pixels moves right by 2.4 pixels a
+ * frame, 255 inside and 0 outside; rows 144 to 159 are a ramp of every level
+ * from 0 on the left to 255 on the right; below them the left half is a flat
+ * 0 and the right half a flat 255. The pinned FFmpeg draws it in grey, which
+ * is full range, and encodes it with full-range luma and the full-range flag
+ * (`-color_range pc`), every assembly off (`-cpuflags 0`).
+ */
+export const ALPHA_FIXTURE = Object.freeze({
+  id: 'asset-video-alpha',
+  mediaType: 'video/mp4',
+  contentHash: 'sha256:3539a8abbf9f2125a903c7f2dbd5c797f088e61617f07db6d992f1b591c93363',
+  width: 320,
+  height: 180,
+  frames: 75,
+  sourceDurationUs: 3_000_000,
+});
+
+/** The matte of `ALPHA_FIXTURE` as a source of the pinned FFmpeg's `lavfi`, in grey. */
+export const ALPHA_FIXTURE_SOURCE =
+  "color=c=black:size=320x180:rate=25:duration=3,format=gray,geq=lum='" +
+  'if(lt(Y,144),round(clip((58-sqrt((X-90-N*2.4)^2+(Y-72)^2))*255/8,0,255)),' +
+  "if(lt(Y,160),floor(X*255/319),if(lt(X,160),0,255)))'";
+
+/**
+ * The arguments of the pinned `ffmpeg` that encode a grey matte as an alpha
+ * asset at `output` (D99.2): the recipe of `ALPHA_FIXTURE`, whose `source` is
+ * `ALPHA_FIXTURE_SOURCE` unless another `lavfi` source in grey is given. The
+ * luma keeps its levels, 0 to 255, and the stream states full range.
+ */
+export function alphaFixtureArguments(
+  output: string,
+  source: string = ALPHA_FIXTURE_SOURCE,
+): readonly string[] {
+  return [
+    '-nostdin',
+    '-v',
+    'error',
+    '-y',
+    '-cpuflags',
+    '0',
+    '-f',
+    'lavfi',
+    '-i',
+    source,
+    '-map',
+    '0:v:0',
+    '-sws_flags',
+    'bitexact+accurate_rnd+full_chroma_int',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'medium',
+    '-crf',
+    '20',
+    '-g',
+    '25',
+    '-bf',
+    '2',
+    '-threads',
+    '1',
+    '-filter_threads',
+    '1',
+    '-x264-params',
+    'asm=0',
+    '-pix_fmt',
+    'yuv420p',
+    // Full-range luma and the flag that says so: without it FFmpeg squeezes grey into 16 to 235.
+    '-color_range',
+    'pc',
+    '-map_metadata',
+    '-1',
+    '-fflags',
+    '+bitexact',
+    '-flags:v',
+    '+bitexact',
+    '-movflags',
+    '+faststart',
+    '-f',
+    'mp4',
+    output,
+  ];
+}
+
+/**
+ * A picture with a hidden colour (D99.9, "no bleed"): three seconds at
+ * 320x180 and 25 fps, a pair of `ALPHA_FIXTURE`. It is a saturated green
+ * wherever the matte is above 0 and for at least 8 pixels around, and a
+ * saturated magenta elsewhere, so every magenta pixel lies under an alpha of
+ * 0. Magenta in a frame drawn over black or green is colour that bled from
+ * under the alpha. Made by the pinned FFmpeg like the matte.
+ */
+export const HIDDEN_COLOUR_FIXTURE = Object.freeze({
+  id: 'asset-video-hidden-colour',
+  mediaType: 'video/mp4',
+  contentHash: 'sha256:231a0aa7e73f1984d0fddd2be05879ff558fe146a6e76bef4f5acc75d7a6a841',
+  width: 320,
+  height: 180,
+  frames: 75,
+  sourceDurationUs: 3_000_000,
+  /** The colour under an alpha of 0, and the colour everywhere else. */
+  hidden: '#ff00ff',
+  shown: '#00ff00',
+});
+
+/** Where the picture of `HIDDEN_COLOUR_FIXTURE` is green, as an expression of `geq`: 1 or 0. */
+const SHOWN =
+  'lt(Y,136)*lt(sqrt((X-90-N*2.4)^2+(Y-72)^2),70)+gte(Y,136)*lt(Y,168)+gte(Y,168)*gte(X,152)';
+
+/** The arguments of the pinned `ffmpeg` that make the picture with a hidden colour at `output`. */
+export function hiddenColourFixtureArguments(output: string): readonly string[] {
+  return [
+    '-nostdin',
+    '-v',
+    'error',
+    '-y',
+    '-cpuflags',
+    '0',
+    '-f',
+    'lavfi',
+    '-i',
+    'color=c=black:size=320x180:rate=25:duration=3,format=gbrp,' +
+      `geq=r='255*(1-(${SHOWN}))':g='255*(${SHOWN})':b='255*(1-(${SHOWN}))'`,
+    '-map',
+    '0:v:0',
+    '-sws_flags',
+    'bitexact+accurate_rnd+full_chroma_int',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'medium',
+    '-crf',
+    '20',
+    '-g',
+    '25',
+    '-bf',
+    '2',
+    '-threads',
+    '1',
+    '-filter_threads',
+    '1',
+    '-x264-params',
+    'asm=0',
+    '-pix_fmt',
+    'yuv420p',
+    '-map_metadata',
+    '-1',
+    '-fflags',
+    '+bitexact',
+    '-flags:v',
+    '+bitexact',
+    '-movflags',
+    '+faststart',
+    '-f',
+    'mp4',
+    output,
+  ];
+}
