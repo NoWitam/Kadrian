@@ -136,6 +136,13 @@ first, so that the schema step only wires what is already proven.
 |    53 | PR-110 | D96.5: four commands of points and their tools               | —      | —             | —           | —   | M    |
 |    54 | PR-111 | D96: the host guide, a showcase, and `v0.17.0`               | —      | —             | —           | —   | S    |
 |    55 | PR-112 | D97: every frame loop skips ahead by a seek, `v0.17.1`       | —      | —             | —           | yes | S    |
+|    56 | PR-113 | D99 and its roadmap rows (documents only)                    | —      | —             | —           | —   | S    |
+|    57 | PR-114 | D99.9: alpha on a canvas and luma bytes, measured            | —      | —             | —           | —‡  | M    |
+|    58 | PR-115 | D99.1 to D99.5: schema `0.36`, alpha in the Producer         | `0.36` | yes           | yes         | yes | L    |
+|    59 | PR-116 | D99.6: alpha in the Player's sought frames, its parity       | —      | no (checked)  | yes         | —   | M    |
+|    60 | PR-117 | D99.6: alpha in the Player's playing frames                  | —      | no (checked)  | yes         | —   | M    |
+|    61 | PR-118 | D99.8: `SetVideoAlpha` and its tool                          | —      | —             | —           | —   | M    |
+|    62 | PR-119 | D99: the host guide, a showcase, and `v0.18.0`               | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -145,6 +152,11 @@ rule; it adds a pinned test file and changes one pinned assertion, and its
 pinned run is the evidence (D86).
 
 † PR-87 reopens Q14 only if it changes fixtures (D88).
+
+‡ PR-114 changes no schema, runtime, or renderer, so Q14 does not reopen by its
+rule; it measures in the pinned container, and its pinned run is the evidence
+(D99.11). If its measurement stays as a pinned file, `REQUIRED_PINNED_FILES`
+grows in its diff.
 
 PR-64 to PR-68 are the pull requests of
 [D83](../adr/D83-a-text-frame-and-lines-measured-from-the-font.md) (a text
@@ -1153,6 +1165,105 @@ loop the first start by a seek of D88.3 and adds a skip ahead by the same seek.
   build, Player dist tree, golden frame, or parity record changes. Status:
   proposed; D97 waits for the owner's acceptance.
 
+### PR-113 to PR-119 — a video node with alpha from a second video asset: D99
+
+A host's video editor cuts an object out of a clip and needs it as an
+ordinary clip with a transparent background, over any background.
+[D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md) decides
+`alpha` on a video node: a second video asset whose luma is the alpha of the
+picture, frame for frame (D99.1, D99.2), a pair both hosts check and refuse
+with the same reasons (D99.3), one index and one merge into straight RGBA
+(D99.4), the Producer's second decoder (D99.5), the Player's sought and
+playing frames (D99.6), and a command with its tool (D99.8). The exported MP4
+stays opaque. The owner decided on 2026-12-04 that the transparency is real
+alpha in the engine, not a key by colour, and approved D99 and PR-113 to
+PR-119 the same day, without a separate approval of each, on one condition:
+if the measurement of PR-114 does not bear the decision out, the series stops
+before PR-115 and the decision returns to the owner (D99.11).
+
+Another proposal, not yet accepted, asks for the next schema step too, and
+the number D98 is kept for it. The step that lands first is `0.36`; if it is
+the other one, PR-115 writes `0.37`, and the number of the release follows by
+the same rule (D99.11).
+
+- **PR-113** (D99, documents only): the ADR, its row in the index of ADRs,
+  and these entries. The `Amended by` lines of D35, D46, D50, D51, D81, and
+  D87 are written in the pull requests that bring them into force, as D92
+  and D94 did. Acceptance: `node --run format:check` and
+  `tests/repo/adr.test.ts` pass. No code; no impact on Q14, the runtime
+  build, parity, or golden frames.
+- **PR-114** (D99.9, a measurement only): in the pinned container, a bitmap
+  with alpha on a canvas against an image of the same RGBA PNG, over each
+  background: at the clip's own size, at half and at twice its size, with
+  `cover`, with opacity, a blend mode, and a shadow, for each
+  premultiplication option of `createImageBitmap`; the arguments of the
+  pinned FFmpeg that return the luma plane byte for byte as WebCodecs
+  returns it, in MP4 and Matroska and for a turned alpha; the bleed of a
+  hidden colour under a scale; what the reference recipe does to a flat 0
+  and 255; and the cost of a second decode at 1080 × 1920. It adds the
+  recipes of a small alpha pair to `@kadrion/test-fixtures`, made by the
+  pinned FFmpeg and never committed, and writes the numbers into D99. No
+  schema, runtime build, renderer, or Player dist tree changes. Acceptance:
+  the luma is equal byte for byte; a clip at its own size is equal pixel for
+  pixel; the hidden colour does not bleed beyond the threshold the pull
+  request records; the rows of a scaled clip are recorded as D87.6 recorded
+  its own. If the luma, the clip at its own size, or the bleed fails, the
+  series stops and D99 returns to the owner before PR-115.
+- **PR-115** (D99.1 to D99.5, schema `0.36`): `alpha` on a video node in
+  `packages/schema/src/composition-schema.ts`, the two reference errors at
+  `alpha/assetId`, the frozen `0.35`, `step035To036`, the pair
+  `migration-0-35-to-0-36`, the corpus `compatibility/v0-36`; the check of a
+  pair, the merge, and the turn of a luma plane in `packages/renderer-dom`;
+  in `packages/producer`, the probe of alpha assets and their colour range,
+  `video-alpha-invalid`, a second decoder per node with alpha, PNG frames of
+  colour type 6, and the two additive fields of the manifest; a reference
+  composition with golden frames and `tests/pinned/alpha.pinned.test.ts`.
+  The Player refuses a document with a node with alpha until PR-116.
+  Acceptance: a node without alpha gets the bytes of `v0.17.1` (every golden
+  PNG file keeps its bytes, golden manifests change in the three fields of
+  D42 alone, and a document without alpha writes the same frames and MP4);
+  both decoders are asked for the same index forwards, backwards, at a
+  freeze frame, after a late start, and after a skip ahead; each wrong pair
+  is refused with its reasons before a page opens; an MP4 is drawn over
+  white and a frame of a transparent document keeps the alpha; the segment
+  keys of D99.5; parity measured again. A new pinned file, so
+  `REQUIRED_PINNED_FILES` and the Q14 artifact list grow.
+- **PR-116** (D99.6, sought frames): the Player resolves and verifies the
+  alpha asset, checks the pair on a load and on an update with the reasons
+  of the Producer, merges the cached planes of both assets, keeps its PNG
+  frames by the pair, and sends a PNG of colour type 6; `inspectVideoAlpha`.
+  While a film plays, a node with alpha takes the path of a sought frame
+  until PR-117. Acceptance: the merged frame of the Player equals the
+  Producer's, byte for byte, for every frame of the reference pair; both
+  hosts refuse each wrong pair with the same reasons; the parity of D33 on
+  the alpha composition is zero differing pixels and zero channel
+  difference; the earlier parity records are measured again.
+- **PR-117** (D99.6, playing frames): a second stream over the alpha asset
+  for a playing node with alpha that is not reversed, and one job of a
+  worker that merges both frames into a bitmap. Acceptance: the bytes of a
+  worker equal those of the sought path (zero); a playing frame at the
+  clip's own size equals the sought frame of the same time over each
+  background (zero); the rows of a scaled clip are measured and recorded as
+  D87.6 says; the pull request states frames per second before and after
+  for a film of 1080 × 1920 with an opaque clip and its cut-out. Parity
+  measured again.
+- **PR-118** (D99.8): `SetVideoAlpha` and its tool `set_video_alpha`, with
+  undo and redo; `SetVideoAsset` refuses a node with alpha; `alpha` in
+  `add_node` and in `describe_document`; `video-alpha-invalid` in the bus.
+  Acceptance: a split, a freeze frame, a join, both trims, speed, reverse,
+  a new source start, a duplicate, and the removal of an asset carry or
+  refuse the alpha, each with a test; the catalogue has 109 command tools
+  and 115 tools, and a test pins its growth to the tool, its name in
+  `run_transaction`, and `alpha` in `add_node`. No schema, runtime build,
+  Player dist tree, or pinned file changes.
+- **PR-119** (D99 and the release): the host guide (the step from `0.35`,
+  how to encode an alpha asset, the rules of a pair and the reasons of its
+  refusal, the known difference of a scaled playing frame if PR-117 records
+  one, and the colour of the old background at a soft edge), a showcase,
+  and every package at `0.18.0` for the release `v0.18.0`, whose tag the
+  owner pushes from `main`. A check of a pair in `kadrion inspect` enters
+  only if the owner asks for it (D99.12).
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1226,6 +1337,18 @@ loop the first start by a seek of D88.3 and adds a skip ahead by the same seek.
 - PR-112 (D97) changes no runtime build, Player dist tree, golden frame, or
   parity record. It adds a test to an existing pinned file, so
   `REQUIRED_PINNED_FILES` does not change.
+- PR-115 (D99) is a schema step and changes the runtime build and the
+  Player's dist tree, so Q14 reopens and parity is measured again; every
+  existing golden PNG file keeps its bytes, and golden manifests change in
+  the three fields of D42 alone. It adds a reference composition with golden
+  frames and a pinned file, so `REQUIRED_PINNED_FILES` and the Q14 artifact
+  list grow in its diff. PR-116 and PR-117 change the Player's dist tree, so
+  parity is measured again in each, with a record of the alpha composition
+  from PR-116; they are expected not to change the runtime build, and say so
+  with the hash. PR-114 changes no schema, runtime build, renderer, or Player
+  dist tree; if its measurement stays as a pinned file,
+  `REQUIRED_PINNED_FILES` grows in its diff. PR-113, PR-118, and PR-119
+  change no runtime build or Player dist tree.
 
 ## Debts carried into this phase
 
@@ -1267,4 +1390,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it.
