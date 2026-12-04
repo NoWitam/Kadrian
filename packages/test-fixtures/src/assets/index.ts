@@ -33,8 +33,13 @@ export { fixtureSine, generateSoundFixture, SOUND_FIXTURES, SOUND_SAMPLE_RATE } 
 export type { SoundFixture } from './sounds.js';
 export { SVG_BADGE, SVG_BADGE_SIZE } from './svg.js';
 export {
+  ALPHA_FIXTURE,
+  ALPHA_FIXTURE_SOURCE,
+  alphaFixtureArguments,
   GREEN_SCREEN_FIXTURE,
   greenScreenFixtureArguments,
+  HIDDEN_COLOUR_FIXTURE,
+  hiddenColourFixtureArguments,
   ROTATED_VIDEO_FIXTURES,
   rotatedVideoFixtureArguments,
   TILTED_VIDEO_FIXTURE,

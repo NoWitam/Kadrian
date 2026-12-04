@@ -18,6 +18,7 @@ export const PINNED_SUMMARY_SCHEMA_VERSION = 1;
 
 /** The pinned test files, sorted. `tests/ci/ci.test.ts` compares this list with the disk. */
 export const REQUIRED_PINNED_FILES: readonly string[] = Object.freeze([
+  'tests/pinned/alpha-probe.pinned.test.ts',
   'tests/pinned/audio.pinned.test.ts',
   'tests/pinned/canvas.pinned.test.ts',
   'tests/pinned/captions-motion.pinned.test.ts',

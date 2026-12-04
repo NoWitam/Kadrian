@@ -6,7 +6,9 @@
   this decision out, the series stops and the decision returns to the owner
   (D99.11). On the same day the owner decided that the transparency is real
   alpha in the engine, not a key by colour, and that the result is a general
-  clip with a transparent background, usable over any background.
+  clip with a transparent background, usable over any background. PR-114
+  measured on 2026-12-04: none of the three stop conditions of D99.11 is met
+  (Implementation notes of PR-114).
 - Date: 2026-12-04
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -397,3 +399,250 @@ host's.
   alpha.
 - `tests/pinned/goldens.pinned.test.ts` passes with every golden PNG as
   committed.
+
+## Implementation notes (PR-114)
+
+PR-114 is the measurement of D99.11. It changes no schema, runtime build,
+renderer, or Player dist tree. It adds two fixture recipes to
+`@kadrion/test-fixtures`, a required pinned file,
+`tests/pinned/alpha-probe.pinned.test.ts`, and its helper
+`tests/pinned/alpha-probe.ts`. The readings below are those of the pinned
+container (the image of D26.2, Chromium 153.0.8010.12, the pinned FFmpeg
+`n8.1.3-20260921`, four processors) with the file run alone. Every count of
+bytes, pixels, and levels below was the same in each of the last four runs;
+the times are those of the last three, on a machine that did nothing else.
+The file writes its records to `.kadrion-out/alpha-probe/`: `luma.json`,
+`range.json`, `recipe.json`, `canvas.json`, `bleed.json`,
+`cost-producer.json`, and `cost-player.json`.
+
+- **The stop conditions of D99.11.**
+
+  | Stop condition                                | Measured                                                                                               | Verdict     |
+  | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------- |
+  | The luma is not byte for byte                 | 0 differing bytes in the 600 frames of eight files, by the path of a sought frame and by a stream      | **not met** |
+  | A clip at its own size is not pixel for pixel | 0 differing pixels and 0 levels in all 36 rows, with each of the three options of `createImageBitmap`  | **not met** |
+  | The hidden colour bleeds                      | 0 levels of the hidden colour in all 10 rows of exact pixels, at five sizes, in the image and a canvas | **not met** |
+
+  No stop condition is met, so the series goes on to PR-115. Each of the
+  three is a gate at zero in the pinned file from now on. No fact this
+  decision states was contradicted. Three were made more exact below: where
+  the Producer reads the colour range (**For PR-115**), the options of a
+  bitmap with alpha (**For PR-117**), and how far a flat 0 moves beside a
+  soft edge (D99.2).
+
+- **The fixtures**, made by the pinned FFmpeg with every assembly off, checked
+  by their hashes (`makeAlphaFixture`, `makeHiddenColourFixture`) and never
+  committed. Both have the frames, time base, timestamps, last duration, and
+  size of `VIDEO_FIXTURE`, so each pairs with it and with the other (D99.3).
+  - `ALPHA_FIXTURE`,
+    `sha256:3539a8abbf9f2125a903c7f2dbd5c797f088e61617f07db6d992f1b591c93363`,
+    10 039 bytes: a grey matte of 320×180, 75 frames. Rows 0 to 143 hold a
+    disc of radius 50 with a soft edge of 8 pixels that moves right by 2.4
+    pixels a frame, 255 inside and 0 outside; rows 144 to 159 a ramp of every
+    level; below them a flat 0 on the left and a flat 255 on the right. Its
+    recipe, `alphaFixtureArguments`, is the recipe of D99.2 for a host:
+    `libx264`, `-pix_fmt yuv420p`, and **`-color_range pc`**. Without that
+    argument the pinned FFmpeg squeezes a grey source into 16 to 235 and
+    writes no flag; with it the luma keeps its levels and ffprobe reads
+    `color_range=pc` (`pix_fmt=yuvj420p`).
+  - `HIDDEN_COLOUR_FIXTURE`,
+    `sha256:231a0aa7e73f1984d0fddd2be05879ff558fe146a6e76bef4f5acc75d7a6a841`,
+    28 049 bytes: a picture that is `#00ff00` wherever the matte is above 0
+    and for at least 8 pixels around, and `#ff00ff` elsewhere, so every
+    magenta pixel lies under an alpha of 0.
+- **The probe of the page.** No package knows alpha yet, so the frames reach
+  the render page as the Player sends them. The host page of a conformance
+  host posts the message of a seek (protocol version 3) with video frames of
+  the probe's own, PNG bytes for the path of D51 and a bitmap for the path of
+  D87, and the page's own agent and `applyVideoFrames` show them. A bitmap is
+  made in a worker that runs the text of the Player's built worker bundle
+  with another `onmessage`, which writes a luma plane where the conversion
+  wrote 255 and calls `createImageBitmap` with the option asked for. Planes
+  are read by the built Player's own `readVideo`, run cache, and
+  `VideoStream`.
+- **The luma (D99.5, D99.9).** The arguments of the alpha decoder,
+  `alphaDecodeArgs` of the helper, are the Producer's own of a decode with
+  the plane taken in place of the conversion to RGB:
+
+  ```text
+  -nostdin -v error -threads 1 -noautorotate -i <input> -map 0:v:0
+  -fps_mode passthrough -vf extractplanes=y -f rawvideo pipe:1
+  ```
+
+  and, started by a seek (`alphaSeekArgs`), with `-seek_timestamp 1` and
+  `-ss <start>` before `-i`, as `video.seekArgs` has them. A frame is
+  `width × height` bytes. The differing bytes of all 75 frames against the Y
+  plane WebCodecs gives, the same by the path of a sought frame (the run
+  cache of D82.4) and by one stream across both IDR samples (D87.1):
+
+  | Arguments of the plane              | Six files flagged full range | The matte encoded in limited range |    The picture fixture |
+  | ----------------------------------- | ---------------------------: | ---------------------------------: | ---------------------: |
+  | **`-vf extractplanes=y`**           |                            0 |                                  0 |                      0 |
+  | `-pix_fmt yuv420p`, its first plane |                            0 |                                  0 |                      0 |
+  | `-pix_fmt gray`                     |                            0 |             4 303 289 of 4 320 000 | 4 297 514 of 4 320 000 |
+
+  The six files are the alpha fixture as MP4, fragmented MP4, MOV, and
+  Matroska, and turned by 90° and by 180° with a mirror (D81); a turned file
+  is compared as decoded, before either host turns it. `-pix_fmt gray`
+  stretches the luma of a file that is not flagged full range, so it must
+  not be used; `extractplanes=y` converts nothing whatever the flag says and
+  writes one byte a pixel. After a seek to `1.000000` the 50 frames from the
+  IDR sample at 1 s are equal too.
+
+- **The colour range (D99.2, D99.3).** What ffprobe states for the stream,
+  what it states for the first decoded frame, and the flag of the bitstream
+  that the Player reads (D79.3):
+
+  | File                                                                   | ffprobe, stream | ffprobe, frame | The Player                  |
+  | ---------------------------------------------------------------------- | --------------- | -------------- | --------------------------- |
+  | The alpha fixture                                                      | `pc`            | `pc`           | full range                  |
+  | The alpha fixture, its flag cleared in the bitstream (`h264_metadata`) | `tv`            | `tv`           | not full range              |
+  | The picture fixture                                                    | `unknown`       | `unknown`      | not full range              |
+  | The picture fixture, the flag set in the bitstream                     | `pc`            | `pc`           | full range                  |
+  | The same in Matroska                                                   | `pc`            | `pc`           | full range                  |
+  | The alpha fixture in Matroska, its flag cleared in the bitstream alone | `pc`            | `tv`           | refuses `video-unsupported` |
+
+  The flag agrees wherever the Player shows the file. **For PR-115:** in
+  Matroska the stream's entry is the container's statement, so the last file
+  is `pc` for the stream although its bitstream says limited. The Player
+  refuses that file by D79.3; the Producer has no such refusal. The
+  Producer's probe is therefore to read the range of a decoded frame
+  (`-read_intervals %+#1 -show_entries frame=color_range`), which is the
+  bitstream's flag in all six files, so that the reason `range` means the
+  same in both hosts; the pinned file gates it. Both hosts then refuse the
+  last file: the Player as `video-unsupported`, before a pair is checked,
+  and the Producer with the reason `range`.
+
+- **The canvas against the image (D99.9).** One clip over a white page, a
+  colour (`#203040`), an image, and another video (an image when sought, a
+  canvas when playing), captured once with the frame as a PNG of colour type
+  6 in the image and once for each option of `premultiplyAlpha` (`none`,
+  `premultiply`, `default`) as a bitmap on the canvas; `colorSpaceConversion`
+  is `none`. The frames are frames 12 and 40 of the picture fixture merged
+  with the luma of the alpha fixture, and a table of 256×256 with every
+  level of a colour at every alpha.
+
+  | Clip                                                       | Rows | Differing pixels | Largest difference |
+  | ---------------------------------------------------------- | ---: | ---------------: | -----------------: |
+  | At its own size                                            |    8 |                0 |                  0 |
+  | At its own size, every level of a colour at every alpha    |    4 |                0 |                  0 |
+  | At its own size, opacity 0.5                               |    8 |                0 |                  0 |
+  | At its own size, blend mode `multiply`                     |    8 |                0 |                  0 |
+  | At its own size, a drop shadow                             |    8 |                0 |                  0 |
+  | At half its size                                           |    8 |                0 |                  0 |
+  | At twice its size                                          |    8 |                0 |                  0 |
+  | `cover` in a box of 160 by 160 (scaled by 8/9 and cropped) |    8 |   5 589 to 6 730 |           57 to 65 |
+
+  Every row reads the same for the three options. The 36 rows at the clip's
+  own size are gates at zero for each option; the rows of a scaled clip are
+  recorded, as D87.6 recorded its own. So by D99.9 the rule of D87 holds
+  here unchanged: a playing frame of a clip scaled by a ratio that is not an
+  integer differs from the sought frame by its filter (of the 25 600 pixels
+  of the box, where D87 measured 8 554 to 9 222 and 57 levels on an opaque
+  clip), and the sought frame and the export stay the reference. The image
+  itself equals source-over in exact arithmetic over white and is within one
+  level of it over the colour. The measure can fail: the same frame on the
+  canvas with every alpha at 255 differs from the image in 46 912 pixels, by
+  up to 223 levels. **For PR-117:** the options of a bitmap with alpha are
+  the ones a worker has today, `premultiplyAlpha: 'none'` and
+  `colorSpaceConversion: 'none'` (D99.6); `premultiply` gives the same pixels
+  and costs more (below).
+
+- **The bleed (D99.9).** A frame with `#ff00ff` under every alpha of 0 and
+  `#00ff00` elsewhere, over black and over `#00ff00`, at its own size, half,
+  three quarters, twice, and `cover` at 8/9: the most red or blue of any
+  pixel of the capture. With exact pixels (the matte before its encode) it
+  is **0** in all 10 rows, in the image and in the canvas of each option.
+  With the pixels both hosts decode (frame 20 of the two fixtures, merged)
+  it is 1, in up to 58 277 pixels, where the decode itself left up to 3
+  levels of red or blue in a shown pixel before any page. **The threshold**
+  D99.9 asks for is therefore 0 for exact pixels, and for decoded pixels no
+  more than the decode left in a shown pixel (3 for this fixture). The
+  measure can fail: with the hidden colour under an alpha of 8 it reads 8 in
+  the image and in every canvas.
+- **The recipe and a flat 0 and 255 (D99.2).** The alpha fixture as decoded
+  against its matte before the encode (`-crf 20`, 4 320 000 bytes):
+  - A frame that is 0 everywhere, and one that is 255 everywhere, come back
+    exact (25 frames each, encoded by the same recipe).
+  - The flat halves beside other content: every 0 is exact; 100 of 240 000
+    pixels of 255 are 254. The ramp: no level moves by more than 1, and it
+    still reaches 0 and 255.
+  - The band of the moving disc: 32 993 of 2 664 798 pixels of 0 are above
+    0, the highest 13; 27 129 of 589 215 pixels of 255 are below it, the
+    lowest 241; the largest difference of any level is 18, in the soft edge.
+    In frames 0, 20, 40, and 74 a pixel of 0 reads at most 11, 8, 4, and 5
+    at 1, 2, 3, and 4 pixels from the nearest pixel the matte had above 0,
+    and at most 1 from 5 pixels on.
+  - By quality, for the whole fixture: `-crf 20`, 10 039 bytes, a 0 reads at
+    most 13 and a 255 at least 241; `-crf 12`, 15 304 bytes, 8 and 248;
+    `-crf 4`, 25 637 bytes, 6 and 249.
+
+  So "a few levels off" (D99.2) is exact for flat areas, where it is at
+  most 1, and understates the pixels within 4 pixels of a moving soft edge,
+  where the reference recipe leaves up to 13 levels of alpha on what the
+  matte had as 0. The engine applies no dead zone (D99.10); the host guide
+  of PR-119 states these numbers beside the recipe.
+
+- **The cost at 1080 × 1920** (a pair of 75 frames at 25 fps with a key
+  picture every second, encoded for the cost alone; the ranges are those of
+  three runs). In the Producer:
+
+  | What                                                        |                        Reading |
+  | ----------------------------------------------------------- | -----------------------------: |
+  | The picture decoded to RGB, alone                           |        13.4 to 15.5 ms a frame |
+  | The luma plane decoded, alone                               |          3.7 to 4.1 ms a frame |
+  | Both processes at once, wall time                           |        15.4 to 23.6 ms a frame |
+  | Peak resident memory, the picture's process and the alpha's |     148 to 172, 112 to 124 MiB |
+  | A frame held: RGB, luma, merged RGBA                        |          5.9, 2.0, and 7.9 MiB |
+  | The merge of a frame, a plain loop                          |                11.8 to 13.3 ms |
+  | A PNG of colour type 2 of the frame (`testsrc2`)            | 37.9 to 38.4 ms, 453 548 bytes |
+  | A PNG of colour type 6 of the same frame with the alpha     | 48.7 to 53.3 ms, 668 306 bytes |
+  | A frame of `renderFrames` today, the clip opaque            |                  342 to 358 ms |
+
+  The second decoder runs beside the first and adds 0.3 to 8.1 ms of wall
+  time to a frame. By the sum of the parts (the decode, the merge, the
+  larger PNG, and the 5 to 13 ms more the page takes for it, below), a node
+  with alpha adds 27 to 44 ms to a frame of about 350 ms; the whole is
+  measured from PR-115.
+
+  In the Player, on four processors and so two workers, every frame played
+  once as fast as it comes (a stream that converts six frames ahead; with
+  alpha a second stream asked for the same indices, both planes in one job;
+  the bitmap copied and shown on a canvas), three passes after one to warm:
+
+  | What                                                 | Frames per second | A frame in a worker: conversion, alpha written, bitmap made (ms) |
+  | ---------------------------------------------------- | ----------------: | ---------------------------------------------------------------- |
+  | Decoded only, the picture                            |        177 to 248 | —                                                                |
+  | Decoded only, the picture and the alpha              |        139 to 170 | —                                                                |
+  | Played opaque, the Player's own pool                 |      17.7 to 21.1 | —                                                                |
+  | Played opaque, the probe's workers                   |      15.9 to 21.6 | 85 to 90, 0.6 to 0.8, 5.1 to 5.9                                 |
+  | Played with alpha, `premultiplyAlpha: 'none'`        |      18.4 to 20.2 | 87 to 89, 3.6 to 4.0, 5.0 to 5.6                                 |
+  | Played with alpha, `premultiplyAlpha: 'premultiply'` |      17.4 to 19.5 | 88 to 92, 3.6 to 3.7, 7.6 to 8.1                                 |
+
+  The rate is bound by the conversion in the workers, not by the decoders:
+  two decoders still give 139 frames per second or more. Alpha adds about 4
+  ms to the 85 to 92 ms of a job, and with `none` nothing to the bitmap; the
+  rate with alpha lies inside the spread of the opaque rows. Neither reaches
+  24 frames per second in this container: every frame is converted here,
+  where the Player's clock of D87 (23.4 at 1080p) passes over a frame it has
+  no time for. A held frame of a stream is 3.0 MiB of planes, and 2.0 MiB
+  more for the luma of the alpha. The proportional set size of Chromium, 590
+  to 600 MiB idle, peaked at 747 to 765 MiB with one decoder and 868 to 943
+  MiB with two when nothing was converted, and at 736 to 894 MiB in the
+  played rows, with no difference between opaque and alpha beyond their
+  spread. The page takes a frame, from the message to its answer, in 23 to
+  24 ms as a PNG of colour type 2 and 29 to 35 ms as one of colour type 6,
+  and in 66 to 77 ms as a bitmap, opaque or with alpha, the worker of the
+  probe that makes it included.
+
+  The times vary with what else the machine does: in three earlier runs
+  beside another job the played rows read 8 to 16 frames per second and the
+  conversion up to 200 ms. They are a record, not a gate.
+
+- **Not measured here.** The merge of D99.4 and the turn of a luma plane are
+  functions of PR-115, so the gate "the merged frame" of D99.9 is measured
+  in its parts (the luma, and the RGB that D87.6 gates) and as a whole from
+  PR-115. Masks, mattes, transitions, and the effects of SVG filters on a
+  node with alpha (D99.7) wait for the reference composition. The rate under
+  the Player's own clock waits for PR-117; a host's machine is not this
+  container.

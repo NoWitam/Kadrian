@@ -423,6 +423,13 @@ export const EVIDENCE_KEYS = Object.freeze([
 
 /** The files the pinned run leaves in `.kadrion-out`, which the artifact holds, sorted. */
 export const ARTIFACT_FILES = Object.freeze([
+  'alpha-probe/bleed.json',
+  'alpha-probe/canvas.json',
+  'alpha-probe/cost-player.json',
+  'alpha-probe/cost-producer.json',
+  'alpha-probe/luma.json',
+  'alpha-probe/range.json',
+  'alpha-probe/recipe.json',
   'audio-curves-player-report.json',
   'audio-curves-report.json',
   'audio-curves/audio.wav',
