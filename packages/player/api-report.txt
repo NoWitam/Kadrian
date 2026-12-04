@@ -81,7 +81,7 @@ export interface PlayerErrorAsset {
 }
 
 ---- PlayerErrorCode (type only)
-export type PlayerErrorCode = 'runtime-hash-mismatch' | 'runtime-unsafe' | 'page-timeout' | 'invalid-document' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-unsupported' | 'image-invalid' | 'svg-refused' | 'font-load-failed' | 'invalid-options' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'video-unsupported' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'audio-invalid' | 'audio-unsupported' | 'time-out-of-range' | 'invalid-play-range' | 'not-loaded' | 'superseded' | 'destroyed' | 'page-error';
+export type PlayerErrorCode = 'runtime-hash-mismatch' | 'runtime-unsafe' | 'page-timeout' | 'invalid-document' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-unsupported' | 'image-invalid' | 'svg-refused' | 'font-load-failed' | 'invalid-options' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'video-unsupported' | 'video-alpha-invalid' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'audio-invalid' | 'audio-unsupported' | 'time-out-of-range' | 'invalid-play-range' | 'not-loaded' | 'superseded' | 'destroyed' | 'page-error';
 
 ---- PlayerImageFacts (type only)
 export interface PlayerImageFacts {
@@ -187,6 +187,17 @@ export interface SoundContext {
     createBuffer(numberOfChannels: number, length: number, sampleRate: number): AudioBuffer;
 }
 
+---- VideoAlphaInspection (type only)
+export interface VideoAlphaInspection {
+    readonly fits: boolean;
+    readonly colour: VideoInspection;
+    readonly alpha: VideoInspection;
+    readonly reasons: readonly VideoAlphaReason[];
+}
+
+---- VideoAlphaReason (type only)
+export type VideoAlphaReason = 'frames' | 'time-base' | 'timestamps' | 'last-duration' | 'size' | 'range';
+
 ---- VideoContainer (type only)
 export type VideoContainer = 'mp4' | 'mov' | 'mkv' | 'webm' | 'other';
 
@@ -217,6 +228,9 @@ export declare function decodeSound(context: Pick<SoundContext, 'decodeAudioData
 
 ---- inspectVideo
 export declare function inspectVideo(file: Blob | Uint8Array): Promise<VideoInspection>;
+
+---- inspectVideoAlpha
+export declare function inspectVideoAlpha(colour: Blob | Uint8Array, alpha: Blob | Uint8Array): Promise<VideoAlphaInspection>;
 
 ---- scheduleSounds
 export declare function scheduleSounds(context: SoundContext, layout: AudioLayout, buffers: ReadonlyMap<string, AudioBuffer>, fromSample: number, when: number, toSample?: number): ScheduledSounds;

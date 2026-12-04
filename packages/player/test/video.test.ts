@@ -29,7 +29,7 @@ import {
 import { holdsIdr } from '@kadrion/renderer-dom';
 import { describe, expect, it } from 'vitest';
 
-import { inspectVideo } from '../src/index.js';
+import { inspectVideo, inspectVideoAlpha } from '../src/index.js';
 import { avcColour } from '../src/avc.js';
 import { readVideoTrack } from '../src/container.js';
 import { Sha256 } from '../src/sha256.js';
@@ -405,6 +405,64 @@ describe('the container reader on Mediabunny (D51.3, D79)', () => {
     expect(inspection.playable).toBe(true);
     expect((await inspectVideo(new Blob([testMp4({ samples: reordered })]))).playable).toBe(true);
     expect(Object.isFrozen(inspection) && Object.isFrozen(inspection.reasons)).toBe(true);
+  });
+});
+
+describe('a pair before a document names it (D99.3, D99.6)', () => {
+  const file = (
+    options: Partial<Parameters<typeof testMp4>[0]> = {},
+    durations: readonly number[] = [40, 40, 40, 40, 40],
+  ) =>
+    testMp4({
+      width: 32,
+      height: 16,
+      timescale: 1000,
+      samples: durations.map((duration, at) => ({
+        data: new Uint8Array([16 + at, at]),
+        duration,
+        sync: at === 0,
+      })),
+      ...options,
+    });
+  const full = { sps: { vui: { fullRange: true } } };
+  const picture = file();
+
+  it('says that an alpha of the same frames, size, and full range fits, from bytes or a Blob', async () => {
+    const alpha = file(full);
+    const verdict = await inspectVideoAlpha(picture, alpha);
+    expect(verdict).toMatchObject({ fits: true, reasons: [] });
+    expect(verdict.colour).toEqual(await inspectVideo(picture));
+    expect(verdict.alpha).toEqual(await inspectVideo(alpha));
+    expect(await inspectVideoAlpha(new Blob([picture]), new Blob([alpha]))).toEqual(verdict);
+  });
+
+  it.each([
+    ['one frame less', file(full, [40, 40, 40, 40]), ['frames']],
+    ['another time base', file({ ...full, timescale: 2000 }, [80, 80, 80, 80, 80]), ['time-base']],
+    ['another timestamp', file(full, [40, 30, 50, 40, 40]), ['timestamps']],
+    ['another last duration', file(full, [40, 40, 40, 40, 80]), ['last-duration']],
+    ['another size', file({ ...full, width: 16, height: 8 }), ['size']],
+    ['limited range', file(), ['range']],
+    [
+      'everything but the frames',
+      file({ timescale: 2000, width: 16, height: 8 }, [80, 60, 80, 80, 40]),
+      ['time-base', 'timestamps', 'last-duration', 'size', 'range'],
+    ],
+  ])('names every reason of an alpha of %s, in the order of D99.3', async (_, alpha, reasons) => {
+    const verdict = await inspectVideoAlpha(picture, alpha);
+    expect(verdict.fits).toBe(false);
+    expect(verdict.reasons).toEqual(reasons);
+    expect(verdict.colour.playable).toBe(true);
+    expect(verdict.alpha.playable).toBe(true);
+  });
+
+  it('leaves a file the Player does not show to its own verdict, with no reason of the pair', async () => {
+    const junk = new Uint8Array([1, 2, 3]);
+    const unread = await inspectVideoAlpha(picture, junk);
+    expect(unread).toMatchObject({ fits: false, reasons: [], alpha: { playable: false } });
+    expect(unread.alpha.reasons.length).toBeGreaterThan(0);
+    const neither = await inspectVideoAlpha(junk, file(full));
+    expect(neither).toMatchObject({ fits: false, reasons: [], colour: { playable: false } });
   });
 });
 

@@ -1542,46 +1542,172 @@ describe('video in the host window (D51)', () => {
     expect(sourceOf(harness, 'node-video-full')).toBe(await expectedPng(35));
   });
 
-  it('refuses a document with a video node with alpha, on a load and on an update, before any asset is resolved (D99.6)', async () => {
-    videoDocument = await withVideoDocument();
-    const cutOut = await withVideoDocument((draft) => {
-      for (const id of ['node-video-full', 'node-video-contain']) {
-        (nodeOf(draft, id) as { alpha?: unknown }).alpha = {
-          kind: 'video',
-          assetId: 'asset-video',
-        };
-      }
+  /** An alpha for the video above: as many frames on the same grid, full range, luma 200 - index. */
+  const matteOf = (options: Partial<Parameters<typeof testMp4>[0]> = {}, count = 75) =>
+    testMp4({
+      width: 32,
+      height: 16,
+      timescale: 1000,
+      samples: Array.from({ length: count }, (_, at) => ({
+        data: new Uint8Array([200 - at, at]),
+        duration: 40,
+        sync: at % 25 === 0,
+      })),
+      sps: { vui: { fullRange: true } },
+      ...options,
     });
-    let resolved = 0;
-    const counting: typeof videoResolve = (asset) => {
-      resolved += 1;
-      return videoResolve(asset);
+  const matte = matteOf();
+
+  /** The video document with `alphaOf` nodes cut out by the asset `asset-alpha` of `bytes`. */
+  const cutOutDocument = async (bytes: Uint8Array, alphaOf: readonly string[]) => {
+    const all = { ...videoBytes, 'asset-alpha': { bytes, mediaType: 'video/mp4' } };
+    const draft = (await pinnedTo(videoComposition, videoBytes)) as VideoDraft;
+    draft.assets.push({ id: 'asset-alpha', type: 'video', contentHash: nodeHash(bytes) });
+    for (const id of alphaOf) {
+      (nodeOf(draft, id) as { alpha?: unknown }).alpha = { kind: 'video', assetId: 'asset-alpha' };
+    }
+    return { document: draft as unknown, all };
+  };
+
+  /** The merged frame of D99.4 for frame `index` of the stand-in pair, as the page's source. */
+  const expectedCutOut = async (index: number): Promise<string> => {
+    const rgb = yuv420ToRgb(
+      {
+        width: 32,
+        height: 16,
+        y: new Uint8Array(32 * 16).fill(16 + index),
+        yStride: 32,
+        u: new Uint8Array(16 * 8).fill(128),
+        uStride: 16,
+        v: new Uint8Array(16 * 8).fill(128),
+        vStride: 16,
+      },
+      'bt601',
+      false,
+    );
+    const rgba = new Uint8Array(32 * 16 * 4);
+    for (let at = 0; at < 32 * 16; at += 1) {
+      rgba.set(rgb.subarray(at * 3, at * 3 + 3), at * 4);
+      rgba[at * 4 + 3] = 200 - index;
+    }
+    const png = await encodePng({ CompressionStream }, 32, 16, rgba, 4);
+    // Colour type 6: eight bits each of red, green, blue, and straight alpha.
+    expect([png[24], png[25]]).toEqual([8, 6]);
+    return `data:image/png;base64,${Buffer.from(png).toString('base64')}`;
+  };
+
+  it('merges the frame of a node with alpha from the picture and the luma of its alpha asset, in a PNG of colour type 6 (D99.6)', async () => {
+    const { document, all } = await cutOutDocument(matte, [
+      'node-video-full',
+      'node-video-contain',
+    ]);
+    const harness = createHarness();
+    const log = installCodecs(harness.window);
+    const player = await started(harness);
+    const asked: PlayerAssetRequest[] = [];
+    await player.load(document, resolverOf(all, asked));
+    // The alpha asset is asked for once and verified as any video, and is not sent to the page.
+    expect(asked.map(({ id }) => id).sort()).toEqual(['asset-alpha', 'asset-image', 'asset-video']);
+    expect(asked.find(({ id }) => id === 'asset-alpha')?.contentHash).toBe(nodeHash(matte));
+    const load = sent(harness).find(
+      (delivery) => (delivery.data as { type?: string }).type === 'kadrion-player:load',
+    )?.data as { assets: { id: string }[] };
+    expect(load.assets.map(({ id }) => id)).toEqual(['asset-image']);
+    await player.seek(1_000_000);
+    expect(sourceOf(harness, 'node-video-full')).toBe(await expectedCutOut(25));
+    // One picture with and without alpha at one index: the frames are kept by the pair.
+    expect(sourceOf(harness, 'node-video-cover')).toBe(await expectedPng(37));
+    expect(sourceOf(harness, 'node-video-contain')).toBe(await expectedCutOut(37));
+    const seekMessage = sent(harness).at(-1)?.data as {
+      videoFrames: { nodeId: string; mediaType: string }[];
     };
+    expect(seekMessage.videoFrames.map(({ nodeId, mediaType }) => [nodeId, mediaType])).toEqual([
+      ['node-video-full', 'image/png'],
+      ['node-video-cover', 'image/png'],
+      ['node-video-contain', 'image/png'],
+    ]);
+    // Both assets were decoded: the picture's samples start at 16, the alpha's end at 200.
+    const firsts = new Set(log.decoded.map(({ first }) => first));
+    expect(firsts.has(16 + 25)).toBe(true);
+    expect(firsts.has(200 - 25)).toBe(true);
+    // A frame shown again, and a frame sought after others, are the same bytes.
+    await player.seek(400_000);
+    expect(sourceOf(harness, 'node-video-full')).toBe(await expectedCutOut(10));
+    await player.seek(1_000_000);
+    expect(sourceOf(harness, 'node-video-full')).toBe(await expectedCutOut(25));
+    expect(sourceOf(harness, 'node-video-cover')).toBe(await expectedPng(37));
+  });
+
+  it.each([
+    ['one frame less', () => matteOf({}, 74), ['frames']],
+    ['another size', () => matteOf({ width: 16, height: 8 }), ['size']],
+    ['limited range', () => matteOf({ sps: {} }), ['range']],
+    [
+      'another size and limited range',
+      () => matteOf({ width: 16, height: 8, sps: {} }),
+      ['size', 'range'],
+    ],
+  ])(
+    'refuses an alpha asset of %s on a load and on an update, with the reasons and the words of the Producer (D99.3)',
+    async (_, make, reasons) => {
+      const wrong = make();
+      const { document, all } = await cutOutDocument(wrong, [
+        'node-video-cover',
+        'node-video-contain',
+      ]);
+      const failure = {
+        code: 'video-alpha-invalid',
+        message: `node-video-cover: the alpha "asset-alpha" (${nodeHash(wrong)}) does not fit the picture "asset-video": ${reasons.join(', ')} (D99.3).`,
+        details: reasons,
+        asset: { id: 'asset-alpha', contentHash: nodeHash(wrong) },
+      };
+      const harness = createHarness();
+      installCodecs(harness.window);
+      const player = await started(harness);
+      await expect(player.load(document, resolverOf(all))).rejects.toMatchObject(failure);
+      await harness.settle();
+      expect(sent(harness)).toEqual([]);
+      // The same document without alpha is shown, and an update that adds the pair is refused
+      // as any update whose assets fail: nothing is sent, and nothing stays loaded (D44).
+      videoDocument = await withVideoDocument();
+      await player.load(videoDocument, videoResolve);
+      await player.seek(1_000_000);
+      const before = sourceOf(harness, 'node-video-cover');
+      await expect(player.update(document, resolverOf(all))).rejects.toMatchObject(failure);
+      expect(sourceOf(harness, 'node-video-cover')).toBe(before);
+      expect(player.getState()).toMatchObject({
+        status: 'error',
+        timeUs: null,
+        error: { code: 'video-alpha-invalid' },
+      });
+    },
+  );
+
+  it('names the alpha asset in what fails of it: missing, other bytes, a range past its end', async () => {
+    const { document, all } = await cutOutDocument(matte, ['node-video-full']);
     const harness = createHarness();
     installCodecs(harness.window);
     const player = await started(harness);
-    await expect(player.load(cutOut, counting)).rejects.toMatchObject({
-      code: 'video-unsupported',
-      details: ['node-video-full: alpha', 'node-video-contain: alpha'],
+    const asset = { id: 'asset-alpha', contentHash: nodeHash(matte) };
+    await expect(player.load(document, videoResolve)).rejects.toMatchObject({
+      code: 'asset-missing',
+      asset,
     });
-    expect(resolved).toBe(0);
+    const tampered = matte.slice();
+    tampered[tampered.length - 1] = (tampered.at(-1) ?? 0) ^ 1;
+    await expect(
+      player.load(
+        document,
+        resolverOf({ ...all, 'asset-alpha': { bytes: tampered, mediaType: 'video/mp4' } }),
+      ),
+    ).rejects.toMatchObject({ code: 'asset-hash-mismatch', asset });
+    const junk = new Uint8Array([1, 2, 3]);
+    const unread = await cutOutDocument(junk, ['node-video-full']);
+    await expect(player.load(unread.document, resolverOf(unread.all))).rejects.toMatchObject({
+      code: 'video-unsupported',
+      asset: { id: 'asset-alpha', contentHash: nodeHash(junk) },
+    });
     expect(sent(harness)).toEqual([]);
-    // The same document without alpha is shown, and an update that adds one is refused.
-    await player.load(videoDocument, counting);
-    await player.seek(1_000_000);
-    const before = sourceOf(harness, 'node-video-full');
-    const afterLoad = resolved;
-    await expect(player.update(cutOut, counting)).rejects.toMatchObject({
-      code: 'video-unsupported',
-    });
-    expect(resolved).toBe(afterLoad);
-    // As after any refused update: the frame shown stays, and the state names the error.
-    expect(sourceOf(harness, 'node-video-full')).toBe(before);
-    expect(player.getState()).toMatchObject({
-      status: 'error',
-      timeUs: 1_000_000,
-      error: { code: 'video-unsupported' },
-    });
   });
 
   /** A stand-in for `ImageBitmap`: its size and the red of its first pixel. */
@@ -1744,6 +1870,42 @@ describe('video in the host window (D51)', () => {
     expect(player.getState()).toMatchObject({ status: 'ready', timeUs: shownAt });
     expect(sourceOf(harness, 'node-video-full')).toBe(
       await expectedPng(Math.floor((shownAt * 25) / 1_000_000)),
+    );
+  });
+
+  it('sends a node with alpha the merged PNG while a film plays, and the other nodes their bitmaps (D99.6)', async () => {
+    const { document, all } = await cutOutDocument(matte, ['node-video-full']);
+    const harness = createHarness();
+    installCodecs(harness.window);
+    installWorkers(harness.window);
+    const clock = manualScheduler();
+    const warnings: PlayerWarning[] = [];
+    const player = await started(harness, {
+      scheduler: clock.scheduler,
+      onWarning: (warning) => warnings.push(warning),
+    });
+    await player.load(document, resolverOf(all));
+    await playing(harness, player, clock, 5);
+    expect(warnings).toEqual([]);
+    const played = seeksOf(harness).filter(({ videoFrames }) =>
+      videoFrames.some((entry) => 'bitmap' in entry),
+    );
+    expect(played.length).toBeGreaterThan(0);
+    for (const { videoFrames } of played) {
+      expect(
+        videoFrames.map((entry) => [
+          (entry as { nodeId: string }).nodeId,
+          Object.keys(entry).sort().join(),
+        ]),
+      ).toEqual([
+        ['node-video-full', 'bytes,mediaType,nodeId'],
+        ['node-video-cover', 'bitmap,nodeId'],
+        ['node-video-contain', 'bitmap,nodeId'],
+      ]);
+    }
+    const shownAt = player.getState().timeUs ?? -1;
+    expect(sourceOf(harness, 'node-video-full')).toBe(
+      await expectedCutOut(Math.floor((shownAt * 25) / 1_000_000)),
     );
   });
 

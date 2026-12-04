@@ -46,7 +46,7 @@
     "width": 1080,
     "height": 1920
   },
-  "playerDistTreeSha256": "sha256:7607559b8da78adde46d74cf6887758b8c4b5e3bcf8a305c934a5f968f6b4312",
+  "playerDistTreeSha256": "sha256:511bd04a54d54112ca46d12ccb1e9cf16c9451e6a9b70d3ce08641d635e2b81a",
   "playerDistManifest": [
     {
       "path": "packages/player/dist/agent.js",
@@ -65,13 +65,13 @@
     },
     {
       "path": "packages/player/dist/container.js",
-      "size": 16232,
-      "sha256": "sha256:e8555ba4d025c4b662bf8a746ba55d3f51f584bae520c66c5a69ced69539fa19"
+      "size": 17627,
+      "sha256": "sha256:98e04ca7a6010c33910439e3d38b8ade2ad9c0f8d93a14c511b9c833653fa699"
     },
     {
       "path": "packages/player/dist/convert.js",
-      "size": 2279,
-      "sha256": "sha256:b13a0a89a829fa3cd2ce6ec6a1df96a0e6309b71a5e29c01e089581cabc00a96"
+      "size": 3195,
+      "sha256": "sha256:f62eaf0203b4eaad3ec5e97ba96e8540e0baf13b31cdef6aa65833f9b97c3766"
     },
     {
       "path": "packages/player/dist/errors.js",
@@ -80,18 +80,18 @@
     },
     {
       "path": "packages/player/dist/index.js",
-      "size": 1037,
-      "sha256": "sha256:d364c6b350dab1bdb1f5e402f6b9453fdaca962503e1c268fe04583c35353aa0"
+      "size": 1205,
+      "sha256": "sha256:c05fa2f0d9ccdfbb8ad141c5e23185d320ad8b632bb2b79155063ecf51f16447"
     },
     {
       "path": "packages/player/dist/playback.js",
-      "size": 6275,
-      "sha256": "sha256:a678683ce2f4970f667702ba7166a97c70eac5b59b03e9df90643c729d23d443"
+      "size": 6525,
+      "sha256": "sha256:485e002b62f27daa6e8cff55a5038ad40ed7f4932c7cf24ad9cc593fb3b220bb"
     },
     {
       "path": "packages/player/dist/player.js",
-      "size": 56030,
-      "sha256": "sha256:ab49ec04324bc893663dd2a160633cf962a655cb2c3df515a9ae9c6847d4b4eb"
+      "size": 56016,
+      "sha256": "sha256:1f8a8484107d1900c1febf06ced13540ee2e48c5579b371cb8e9c1311d235bcd"
     },
     {
       "path": "packages/player/dist/pool.js",
@@ -115,8 +115,8 @@
     },
     {
       "path": "packages/player/dist/video.js",
-      "size": 24454,
-      "sha256": "sha256:70b2af4e2a80cdc33f4cc924d2b2b1718c6271d4e392774b3d29f552c5957fb0"
+      "size": 29412,
+      "sha256": "sha256:2b5869c0860eacd8131200c06767ccb3d20776e7906b413bd4b139e2e9d383dc"
     },
     {
       "path": "packages/player/dist/yuv.js",

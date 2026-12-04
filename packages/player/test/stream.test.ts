@@ -15,7 +15,7 @@ import { UPRIGHT } from '@kadrion/renderer-dom';
 import { describe, expect, it } from 'vitest';
 
 import type { VideoTrack } from '../src/container.js';
-import { planesToRgb, shownRgb, shownRgba, type ConvertJob } from '../src/convert.js';
+import { planesToRgb, shownLuma, shownRgb, shownRgba, type ConvertJob } from '../src/convert.js';
 import { answer } from '../src/convert-worker.js';
 import {
   ConversionPool,
@@ -387,6 +387,27 @@ const JOB: ConvertJob = {
 };
 
 describe('the conversion of a frame (D51.4, D87.2)', () => {
+  it('gives the luma bytes of a frame as shown: no range conversion, no row padding, turned (D99.4)', () => {
+    // Rows [16, 80] and [160, 235], each followed by a byte of padding.
+    const padded: ConvertJob = {
+      ...JOB,
+      data: new Uint8Array([16, 80, 9, 160, 235, 9, 100, 200]),
+      layout: [
+        { offset: 0, stride: 3 },
+        { offset: 6, stride: 1 },
+        { offset: 7, stride: 1 },
+      ],
+    };
+    const upright = shownLuma({ ...padded, orientation: { rotation: 0, flipped: false } });
+    expect(upright).toEqual({ width: 2, height: 2, luma: new Uint8Array([16, 80, 160, 235]) });
+    // A quarter turn clockwise, as the RGB of the same frame is turned (D81).
+    expect([...shownLuma(padded).luma]).toEqual([160, 16, 235, 80]);
+    const { rgb } = shownRgb(padded);
+    const turned = shownRgb({ ...padded, orientation: { rotation: 0, flipped: false } }).rgb;
+    expect([...rgb.subarray(0, 3)]).toEqual([...turned.subarray(6, 9)]);
+    expect(() => shownLuma({ ...JOB, layout: [] })).toThrow(RangeError);
+  });
+
   it('adds only an alpha of 255 to the turned RGB of the path of D51', () => {
     const { width, height, rgb } = shownRgb(JOB);
     const { rgba } = shownRgba(JOB);

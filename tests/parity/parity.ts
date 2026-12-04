@@ -259,8 +259,12 @@ export interface ParityRow extends Metric {
   readonly goldenFile: string;
 }
 
-/** The two sets of golden frames: the reference composition's and the video composition's (D50.8). */
-export type GoldenPrefix = 'reference' | 'video';
+/**
+ * The sets of golden frames a record measures against: the reference
+ * composition's, the video composition's (D50.8), and the composition of
+ * alpha's (D99.9).
+ */
+export type GoldenPrefix = 'reference' | 'video' | 'alpha';
 
 export function goldenFileName(timeUs: number, prefix: GoldenPrefix = 'reference'): string {
   return `${prefix}-${String(timeUs)}.png`;

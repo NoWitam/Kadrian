@@ -104,6 +104,12 @@ window.conformance = {
     }));
     return player.load(JSON.parse(text), ({ id }) => table.get(id) ?? null);
   },
+  // An update with the assets of its own, as a host that edits gives them (D44).
+  update(text, assets) {
+    loadedText = text;
+    table = new Map(assets.map((asset) => [asset.id, { bytes: bytesOf(asset.base64), mediaType: asset.mediaType }]));
+    return player.update(JSON.parse(text), ({ id }) => table.get(id) ?? null);
+  },
   async prepare(id, contentHash) {
     try {
       return await player.prepareVideo({ id, type: 'video', contentHash }, (request) => table.get(request.id) ?? null);
@@ -112,6 +118,11 @@ window.conformance = {
     }
   },
   loadedText: () => loadedText,
+  // What the Player says of the load or the update it refused (D25.7), whole.
+  failure() {
+    const { error } = player.getState();
+    return error && { code: error.code, message: error.message, details: [...error.details], asset: error.asset && { ...error.asset } };
+  },
   seek: (timeUs) => player.seek(timeUs),
   state() {
     const state = player.getState();
@@ -309,6 +320,22 @@ export interface PlayerState {
   readonly timeUs: number | null;
   readonly runtimeHash: string;
   readonly error: string | null;
+}
+
+/** The error of the Player's state, whole: its code, message, details, and asset, or `null`. */
+export interface PlayerFailure {
+  readonly code: string;
+  readonly message: string;
+  readonly details: readonly string[];
+  readonly asset: { readonly id: string; readonly contentHash: string } | null;
+}
+
+export async function playerFailure(host: ConformanceHost): Promise<PlayerFailure | null> {
+  return host.page.evaluate(() =>
+    (
+      window as unknown as { conformance: { failure(): PlayerFailure | null } }
+    ).conformance.failure(),
+  );
 }
 
 export async function playerState(host: ConformanceHost): Promise<PlayerState> {

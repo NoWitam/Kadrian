@@ -36,6 +36,8 @@ import {
   UPRIGHT,
   videoOrientation,
   type VideoOrientation,
+  videoAlphaReasons,
+  type VideoAlphaReason,
 } from '@kadrion/renderer-dom';
 import { sourceDurationUs, type TimeBase } from '@kadrion/schema';
 
@@ -536,10 +538,66 @@ export async function readVideoTrack(blob: Blob): Promise<VideoTrack> {
  * never fetches a URL (D25.8). Bytes are copied; a `Blob` is read in slices.
  */
 export async function inspectVideo(file: Blob | Uint8Array): Promise<VideoInspection> {
-  // Bytes of any realm: a host may pass an array made in another window.
-  const blob =
-    Object.prototype.toString.call(file) === '[object Uint8Array]'
-      ? new Blob([Uint8Array.prototype.slice.call(file as Uint8Array)])
-      : (file as Blob);
-  return (await examine(blob)).inspection;
+  return (await examine(blobOf(file))).inspection;
+}
+
+/** What `inspectVideoAlpha` found of a pair (D99.3). */
+export interface VideoAlphaInspection {
+  /**
+   * `true` exactly when the Player shows both files and the alpha fits the
+   * picture: a node may name the pair.
+   */
+  readonly fits: boolean;
+  /** The verdict of `inspectVideo` on the file of the picture. */
+  readonly colour: VideoInspection;
+  /** The verdict of `inspectVideo` on the file of the alpha. */
+  readonly alpha: VideoInspection;
+  /**
+   * Why the alpha does not fit the picture, in the order of D99.3; empty for
+   * a pair that fits, and when either file is one the Player does not show,
+   * whose own verdict says why.
+   */
+  readonly reasons: readonly VideoAlphaReason[];
+}
+
+/** A file as a `Blob`. Bytes of any realm: a host may pass an array made in another window. */
+function blobOf(file: Blob | Uint8Array): Blob {
+  return Object.prototype.toString.call(file) === '[object Uint8Array]'
+    ? new Blob([Uint8Array.prototype.slice.call(file as Uint8Array)])
+    : (file as Blob);
+}
+
+/**
+ * Whether a video node may name `alpha` as the alpha of the picture `colour`
+ * (D99.3), before a host writes a document: the two verdicts of
+ * `inspectVideo` and, when the Player shows both files, the reasons for which
+ * the alpha asset does not fit the picture's, by the function with which the
+ * Player and the Producer judge a pair on a load and before a render. Like
+ * `inspectVideo` it takes bytes or a `Blob`, fetches nothing, and says
+ * nothing of the decoder of a window or of a content hash.
+ */
+export async function inspectVideoAlpha(
+  colour: Blob | Uint8Array,
+  alpha: Blob | Uint8Array,
+): Promise<VideoAlphaInspection> {
+  const picture = await examine(blobOf(colour));
+  const matte = await examine(blobOf(alpha));
+  const reasons =
+    picture.track === null || matte.track === null
+      ? []
+      : videoAlphaReasons(picture.track, {
+          width: matte.track.width,
+          height: matte.track.height,
+          orientation: matte.track.orientation,
+          timeBase: matte.track.timeBase,
+          timestamps: matte.track.timestamps,
+          lastDuration: matte.track.lastDuration,
+          fullRange: matte.track.colour.fullRange,
+        });
+  return {
+    fits: picture.track !== null && matte.track !== null && reasons.length === 0,
+    colour: picture.inspection,
+    alpha: matte.inspection,
+    reasons,
+  };
 }
