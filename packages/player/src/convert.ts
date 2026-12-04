@@ -7,7 +7,7 @@
  * the same pixels. Pure: no DOM and no clock, so the worker's bundle holds
  * it with what it imports.
  */
-import { orientedSize, orientRgb, type VideoOrientation } from '@kadrion/renderer-dom';
+import { orientedSize, orientLuma, orientRgb, type VideoOrientation } from '@kadrion/renderer-dom';
 
 import { yuv420ToRgb, type YuvMatrix } from './yuv.js';
 
@@ -53,6 +53,29 @@ export function shownRgb(job: ConvertJob): { width: number; height: number; rgb:
   const shown = orientedSize(job.width, job.height, job.orientation);
   const rgb = orientRgb(planesToRgb(job), job.width, job.height, job.orientation);
   return { width: shown.width, height: shown.height, rgb };
+}
+
+/**
+ * The luma plane of a frame as it is shown (D99.4): the bytes of the Y plane
+ * as the decoder gave them, with no conversion of range, one byte a pixel
+ * without the padding of its rows, turned as the container asks (D81). It is
+ * the alpha of a picture of the same shown size.
+ */
+export function shownLuma(job: ConvertJob): { width: number; height: number; luma: Uint8Array } {
+  const [y] = job.layout;
+  if (y === undefined) throw new RangeError('A frame has no luma plane.');
+  const { data, width, height } = job;
+  const plane = new Uint8Array(width * height);
+  for (let row = 0; row < height; row += 1) {
+    const from = y.offset + row * y.stride;
+    plane.set(data.subarray(from, from + width), row * width);
+  }
+  const shown = orientedSize(width, height, job.orientation);
+  return {
+    width: shown.width,
+    height: shown.height,
+    luma: orientLuma(plane, width, height, job.orientation),
+  };
 }
 
 /**

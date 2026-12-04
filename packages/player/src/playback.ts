@@ -3,7 +3,8 @@
  * node that is not reversed gets a stream (`stream.ts`) whose frames the pool
  * of workers converts (`pool.ts`), and gives the page its frame as an
  * `ImageBitmap`; a reversed clip (D82.4) keeps the path of D51 and gives image
- * bytes, as a sought frame does. The stream holds the bitmap of the frame a
+ * bytes, as a sought frame does, and so does a node with alpha until it has a
+ * second stream (D99.6). The stream holds the bitmap of the frame a
  * node shows until the node shows another, so the message carries a copy of
  * it (the page receives a structured clone), and every message has exactly
  * one frame per active node (D50.4). A seek, a pause, or an update ends every
@@ -151,12 +152,16 @@ export function createPlaybackFrameSource(
           streams.delete(nodeId);
         }
       }
-      const reversed = active.some(({ placed }) => placed.node.reverse);
-      const sought = reversed ? await fallback.framesAt(composition, timeUs) : [];
+      // A reversed clip (D82.4) and, until it has a second stream, a node with alpha (D99.6).
+      const bySeek = ({ reverse, alpha }: PlacedVideo['node']): boolean =>
+        reverse || alpha.kind !== 'none';
+      const sought = active.some(({ placed }) => bySeek(placed.node))
+        ? await fallback.framesAt(composition, timeUs)
+        : [];
       const entries: VideoFrameEntry[] = [];
       for (const { placed, video, asset } of active) {
         const { node } = placed;
-        if (node.reverse) {
+        if (bySeek(node)) {
           const frame = sought.find(({ nodeId }) => nodeId === node.id);
           if (frame === undefined) {
             throw new PlayerError(

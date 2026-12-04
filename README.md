@@ -58,7 +58,12 @@ seek (D97, proposed) for the patch release `v0.17.1` (before it,
 a film cut from a long recording decoded the recording again for each cut).
 PR-115 gives a video node an `alpha` in schema `0.36` (D99): a second video
 asset whose luma is the alpha of the picture, frame for frame, which the
-Producer renders and the Player refuses until its own pull request.
+Producer renders; PR-116 lets the Player show it: a sought frame is merged
+from the cached planes of both assets into the bytes the Producer merges, a
+pair that does not fit is refused with the Producer's reasons, and
+`inspectVideoAlpha` answers for a pair before a document names it (while a
+film plays, a node with alpha takes the path of a sought frame until its own
+pull request).
 Schema `0.36` with its forward migrations from `0.1` to `0.35`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each

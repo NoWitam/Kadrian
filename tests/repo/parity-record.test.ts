@@ -14,6 +14,8 @@ import { canonicalJson } from '@kadrion/producer';
 import {
   goldenTimestamps,
   referenceComposition,
+  alphaComposition,
+  alphaGoldenTimestamps,
   videoComposition,
   videoGoldenTimestamps,
 } from '@kadrion/test-fixtures';
@@ -158,6 +160,54 @@ describe('the committed parity record of the video composition (D51.6)', () => {
   it('is quoted by the spike report cell for cell, with its worst case word for word', () => {
     const report = readText('docs', 'spike', 'report.md');
     expect(tableIn(report, 'video-parity-table')).toEqual(reportRows(record));
+    expect(report).toContain(reportWorstCase(record));
+    expect(report).toContain(record.reference.compositionHash);
+  });
+});
+
+const ALPHA_RECORD = repoPath('docs', 'spike', 'alpha-parity-measurement.json');
+const ALPHA_MANIFEST = [
+  'packages',
+  'test-fixtures',
+  'src',
+  'golden-frames',
+  'alpha.golden-frames.json',
+];
+const alphaGolden = {
+  manifest: readJson(...ALPHA_MANIFEST) as GoldenManifest,
+  manifestSha256: sha256(readFileSync(repoPath(...ALPHA_MANIFEST))),
+  timestamps: alphaGoldenTimestamps.map(({ timeUs }) => timeUs),
+  width: 640,
+  height: 360,
+  prefix: 'alpha' as const,
+};
+
+describe('the committed parity record of the composition of alpha (D51.6, D99.6)', () => {
+  it('exists: the reference run measured the rows of alpha', () => {
+    expect(
+      existsSync(ALPHA_RECORD),
+      'Copy /out/alpha-parity-measurement-1.json of "pinned-run.sh reference" to docs/spike/.',
+    ).toBe(true);
+  });
+
+  const record = readJson('docs', 'spike', 'alpha-parity-measurement.json') as ParityRecord;
+  const main = readJson('docs', 'spike', 'parity-measurement.json') as ParityRecord;
+
+  it('is a complete, gated measurement against the committed golden frames of alpha, without a network', () => {
+    expect(recordProblems(record, alphaGolden, { reference: true })).toEqual([]);
+    expect(record.gate).toBe(true);
+  });
+
+  it('is current with the document of alpha and with the build the reference record measured', () => {
+    expect(record.reference.compositionHash).toBe(sha256(canonicalJson(alphaComposition)));
+    expect(record.reference.runtimeHash).toBe(main.reference.runtimeHash);
+    expect(record.playerDistManifest).toEqual(main.playerDistManifest);
+    expect(record.environment).toEqual(main.environment);
+  });
+
+  it('is quoted by the spike report cell for cell, with its worst case word for word', () => {
+    const report = readText('docs', 'spike', 'report.md');
+    expect(tableIn(report, 'alpha-parity-table')).toEqual(reportRows(record));
     expect(report).toContain(reportWorstCase(record));
     expect(report).toContain(record.reference.compositionHash);
   });

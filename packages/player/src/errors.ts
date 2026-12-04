@@ -45,10 +45,14 @@ export type PlayerErrorCode =
   /**
    * A video the Player cannot read or decode in this window: not a file of D79.2 (H.264,
    * 8-bit 4:2:0, progressive, BT.601 or BT.709, in MP4, QuickTime, or Matroska), whose
-   * reasons of D79.4 are the details, or no WebCodecs decoder for it (D51.3, D51.4). Also a
-   * document with a video node with alpha, which the Player refuses until it merges one (D99.6).
+   * reasons of D79.4 are the details, or no WebCodecs decoder for it (D51.3, D51.4).
    */
   | 'video-unsupported'
+  /**
+   * The alpha asset of a video node does not fit the asset of its picture (D99.3): the
+   * details are the reasons, in the order of D99.3, and the asset is the alpha asset.
+   */
+  | 'video-alpha-invalid'
   /** The browser's decoder failed on a frame of a video it accepted (D51.4). */
   | 'video-undecodable'
   /** A video node samples source time at or after the end of its video (D49.6, D51.3). */

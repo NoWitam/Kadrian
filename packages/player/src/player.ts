@@ -54,8 +54,10 @@ import {
 import { createConversionPool, type ConversionPool, type WorkerWindow } from './pool.js';
 import { StreamSuperseded } from './stream.js';
 import {
+  alphaAssetOf,
   checkDecodable,
   checkSourceRanges,
+  checkVideoPairs,
   codecsOf,
   createVideoFrameSource,
   readVideo,
@@ -482,10 +484,12 @@ interface PreparedAudio {
  * document's order, each once: a missing asset or a mismatch is a typed error
  * before the first frame. Only declared assets are asked for. Video assets are
  * verified in the host window and stay there (D51.2): the page receives the
- * others. Every video a node shows is read, its sampled ranges are checked
- * against its facts (D49.6), and the host window must be able to decode it,
- * all before the first frame. With a sound context, every source the audio
- * plan hears is decoded and its ranges are checked too (D53).
+ * others. Every video a node names, as its picture or as its alpha (D99.6), is
+ * read, its sampled ranges are checked against its facts (D49.6), the host
+ * window must be able to decode it, and the alpha asset of every node with
+ * alpha must fit its picture (D99.3), all before the first frame. With a
+ * sound context, every source the audio plan hears is decoded and its ranges
+ * are checked too (D53).
  */
 async function prepareAssets(
   view: Window,
@@ -545,15 +549,20 @@ async function prepareAssets(
       }
     }
     const hashes = new Map(composition.assets.map((asset) => [asset.id, asset.contentHash]));
-    for (const node of videoNodes(composition)) {
-      const contentHash = hashes.get(node.assetId) ?? '';
+    // Every video a node names, as its picture or as its alpha (D99.6), in document order.
+    const named = videoNodes(composition).flatMap((node) => {
+      const alphaId = alphaAssetOf(node);
+      return alphaId === null ? [node.assetId] : [node.assetId, alphaId];
+    });
+    for (const assetId of named) {
+      const contentHash = hashes.get(assetId) ?? '';
       if (prepared.videos.has(contentHash)) continue;
-      const asset = { id: node.assetId, contentHash };
+      const asset = { id: assetId, contentHash };
       const blob = prepared.blobs.get(contentHash);
       if (blob === undefined) {
         throw new PlayerError(
           'asset-missing',
-          `The video "${node.assetId}" was not resolved.`,
+          `The video "${assetId}" was not resolved.`,
           [],
           asset,
         );
@@ -576,6 +585,8 @@ async function prepareAssets(
         })),
       );
     }
+    // Each asset can be decoded; then the pair of every node with alpha is judged (D99.3).
+    checkVideoPairs(composition, prepared.videos);
     if (decoder !== null)
       prepared.audio = await prepareSounds(composition, prepared, known, decoder);
   } catch (reason) {
@@ -977,19 +988,6 @@ export async function createPlayer(
           'invalid-document',
           'The document is a template; instantiate it first with instantiateTemplate (D58.4).',
           ['/template: not empty'],
-        ),
-      );
-    }
-    // Until the Player merges an alpha (PR-116), it never shows a cut-out as an
-    // opaque clip: a node with alpha is refused before any asset is resolved,
-    // on a load and on an update (D99.6, by the precedent of D50.6).
-    const withAlpha = videoNodes(result.composition).filter(({ alpha }) => alpha.kind !== 'none');
-    if (withAlpha.length > 0) {
-      throw fail(
-        new PlayerError(
-          'video-unsupported',
-          'The document has a video node with alpha, which this Player does not show yet (D99.6).',
-          withAlpha.map(({ id }) => `${id}: alpha`),
         ),
       );
     }

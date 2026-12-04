@@ -8,7 +8,9 @@
  * Video nodes are decoded in the host window by the browser's WebCodecs
  * decoder and reach the page as images (D51); Mediabunny reads their
  * containers, and `inspectVideo` tells a host before any load whether the
- * Player shows a file as it is, and why not (D79). With an audio context from the
+ * Player shows a file as it is, and why not (D79). A video node with alpha is
+ * the picture with the luma of its alpha asset as its alpha, and
+ * `inspectVideoAlpha` tells whether a pair fits (D99). With an audio context from the
  * host, the audio plan is played with Web Audio on the Producer's sample grid,
  * and its clock drives the picture (D53).
  */
@@ -40,13 +42,15 @@ export type {
   PlayerWarningHandler,
 } from './player.js';
 export { decodeSound, scheduleSounds } from './audio.js';
-export { inspectVideo } from './container.js';
+export { inspectVideo, inspectVideoAlpha } from './container.js';
 export type {
   InspectedAudioTrack,
   InspectedVideoTrack,
+  VideoAlphaInspection,
   VideoContainer,
   VideoInspection,
   VideoInspectionCode,
   VideoInspectionReason,
 } from './container.js';
+export type { VideoAlphaReason } from '@kadrion/renderer-dom';
 export type { ScheduledSounds, SoundContext } from './audio.js';

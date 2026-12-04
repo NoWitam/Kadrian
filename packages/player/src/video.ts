@@ -15,7 +15,14 @@
  * every sampled frame of that run are kept in a cache bounded by bytes, so
  * frames shown backwards decode each group of pictures once (D82.4).
  */
-import { holdsIdr, mediaTypeFits, orientedSize, type AssetRequest } from '@kadrion/renderer-dom';
+import {
+  holdsIdr,
+  mediaTypeFits,
+  mergeVideoAlpha,
+  orientedSize,
+  videoAlphaReasons,
+  type AssetRequest,
+} from '@kadrion/renderer-dom';
 import {
   placedVideos,
   sampledSourceRange,
@@ -30,7 +37,7 @@ import {
 } from '@kadrion/schema';
 
 import { readVideoTrack, type VideoTrack } from './container.js';
-import { shownRgb, type ConvertJob } from './convert.js';
+import { shownLuma, shownRgb, type ConvertJob } from './convert.js';
 import { PlayerError, withAsset } from './errors.js';
 import { Sha256 } from './sha256.js';
 
@@ -227,6 +234,59 @@ export function checkSourceRanges(
   }
 }
 
+/** The ID of the alpha asset of a node, or `null` for a node without alpha (D99.1). */
+export function alphaAssetOf(node: VideoNode): string | null {
+  return node.alpha.kind === 'video' ? node.alpha.assetId : null;
+}
+
+/**
+ * The alpha asset of every node with alpha fits the asset of its picture
+ * (D99.3), before the first frame, on a load and on every update: each
+ * distinct pair once, in document order, judged by the function the Producer
+ * judges with, from the facts the Player's reader gave. A pair that does not
+ * fit is `video-alpha-invalid`, with every reason and the alpha asset, in the
+ * words of the Producer.
+ */
+export function checkVideoPairs(
+  composition: ValidatedComposition,
+  videos: ReadonlyMap<string, VerifiedVideo>,
+): void {
+  const hashes = new Map(composition.assets.map((asset) => [asset.id, asset.contentHash]));
+  const judged = new Set<string>();
+  for (const { node } of placedVideos(composition)) {
+    const alphaId = alphaAssetOf(node);
+    if (alphaId === null || judged.has(`${node.assetId}\n${alphaId}`)) continue;
+    judged.add(`${node.assetId}\n${alphaId}`);
+    const contentHash = hashes.get(alphaId) ?? '';
+    const picture = videos.get(hashes.get(node.assetId) ?? '');
+    const alpha = videos.get(contentHash);
+    if (picture === undefined || alpha === undefined) {
+      throw new PlayerError('asset-missing', `The video "${alphaId}" was not resolved.`, [], {
+        id: alphaId,
+        contentHash,
+      });
+    }
+    const reasons = videoAlphaReasons(picture.track, {
+      width: alpha.track.width,
+      height: alpha.track.height,
+      orientation: alpha.track.orientation,
+      timeBase: alpha.track.timeBase,
+      timestamps: alpha.track.timestamps,
+      lastDuration: alpha.track.lastDuration,
+      // The flag of the bitstream, which the Producer reads from a decoded frame (D79.3, D99.2).
+      fullRange: alpha.track.colour.fullRange,
+    });
+    if (reasons.length > 0) {
+      throw new PlayerError(
+        'video-alpha-invalid',
+        `${node.id}: the alpha "${alphaId}" (${contentHash}) does not fit the picture "${node.assetId}": ${reasons.join(', ')} (D99.3).`,
+        reasons,
+        { id: alphaId, contentHash },
+      );
+    }
+  }
+}
+
 // --- decoding in the host window ------------------------------------------
 
 /** The part of WebCodecs the Player uses, from the host window (D51.4). */
@@ -317,14 +377,19 @@ async function deflate(codecs: Codecs, bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-/** A PNG of packed RGB: one IHDR, one IDAT of filter-0 rows, zlib by the browser. */
+/**
+ * A PNG of packed RGB, colour type 2, or, with four `channels`, of straight
+ * RGBA, colour type 6, which only a node with alpha gets (D99.6): one IHDR,
+ * one IDAT of filter-0 rows, zlib by the browser.
+ */
 export async function encodePng(
   codecs: Pick<Codecs, 'CompressionStream'>,
   width: number,
   height: number,
   rgb: Uint8Array,
+  channels: 3 | 4 = 3,
 ): Promise<Uint8Array> {
-  const stride = width * 3;
+  const stride = width * channels;
   const rows = new Uint8Array((stride + 1) * height);
   for (let y = 0; y < height; y += 1) {
     rows.set(rgb.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
@@ -343,7 +408,7 @@ export async function encodePng(
   const head = new DataView(header.buffer);
   head.setUint32(0, width);
   head.setUint32(4, height);
-  header.set([8, 2, 0, 0, 0], 8);
+  header.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8);
   const parts = [
     new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
@@ -640,9 +705,15 @@ function sampledFrames(
     const { timestamps, timeBase } = video.track;
     const first = sourceFrameIndex(timestamps, timeBase, range.startUs);
     const last = sourceFrameIndex(timestamps, timeBase, range.startUs + range.durationUs - 1);
-    const list = ranges.get(contentHash) ?? [];
-    list.push([first, last]);
-    ranges.set(contentHash, list);
+    // The alpha asset of the node is read at the same indices (D99.4).
+    const alphaId = alphaAssetOf(node);
+    for (const hash of alphaId === null
+      ? [contentHash]
+      : [contentHash, hashes.get(alphaId) ?? '']) {
+      const list = ranges.get(hash) ?? [];
+      list.push([first, last]);
+      ranges.set(hash, list);
+    }
   }
   return ranges;
 }
@@ -653,33 +724,55 @@ function sampledFrames(
  * bounded by bytes (D82.4), which outlives a load or an update, and the PNG of
  * the last few frames of each video by index; a frame converted from the
  * cache, or decoded again, gives the same bytes, so neither cache changes a
- * pixel.
+ * pixel. The frame of a node with alpha is the picture and the luma of the
+ * same index of its alpha asset, both from the cache of runs by their own
+ * content hash, each turned by its own matrix and merged into straight RGBA
+ * by the function the Producer merges with, in a PNG of colour type 6; the
+ * PNG frames are kept by the pair, since one picture may be shown with and
+ * without alpha (D99.4, D99.6).
  */
 export function createVideoFrameSource(
   view: Window,
   videos: ReadonlyMap<string, VerifiedVideo>,
   runs: RunCache,
 ): VideoFrameSource {
+  /** By the content hash of the picture, or of the picture and the alpha with a space between. */
   const kept = new Map<string, Map<number, Uint8Array>>();
   const sampled = new WeakMap<ValidatedComposition, Map<string, (readonly [number, number])[]>>();
-  const pngOf = async (
+  type Ranges = ReadonlyMap<string, readonly (readonly [number, number])[]>;
+  /** The planes of frame `index` of a video: from the cache of runs, or of a new run (D82.4). */
+  const planesOf = async (
     codecs: Codecs,
     video: VerifiedVideo,
     index: number,
-    wanted: (index: number) => boolean,
-  ): Promise<Uint8Array> => {
-    const frames = kept.get(video.contentHash) ?? new Map<number, Uint8Array>();
-    kept.set(video.contentHash, frames);
-    const found = frames.get(index);
-    if (found !== undefined) return found;
+    ranges: Ranges,
+  ): Promise<DecodedPlanes> => {
     let planes = runs.get(video.contentHash, index);
     if (planes === undefined) {
+      const own = ranges.get(video.contentHash) ?? [];
+      const wanted = (at: number): boolean =>
+        own.some(([first, last]) => at >= first && at <= last);
       const run = await decodeRun(codecs, video, index, wanted, runs.budget);
       planes = run.get(index);
       runs.put(video.contentHash, run);
     }
     if (planes === undefined)
       throw undecodable(video, `the decoder gave no frame ${String(index)}.`);
+    return planes;
+  };
+  const pngOf = async (
+    codecs: Codecs,
+    video: VerifiedVideo,
+    alpha: VerifiedVideo | null,
+    index: number,
+    ranges: Ranges,
+  ): Promise<Uint8Array> => {
+    const pair = alpha === null ? video.contentHash : `${video.contentHash} ${alpha.contentHash}`;
+    const frames = kept.get(pair) ?? new Map<number, Uint8Array>();
+    kept.set(pair, frames);
+    const found = frames.get(index);
+    if (found !== undefined) return found;
+    const planes = await planesOf(codecs, video, index, ranges);
     // After the conversion of colour, as the Producer turns its frames (D81).
     let shown: { width: number; height: number; rgb: Uint8Array };
     try {
@@ -687,7 +780,22 @@ export function createVideoFrameSource(
     } catch (reason) {
       throw undecodable(video, messageOf(reason));
     }
-    const png = await encodePng(codecs, shown.width, shown.height, shown.rgb);
+    let png: Uint8Array;
+    if (alpha === null) {
+      png = await encodePng(codecs, shown.width, shown.height, shown.rgb);
+    } else {
+      let rgba: Uint8Array;
+      try {
+        // The alpha asset names itself in what fails of it (D61.4).
+        const matte = await planesOf(codecs, alpha, index, ranges);
+        rgba = mergeVideoAlpha(shown.rgb, shownLuma(jobOf(alpha, matte)).luma);
+      } catch (reason) {
+        const failure =
+          reason instanceof PlayerError ? reason : undecodable(alpha, messageOf(reason));
+        throw withAsset(failure, { id: alpha.id, contentHash: alpha.contentHash });
+      }
+      png = await encodePng(codecs, shown.width, shown.height, rgba, 4);
+    }
     frames.set(index, png);
     if (frames.size > KEPT_FRAMES) frames.delete(frames.keys().next().value as number);
     return png;
@@ -717,14 +825,27 @@ export function createVideoFrameSource(
             asset,
           );
         }
+        const alphaId = alphaAssetOf(node);
+        const alphaHash = alphaId === null ? '' : (hashes.get(alphaId) ?? '');
+        const alpha = alphaId === null ? null : videos.get(alphaHash);
+        if (alphaId !== null && alpha === undefined) {
+          throw new PlayerError('asset-missing', `The video "${alphaId}" was not resolved.`, [], {
+            id: alphaId,
+            contentHash: alphaHash,
+          });
+        }
+        // One index, from the picture's timestamps, for the picture and its alpha (D99.4).
         const { timestamps, timeBase } = video.track;
         const index = sourceFrameIndex(timestamps, timeBase, sourceTimeUs(node, sceneTimeUs));
-        const own = ranges.get(contentHash) ?? [];
-        const wanted = (at: number): boolean =>
-          own.some(([first, last]) => at >= first && at <= last);
         let png: Uint8Array;
         try {
-          png = await pngOf(codecs, video, index, wanted);
+          png = await pngOf(
+            codecs,
+            video,
+            alpha === null || alpha === undefined ? null : { ...alpha, id: alphaId ?? alpha.id },
+            index,
+            ranges,
+          );
         } catch (reason) {
           throw reason instanceof PlayerError ? withAsset(reason, asset) : reason;
         }

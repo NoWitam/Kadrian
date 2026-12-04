@@ -747,3 +747,82 @@ build is `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd1659
   document it loads, `SetVideoAsset` does not yet refuse a node with alpha,
   and the descriptions of the tools do not name the field. The host guide
   waits for PR-119.
+
+## Implementation notes (PR-116)
+
+PR-116 brings the sought frame of D99.6 into force in `@kadrion/player`
+alone: no schema, no runtime build, no file of `@kadrion/renderer-dom`, and
+nothing of the Producer changes. The runtime build is still
+`sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`.
+The readings are those of the pinned container of the notes above.
+`tests/pinned/alpha.pinned.test.ts` adds `player-merged.json`,
+`player-pairs.json`, and `player-playing.json` to `.kadrion-out/alpha/`, and
+writes `.kadrion-out/alpha-parity/alpha-parity-measurement.json`.
+
+- **Load and update.** The Player reads every video a node names as its
+  picture or as its alpha; an alpha asset is resolved, verified, and read
+  like any video, and an asset that is only an alpha is asked for once. After
+  the source ranges and the check of the decoder, each distinct pair is
+  judged once, in document order, by `videoAlphaReasons`, the function of
+  the Producer, from the facts of the Player's own reader; the range is the
+  flag of the bitstream (D79.3). A pair that does not fit is
+  `video-alpha-invalid`: the message is the Producer's, word for word, the
+  details are the reasons, and the asset is the alpha asset. An update that
+  brings such a pair fails as any update whose assets fail: nothing is sent
+  to the page and nothing stays loaded (D44).
+- **A sought frame.** The planes of the picture and of the alpha come from
+  the cache of runs by their own content hash, each decoded from its own IDR
+  pictures at the index computed from the picture's timestamps. The luma
+  plane is read without the padding of its rows and turned by the matrix of
+  its own container (`shownLuma`), merged by `mergeVideoAlpha`, and written
+  as a PNG of colour type 6. The PNG frames are kept by the picture's hash
+  for an opaque node and by both hashes for a node with alpha. What fails of
+  the alpha asset names the alpha asset.
+- **A playing frame** of a node with alpha takes this path until PR-117, as
+  a reversed clip does: the message carries bytes for that node and a bitmap
+  for the others.
+- **`inspectVideoAlpha(colour, alpha)`** gives the two verdicts of
+  `inspectVideo`, `reasons` in the order of D99.3, and `fits`. When either
+  file is one the Player does not show, `reasons` is empty and the file's own
+  verdict says why. `VideoAlphaReason` is exported by `@kadrion/player` too.
+- **The merged frame, byte for byte** (the acceptance of the roadmap). For
+  all 75 frames of the reference pair, sought partly backwards, the PNG the
+  Player gives its page is colour type 6 and decodes to the merge of the
+  picture and the luma that the pinned FFmpeg decodes with the arguments the
+  Producer's manifest records (`video.decodeArgs`, `video.alphaDecodeArgs`):
+  0 differing bytes of 17 280 000, with all 256 levels of alpha present. The
+  comparison is of the decoded RGBA and not of the PNG files, since the two
+  hosts deflate with different encoders. The same 75 frames of the cut-out
+  over white, captured from the Player's page and from the Producer's:
+  0 differing pixels, channel difference 0.
+- **Each wrong pair in both hosts.** Eight of the nine pairs of PR-115 are
+  refused by the Player on a load and on an update with the same code,
+  message, details, and asset as by the Producer, and `inspectVideoAlpha`
+  gives the same reasons in the pinned Chromium. The ninth, the pair in
+  Matroska whose alpha has its flag cleared in the bitstream alone, is the
+  file the Player does not read at all (D79.3, the table of PR-114): the
+  Player refuses it as `video-unsupported` naming the alpha asset, before a
+  pair is checked, and `inspectVideoAlpha` says `fits: false` with no reason
+  of the pair and the alpha's own verdict; the Producer says `range`. Both
+  hosts refuse it, as the notes of PR-114 foresaw.
+- **While a film plays**, at six frames on both sides of the IDR samples,
+  the node with alpha is an image whose source is the source of the frame
+  sought after the pause, the page differs in 0 pixels, and the Player gives
+  no warning.
+- **Parity (D33, D51.6).** The composition of alpha has a record of its own,
+  `docs/spike/alpha-parity-measurement.json`: 0 differing pixels and a
+  channel difference of 0 in all six rows, and the PNG of the Player hashes
+  as the golden PNG in each. The records of the reference composition and of
+  the video composition were measured again in the same pass, 0 and 0 in
+  every row. The Player's dist tree is
+  `sha256:511bd04a54d54112ca46d12ccb1e9cf16c9451e6a9b70d3ce08641d635e2b81a`
+  of 91 files, the files of PR-115 with other bytes in the Player.
+- **Nothing else moves.** Two passes of `goldens:update` in the pinned
+  container wrote all 128 golden PNG files and all 26 golden manifests byte
+  for byte as committed.
+- **The pinned run.** All 43 pinned files pass in the container, 413 tests,
+  run in four batches after the two passes of `goldens:update`; no test was
+  run again.
+- **Not in this pull request.** The second stream and the worker's merge of
+  a playing frame (PR-117); commands and tools (PR-118); the host guide
+  (PR-119).

@@ -1261,6 +1261,20 @@ the same rule (D99.11).
   hosts refuse each wrong pair with the same reasons; the parity of D33 on
   the alpha composition is zero differing pixels and zero channel
   difference; the earlier parity records are measured again.
+  Status: done in this branch, in `@kadrion/player` alone; the runtime build
+  keeps its hash. The Player's PNG of all 75 frames of the reference pair
+  decodes to the Producer's merge, 0 differing bytes; the parity record of
+  the alpha composition and the two earlier records are 0 and 0 in every
+  row; two passes of `goldens:update` leave all 154 golden files as
+  committed. Eight of the nine wrong pairs are refused by both hosts with
+  the same code, words, reasons, and asset; the ninth is the Matroska file
+  the Player does not read at all (D79.3), which it refuses as
+  `video-unsupported` before a pair is checked, as the notes of PR-114 in
+  D99 say. The comparison "byte for byte" is of the decoded RGBA: the two
+  hosts write their PNG files with different deflate encoders. The pinned
+  file of PR-115 gains the Player's tests, so `REQUIRED_PINNED_FILES` does
+  not change and the Q14 artifact list grows by four reports. The notes are
+  in D99.
 - **PR-117** (D99.6, playing frames): a second stream over the alpha asset
   for a playing node with alpha that is not reversed, and one job of a
   worker that merges both frames into a bitmap. Acceptance: the bytes of a
