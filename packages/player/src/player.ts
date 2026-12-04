@@ -980,6 +980,19 @@ export async function createPlayer(
         ),
       );
     }
+    // Until the Player merges an alpha (PR-116), it never shows a cut-out as an
+    // opaque clip: a node with alpha is refused before any asset is resolved,
+    // on a load and on an update (D99.6, by the precedent of D50.6).
+    const withAlpha = videoNodes(result.composition).filter(({ alpha }) => alpha.kind !== 'none');
+    if (withAlpha.length > 0) {
+      throw fail(
+        new PlayerError(
+          'video-unsupported',
+          'The document has a video node with alpha, which this Player does not show yet (D99.6).',
+          withAlpha.map(({ id }) => `${id}: alpha`),
+        ),
+      );
+    }
     return { text, loaded: result.composition };
   };
 

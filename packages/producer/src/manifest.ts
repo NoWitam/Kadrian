@@ -121,7 +121,7 @@ export interface RenderManifest {
   readonly ffmpeg: null;
 }
 
-/** One video asset a node samples, with the media facts the run read from it (D49.6, D50.5). */
+/** One video asset a node samples, as its picture or as its alpha (D99.5), with the media facts the run read from it (D49.6, D50.5). */
 export interface ManifestVideoSource {
   readonly assetId: string;
   readonly contentHash: string;
@@ -148,6 +148,18 @@ export interface ManifestVideo {
    * job that never did writes the bytes it wrote before.
    */
   readonly seekArgs?: readonly string[];
+  /**
+   * The arguments of the decode of the alpha of a node, its luma plane as it
+   * was decoded, with `<input>`, present only for a document with a node with
+   * alpha (D99.5); a document without one writes the bytes it wrote before.
+   */
+  readonly alphaDecodeArgs?: readonly string[];
+  /**
+   * The arguments of a decode of an alpha that starts at an IDR picture, with
+   * `<input>` and `<start>`, present only when an alpha decoder of the job
+   * started by a seek (D82.5, D99.5).
+   */
+  readonly alphaSeekArgs?: readonly string[];
   readonly sources: readonly ManifestVideoSource[];
 }
 

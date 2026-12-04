@@ -11,7 +11,11 @@
  * `@kadrion/schema` (D49.5), decoded by the pinned FFmpeg, turned as the
  * display matrix of its container asks after the conversion to RGB, by the
  * same function as the Player (D81), and handed to the page as a PNG (D50.4).
- * A decoder reads forward; to go back it seeks to the IDR picture before the
+ * A node with alpha names a pair (D99): its alpha asset is probed and checked
+ * against the picture's asset before a page opens, a second process decodes
+ * its luma plane at the same frame index, and the two frames, each turned by
+ * its own matrix, are merged into a PNG of straight RGBA by the function both
+ * hosts share (D99.4, D99.5). A decoder reads forward; to go back it seeks to the IDR picture before the
  * frame and keeps a window of the frames it read from there (D82.5). The
  * copies are removed when the frame loop ends.
  *
@@ -23,7 +27,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
-import { orientedSize, orientRgb } from '@kadrion/renderer-dom';
+import {
+  mergeVideoAlpha,
+  orientedSize,
+  orientLuma,
+  orientRgb,
+  videoAlphaReasons,
+} from '@kadrion/renderer-dom';
 import {
   placedVideos,
   sampledSourceRange,
@@ -44,6 +54,8 @@ import {
   FFMPEG_ASSET,
   FFMPEG_RELEASE,
   FFMPEG_URL,
+  videoAlphaDecodeArgs,
+  videoAlphaSeekArgs,
   videoDecodeArgs,
   videoSeekArgs,
   type FfmpegTools,
@@ -112,8 +124,17 @@ export function videoNodes(composition: ValidatedComposition): VideoNode[] {
   return found;
 }
 
-/** A PNG of packed RGB: one IHDR, one IDAT of filter-0 rows, deflated by node:zlib. */
-export function encodePng(width: number, height: number, rgb: Uint8Array): Uint8Array {
+/**
+ * A PNG of packed RGB, colour type 2, or, with four `channels`, of straight
+ * RGBA, colour type 6, which only a node with alpha gets (D99.5): one IHDR,
+ * one IDAT of filter-0 rows, deflated by node:zlib.
+ */
+export function encodePng(
+  width: number,
+  height: number,
+  rgb: Uint8Array,
+  channels: 3 | 4 = 3,
+): Uint8Array {
   const chunk = (type: string, data: Uint8Array): Buffer => {
     const head = Buffer.alloc(8);
     head.writeUInt32BE(data.length, 0);
@@ -125,8 +146,8 @@ export function encodePng(width: number, height: number, rgb: Uint8Array): Uint8
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const stride = width * 3;
+  header.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8);
+  const stride = width * channels;
   const rows = Buffer.alloc((stride + 1) * height);
   for (let row = 0; row < height; row += 1) {
     rows.set(rgb.subarray(row * stride, (row + 1) * stride), row * (stride + 1) + 1);
@@ -182,10 +203,17 @@ export async function mediaFiles(
   return { files, check, remove };
 }
 
+/** The ID of the alpha asset of a node, or `null` for a node without alpha (D99.1). */
+function alphaAssetOf(node: VideoNode): string | null {
+  return node.alpha.kind === 'video' ? node.alpha.assetId : null;
+}
+
 /**
- * Probes every video asset a node uses and checks every sampled range (D49.6):
- * `null` for a composition without video nodes, which needs no FFmpeg.
- * Everything here happens before a page opens.
+ * Probes every video asset a node uses, as its picture or as its alpha, checks
+ * every sampled range (D49.6), and checks that the alpha asset of every node
+ * with alpha fits its picture's asset (D99.3): `null` for a composition
+ * without video nodes, which needs no FFmpeg. Everything here happens before
+ * a page opens.
  */
 export async function prepareVideos(
   composition: ValidatedComposition,
@@ -200,12 +228,18 @@ export async function prepareVideos(
       'The document has video nodes, which the pinned FFmpeg decodes, and no paths were given.',
     );
   }
-  const used = new Set(nodes.map(({ assetId }) => assetId));
+  const alphas = new Set(nodes.map(alphaAssetOf).filter((id) => id !== null));
+  const used = new Set([...nodes.map(({ assetId }) => assetId), ...alphas]);
   const videos = assets.filter(({ id, type }) => type === 'video' && used.has(id));
   const probes = new Map<string, VideoProbe>();
+  /** Whether the first decoded frame of each alpha asset states full range (D99.2, D99.5). */
+  const fullRange = new Map<string, boolean>();
   const media = await mediaFiles(videos, 'video');
   try {
-    for (const [id, file] of media.files) probes.set(id, await tools.probeVideo(file));
+    for (const [id, file] of media.files) {
+      probes.set(id, await tools.probeVideo(file));
+      if (alphas.has(id)) fullRange.set(id, (await tools.probeAlpha(file)).colorRange === 'pc');
+    }
     // What ffprobe read is used only if every file is still the one verified (D64.3).
     await media.check();
   } finally {
@@ -229,6 +263,32 @@ export async function prepareVideos(
       throw new ProducerError(
         'source-range-exceeded',
         `${node.id}: samples ${String(range.startUs)} to ${String(range.startUs + range.durationUs)} µs of a source of ${String(duration)} µs (D49.6).`,
+      );
+    }
+  }
+  // Every pair, once each, in document order: an alpha that does not fit is refused here (D99.3).
+  const judged = new Set<string>();
+  for (const { node } of placed) {
+    const alphaId = alphaAssetOf(node);
+    if (alphaId === null || judged.has(`${node.assetId}\n${alphaId}`)) continue;
+    judged.add(`${node.assetId}\n${alphaId}`);
+    const picture = probes.get(node.assetId);
+    const alpha = probes.get(alphaId);
+    if (picture === undefined || alpha === undefined) {
+      // Unreachable: validation checked that both assets exist and are videos.
+      throw new ProducerError('asset-missing', `The video "${alphaId}" was not resolved.`);
+    }
+    const reasons = videoAlphaReasons(picture, {
+      ...alpha,
+      fullRange: fullRange.get(alphaId) === true,
+    });
+    if (reasons.length > 0) {
+      const contentHash = videos.find(({ id }) => id === alphaId)?.contentHash ?? '';
+      throw new ProducerError(
+        'video-alpha-invalid',
+        `${node.id}: the alpha "${alphaId}" (${contentHash}) does not fit the picture "${node.assetId}": ${reasons.join(', ')} (D99.3).`,
+        reasons,
+        { id: alphaId, contentHash },
       );
     }
   }
@@ -266,22 +326,28 @@ export async function prepareVideos(
   };
   // The IDR pictures of each video, read once for every frame loop, when one first goes back.
   const idrs = new Map<string, Promise<number[]>>();
-  let sought = false;
+  const sought = { picture: false, alpha: false };
   const seeking: Seeking = {
     idrTimestamps(assetId, file, signal) {
       const known = idrs.get(assetId) ?? tools.idrTimestamps(file, signal);
       idrs.set(assetId, known);
       return known;
     },
-    sought() {
-      sought = true;
+    sought(plane) {
+      sought[plane] = true;
     },
   };
   return {
     probes,
     get manifest(): ManifestVideo {
-      // Additive, so that a render that never goes back keeps its bytes (D82.5).
-      return sought ? { ...base, seekArgs: videoSeekArgs('<input>', '<start>') } : base;
+      // Additive, so that a render that never goes back keeps its bytes (D82.5),
+      // and so does a document without a node with alpha (D99.5).
+      return {
+        ...base,
+        ...(sought.picture ? { seekArgs: videoSeekArgs('<input>', '<start>') } : {}),
+        ...(alphas.size > 0 ? { alphaDecodeArgs: videoAlphaDecodeArgs('<input>') } : {}),
+        ...(sought.alpha ? { alphaSeekArgs: videoAlphaSeekArgs('<input>', '<start>') } : {}),
+      };
     },
     open: (options = {}) => openFrameSource(placed, videos, probes, tools, seeking, options),
   };
@@ -291,22 +357,38 @@ export async function prepareVideos(
 interface Seeking {
   /** The presentation times of the IDR pictures of a video, read once (D79.5). */
   idrTimestamps(assetId: string, file: string, signal?: AbortSignal): Promise<number[]>;
-  /** Records that a decoder started at an IDR picture by a seek. */
-  sought(): void;
+  /** Records that a decoder of a picture, or of an alpha, started at an IDR picture by a seek. */
+  sought(plane: 'picture' | 'alpha'): void;
 }
 
-/** A decoder of one node: where it is, the last frame it read, as a PNG, and its window. */
-interface NodeDecoder {
+/**
+ * One running decode of one asset for one node: the picture of the node, or
+ * the luma of its alpha, each with its own process, IDR pictures, and window
+ * (D99.5).
+ */
+interface NodeStream {
+  readonly plane: 'picture' | 'alpha';
+  readonly assetId: string;
+  readonly file: string;
+  readonly probe: VideoProbe;
   decoder: VideoDecoder | null;
   /** The index of the frame the next `next()` returns. */
   position: number;
-  last: { readonly index: number; readonly png: Uint8Array } | null;
   /**
-   * `null` until the node first goes back; then the RGB of the frames its
-   * decoder read since it started, at most `DECODE_WINDOW_FRAMES`, by index
-   * (D82.5). A render that never goes back keeps no more than before.
+   * `null` until the stream first goes back; then the frames its decoder read
+   * since it started, at most `DECODE_WINDOW_FRAMES`, by index (D82.5): RGB
+   * of a picture, the luma plane of an alpha. A render that never goes back
+   * keeps no more than before.
    */
   window: Map<number, Uint8Array> | null;
+}
+
+/** The decoders of one node, and the last frame it showed, as a PNG. */
+interface NodeDecoder {
+  readonly picture: NodeStream;
+  /** `null` for a node without alpha (D99.1). */
+  readonly alpha: NodeStream | null;
+  last: { readonly index: number; readonly png: Uint8Array } | null;
 }
 
 /**
@@ -349,8 +431,22 @@ async function openFrameSource(
   const decoders = new Map<string, NodeDecoder>();
   const media = await mediaFiles(videos, 'video');
   const { files } = media;
+  const streamOf = (plane: NodeStream['plane'], assetId: string): NodeStream => {
+    const probe = probes.get(assetId);
+    if (probe === undefined) throw new ProducerError('asset-missing', assetId);
+    return {
+      plane,
+      assetId,
+      file: files.get(assetId) ?? '',
+      probe,
+      decoder: null,
+      position: 0,
+      window: null,
+    };
+  };
   /**
-   * The PNG of source frame `index` of a node. It reads forward; to go back it
+   * Source frame `index` of a stream as it was decoded: packed RGB of a
+   * picture, the luma plane of an alpha. It reads forward; to go back it
    * seeks to the IDR picture before the frame (D82.5), or starts again from
    * frame 0 when that picture is the first or none is known, and from then on
    * keeps a window of the frames it read, so a clip shown backwards decodes
@@ -360,87 +456,126 @@ async function openFrameSource(
    * `FIRST_SEEK_FRAMES` ahead of the decoder is reached by a seek to the IDR
    * picture before it when that picture is ahead of the decoder; the window
    * stays as it was (D97). Every frame loop reads so: an export, a range job,
-   * `renderFrames`, and a still.
+   * `renderFrames`, and a still. The stream of an alpha follows the same
+   * rules with the IDR pictures of its own asset (D99.5).
    */
-  const frameOf = async (
-    node: VideoNode,
-    probe: VideoProbe,
-    index: number,
-  ): Promise<Uint8Array> => {
-    const state = decoders.get(node.id) ?? {
-      decoder: null,
-      position: 0,
-      last: null,
-      window: null,
-    };
-    decoders.set(node.id, state);
-    if (state.last?.index === index) return state.last.png;
-    const file = files.get(node.assetId) ?? '';
-    let rgb = state.window?.get(index) ?? null;
-    if (rgb === null) {
-      /** The IDR picture at or before the frame, or frame 0 (D82.5). */
-      const idrBefore = async (): Promise<number> =>
-        idrFrameBefore(
-          probe.timestamps,
-          await seeking.idrTimestamps(node.assetId, file, options.signal),
-          index,
-        );
-      /** A decoder at source frame `start`: by a seek, or from frame 0 (D82.5). */
-      const startAt = (start: number): void => {
-        const startUs = start === 0 ? null : startUsOf(probe, start);
-        if (startUs === null) {
-          state.decoder = tools.decodeVideo(file, probe.width, probe.height);
-          state.position = 0;
-        } else {
-          state.decoder = tools.decodeVideo(file, probe.width, probe.height, startUs);
-          state.position = start;
-          seeking.sought();
-        }
-      };
-      if (state.decoder === null) {
-        // A late first frame starts by a seek; the window stays closed (D88.3).
-        startAt(index >= FIRST_SEEK_FRAMES ? await idrBefore() : 0);
-      } else if (index < state.position) {
-        state.decoder.close();
-        state.decoder = null;
-        state.window = new Map();
-        startAt(await idrBefore());
-      } else if (index - state.position >= FIRST_SEEK_FRAMES) {
-        // Far ahead: a seek when the IDR picture before the frame is ahead (D97).
-        const start = await idrBefore();
-        if (start > state.position) {
-          state.decoder.close();
-          state.decoder = null;
-          startAt(start);
-        }
+  const read = async (stream: NodeStream, index: number): Promise<Uint8Array> => {
+    const { probe, file, assetId } = stream;
+    const kept = stream.window?.get(index);
+    if (kept !== undefined) return kept;
+    /** The IDR picture at or before the frame, or frame 0 (D82.5). */
+    const idrBefore = async (): Promise<number> =>
+      idrFrameBefore(
+        probe.timestamps,
+        await seeking.idrTimestamps(assetId, file, options.signal),
+        index,
+      );
+    const decode = (startUs?: number): VideoDecoder =>
+      stream.plane === 'picture'
+        ? tools.decodeVideo(file, probe.width, probe.height, startUs)
+        : tools.decodeAlpha(file, probe.width, probe.height, startUs);
+    /** A decoder at source frame `start`: by a seek, or from frame 0 (D82.5). */
+    const startAt = (start: number): void => {
+      const startUs = start === 0 ? null : startUsOf(probe, start);
+      if (startUs === null) {
+        // Called as before for a start at frame 0: with no start at all.
+        stream.decoder =
+          stream.plane === 'picture'
+            ? tools.decodeVideo(file, probe.width, probe.height)
+            : tools.decodeAlpha(file, probe.width, probe.height);
+        stream.position = 0;
+      } else {
+        stream.decoder = decode(startUs);
+        stream.position = start;
+        seeking.sought(stream.plane);
       }
-      const { decoder, window } = state;
-      if (decoder === null) throw new Error('A node has no decoder after its start.');
-      while (state.position <= index) {
-        const next = await decoder.next();
-        if (next === null) {
-          throw new ProducerError(
-            'video-undecodable',
-            `The video "${node.assetId}" decodes to ${String(state.position)} frames, not ${String(probe.timestamps.length)}.`,
-          );
-        }
-        if (window !== null) {
-          window.set(state.position, next);
-          if (window.size > DECODE_WINDOW_FRAMES) {
-            window.delete(window.keys().next().value as number);
-          }
-        }
-        rgb = next;
-        state.position += 1;
+    };
+    if (stream.decoder === null) {
+      // A late first frame starts by a seek; the window stays closed (D88.3).
+      startAt(index >= FIRST_SEEK_FRAMES ? await idrBefore() : 0);
+    } else if (index < stream.position) {
+      stream.decoder.close();
+      stream.decoder = null;
+      stream.window = new Map();
+      startAt(await idrBefore());
+    } else if (index - stream.position >= FIRST_SEEK_FRAMES) {
+      // Far ahead: a seek when the IDR picture before the frame is ahead (D97).
+      const start = await idrBefore();
+      if (start > stream.position) {
+        stream.decoder.close();
+        stream.decoder = null;
+        startAt(start);
       }
     }
-    // After the conversion of colour, as the Player turns its frames (D81).
-    const shown = orientedSize(probe.width, probe.height, probe.orientation);
-    const png = encodePng(
-      shown.width,
-      shown.height,
-      orientRgb(rgb ?? new Uint8Array(0), probe.width, probe.height, probe.orientation),
+    const { decoder, window } = stream;
+    if (decoder === null) throw new Error('A node has no decoder after its start.');
+    let frame: Uint8Array | null = null;
+    while (stream.position <= index) {
+      const next = await decoder.next();
+      if (next === null) {
+        throw new ProducerError(
+          'video-undecodable',
+          `The video "${assetId}" decodes to ${String(stream.position)} frames, not ${String(probe.timestamps.length)}.`,
+        );
+      }
+      if (window !== null) {
+        window.set(stream.position, next);
+        if (window.size > DECODE_WINDOW_FRAMES) {
+          window.delete(window.keys().next().value as number);
+        }
+      }
+      frame = next;
+      stream.position += 1;
+    }
+    return frame ?? new Uint8Array(0);
+  };
+  /**
+   * The PNG of source frame `index` of a node: its picture, turned as its
+   * container asks after the conversion of colour, as the Player turns its
+   * frames (D81), in a PNG of colour type 2; or, for a node with alpha, the
+   * picture and the luma of the same index of its alpha asset, each turned by
+   * its own matrix and merged into straight RGBA, in a PNG of colour type 6
+   * (D99.4, D99.5).
+   */
+  const frameOf = async (node: VideoNode, index: number): Promise<Uint8Array> => {
+    let state = decoders.get(node.id);
+    if (state === undefined) {
+      const alphaId = alphaAssetOf(node);
+      state = {
+        picture: streamOf('picture', node.assetId),
+        alpha: alphaId === null ? null : streamOf('alpha', alphaId),
+        last: null,
+      };
+      decoders.set(node.id, state);
+    }
+    if (state.last?.index === index) return state.last.png;
+    const { picture, alpha } = state;
+    const shown = orientedSize(
+      picture.probe.width,
+      picture.probe.height,
+      picture.probe.orientation,
     );
+    let png: Uint8Array;
+    if (alpha === null) {
+      const rgb = await read(picture, index);
+      png = encodePng(
+        shown.width,
+        shown.height,
+        orientRgb(rgb, picture.probe.width, picture.probe.height, picture.probe.orientation),
+      );
+    } else {
+      // The two processes decode side by side; one index serves both (D99.4).
+      const [rgb, luma] = await Promise.all([read(picture, index), read(alpha, index)]);
+      png = encodePng(
+        shown.width,
+        shown.height,
+        mergeVideoAlpha(
+          orientRgb(rgb, picture.probe.width, picture.probe.height, picture.probe.orientation),
+          orientLuma(luma, alpha.probe.width, alpha.probe.height, alpha.probe.orientation),
+        ),
+        4,
+      );
+    }
     state.last = { index, png };
     return png;
   };
@@ -462,7 +597,7 @@ async function openFrameSource(
         frames.push({
           nodeId: node.id,
           mediaType: 'image/png',
-          bytes: await frameOf(node, probe, index),
+          bytes: await frameOf(node, index),
         });
       }
       // No frame decoded from a file changed after its verification reaches the page (D64.3).
@@ -470,7 +605,10 @@ async function openFrameSource(
       return frames;
     },
     async close() {
-      for (const { decoder } of decoders.values()) decoder?.close();
+      for (const { picture, alpha } of decoders.values()) {
+        picture.decoder?.close();
+        alpha?.decoder?.close();
+      }
       decoders.clear();
       await media.remove();
     },

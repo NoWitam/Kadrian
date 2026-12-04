@@ -82,6 +82,8 @@ import migration34After from './compositions/migration-0-33-to-0-34.after.json' 
 import migration35After from './compositions/migration-0-34-to-0-35.after.json' with { type: 'json' };
 import migration34Before from './compositions/migration-0-33-to-0-34.before.json' with { type: 'json' };
 import migration35Before from './compositions/migration-0-34-to-0-35.before.json' with { type: 'json' };
+import migration36After from './compositions/migration-0-35-to-0-36.after.json' with { type: 'json' };
+import migration36Before from './compositions/migration-0-35-to-0-36.before.json' with { type: 'json' };
 import nested from './compositions/nested.json' with { type: 'json' };
 import customHtml from './compositions/custom-html.json' with { type: 'json' };
 import elements from './compositions/elements.json' with { type: 'json' };
@@ -111,6 +113,7 @@ import corners from './compositions/corners.json' with { type: 'json' };
 import motionPath from './compositions/motion-path.json' with { type: 'json' };
 import customHtmlAssets from './compositions/custom-html-assets.json' with { type: 'json' };
 import heads from './compositions/heads.json' with { type: 'json' };
+import alpha from './compositions/alpha.json' with { type: 'json' };
 import number from './compositions/number.json' with { type: 'json' };
 import invalidCasesV01 from './compositions/reference.v0-1.invalid.json' with { type: 'json' };
 import referenceV01 from './compositions/reference.v0-1.json' with { type: 'json' };
@@ -180,6 +183,8 @@ import invalidCasesV033 from './compositions/reference.v0-33.invalid.json' with 
 import invalidCasesV034 from './compositions/reference.v0-34.invalid.json' with { type: 'json' };
 import referenceV033 from './compositions/reference.v0-33.json' with { type: 'json' };
 import referenceV034 from './compositions/reference.v0-34.json' with { type: 'json' };
+import invalidCasesV035 from './compositions/reference.v0-35.invalid.json' with { type: 'json' };
+import referenceV035 from './compositions/reference.v0-35.json' with { type: 'json' };
 
 export {
   AUDIO_SAMPLE_RATE,
@@ -334,7 +339,7 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** The 10 s, 1080x1920, 30 fps reference composition (specification §3), in schema 0.35. */
+/** The 10 s, 1080x1920, 30 fps reference composition (specification §3), in schema 0.36. */
 export const referenceComposition: unknown = deepFreeze(reference);
 
 /** Patches over `referenceComposition`; the consumer applies them to a copy. */
@@ -651,8 +656,16 @@ export const invalidCompositionCasesV034 = deepFreeze(
   invalidCasesV034,
 ) as readonly InvalidCompositionCase[];
 
+/** The reference composition as the last build of schema 0.35 had it, frozen (D35.4, D99.1). */
+export const referenceCompositionV035: unknown = deepFreeze(referenceV035);
+
+/** The negative corpus of schema 0.35, frozen with it: patches over `referenceCompositionV035`. */
+export const invalidCompositionCasesV035 = deepFreeze(
+  invalidCasesV035,
+) as readonly InvalidCompositionCase[];
+
 /**
- * A template of schema 0.35 (D58): a 2 s card, 640x360, 30 fps, with seven
+ * A template of schema 0.36 (D58): a 2 s card, 640x360, 30 fps, with seven
  * inputs — a text `name` and a number `rank` filling the placeholders of the
  * title, a colour `brand` bound to the background, a text `tagline` bound to
  * the tagline, an image `photo` bound to the photo's asset, a boolean
@@ -662,7 +675,7 @@ export const invalidCompositionCasesV034 = deepFreeze(
 export const templateComposition: unknown = deepFreeze(template);
 
 /**
- * A template of schema 0.35 with conditions and repeats (D59): 640x360, 30 fps;
+ * A template of schema 0.36 with conditions and repeats (D59): 640x360, 30 fps;
  * an intro scene kept while the boolean `show-intro` holds, then a scene
  * repeated for each person of the list `people` for the duration its item
  * names, with the colour, the name, and the portrait of the item, and a
@@ -680,7 +693,7 @@ export const repeatsComposition: unknown = deepFreeze(repeats);
 export const repeatsInstantiated: unknown = deepFreeze(repeatsExpected);
 
 /**
- * A composition of schema 0.35 with captions (D57): 3 s, 640x360, 30 fps, one
+ * A composition of schema 0.36 with captions (D57): 3 s, 640x360, 30 fps, one
  * scene with a background and a captions node of ten words, centred at the
  * bottom of its box, at most 16 characters a line and two lines a page, so
  * that the words make four lines and two pages. The first word starts at
@@ -706,7 +719,7 @@ export const captionsGoldenTimestamps: readonly GoldenTimestamp[] = Object.freez
 );
 
 /**
- * A composition of schema 0.35 with five scenes and a transition of each kind
+ * A composition of schema 0.36 with five scenes and a transition of each kind
  * between them (D56): a crossfade, a fade through white, a slide to the left,
  * and a wipe upwards, each 400 ms, and in the last scene a crossfade of 400 ms
  * between an image and a text of one layer. Every scene and every transition
@@ -731,7 +744,7 @@ export const transitionsGoldenTimestamps: readonly GoldenTimestamp[] = Object.fr
 );
 
 /**
- * A composition of schema 0.35 with clip transitions of every kind (D66):
+ * A composition of schema 0.36 with clip transitions of every kind (D66):
  * 11 s, 640x360, 30 fps, four scenes. In `scene-up` eight clips of one layer
  * follow each other, images and texts of 800 ms every 600 ms, each later one
  * above the one before it, joined by transitions of 200 ms of the seven kinds
@@ -775,7 +788,7 @@ export const clipTransitionsGoldenTimestamps: readonly GoldenTimestamp[] = Objec
 );
 
 /**
- * A composition of schema 0.35 with eased motion (D67): 2.6 s, 640x360, 30 fps,
+ * A composition of schema 0.36 with eased motion (D67): 2.6 s, 640x360, 30 fps,
  * two scenes. In `scene-motion` seven images of 40x40 move from x 40 to x 480
  * over the first 1.6 s, one row each, with the easings linear, hold, ease-in,
  * ease-out, ease-in-out, a cubic Bézier that overshoots (0.34, 1.56, 0.64,
@@ -802,7 +815,7 @@ export const easingGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with every property of D68 (2 s, 640x360, 30
+ * A composition of schema 0.36 with every property of D68 (2 s, 640x360, 30
  * fps, one scene): a background whose colour moves from #1d2939 to #f79009;
  * an image rotated by 10 degrees about its centre that turns 300 degrees more,
  * eased in and out; an image under cover whose crop grows to 200, 300, 200,
@@ -828,7 +841,7 @@ export const motionGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with text styles and text animated in fragments
+ * A composition of schema 0.36 with text styles and text animated in fragments
  * (D69): 2 s, 640x360, 30 fps, one scene with four texts of 40 px on a dark
  * background. `Kadrion danced` has an outline outside its glyphs and enters
  * letter by letter, forward, 60 ms apart, each letter rising 30 px while it
@@ -858,7 +871,7 @@ export const textGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with animated captions (D70): 2 s, 640x360, 30
+ * A composition of schema 0.36 with animated captions (D70): 2 s, 640x360, 30
  * fps, one scene with a background, a safe area, and two captions nodes of 32
  * px, two lines a page. `captions-pop` has an outline outside its glyphs; its
  * spoken word turns amber, grows by 1.25, and is underlined; each page enters
@@ -888,7 +901,7 @@ export const captionsMotionGoldenTimestamps: readonly GoldenTimestamp[] = Object
 );
 
 /**
- * A composition of schema 0.35 with effects (D71): 2.2 s, 640x360, 30 fps,
+ * A composition of schema 0.36 with effects (D71): 2.2 s, 640x360, 30 fps,
  * three scenes, the first two joined by a blur dissolve of 400 ms and radius
  * 12. `scene-effects`,
  * saturated by 1.2 as a whole, holds an image whose blur falls from 8 to 0 over
@@ -922,7 +935,7 @@ export const effectsGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze
 );
 
 /**
- * A composition of schema 0.35 with the effects of SVG filters (D72): 1.6 s,
+ * A composition of schema 0.36 with the effects of SVG filters (D72): 1.6 s,
  * 640x360, 30 fps, two scenes. `scene-svg`, whose vignette deepens from 0 to
  * 0.5 over 1 s, holds an image whose curves mix in from 0 to 1, eased in and
  * out; a video graded from cool to warm; a text whose orange glow spreads from
@@ -952,7 +965,7 @@ export const effectsSvgGoldenTimestamps: readonly GoldenTimestamp[] = Object.fre
 );
 
 /**
- * A composition of schema 0.35 with vector shapes (D73): 1.6 s, 640x360, 30
+ * A composition of schema 0.36 with vector shapes (D73): 1.6 s, 640x360, 30
  * fps, one scene on a dark background. A rectangle filled with a linear
  * gradient, its stroke dashed, grows and rounds its corners, eased in and out;
  * an ellipse filled with a radial gradient thickens its stroke and turns it
@@ -980,7 +993,7 @@ export const shapesGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with the heads of strokes (D96.3, D96.4): 1.6 s,
+ * A composition of schema 0.36 with the heads of strokes (D96.3, D96.4): 1.6 s,
  * 640x360, 30 fps, one scene on a dark background. A line draws itself over
  * 1 s with an arrow at its end and a bar at its start; a cubic with dashes in
  * pixels carries a circle at its start and a triangle at its end, sized by its
@@ -1006,7 +1019,7 @@ export const headsGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with an SVG asset (D74): 1.6 s, 640x360, 30
+ * A composition of schema 0.36 with an SVG asset (D74): 1.6 s, 640x360, 30
  * fps, one scene on a dark background. The badge of `generateSvgAsset` is
  * shown by an image node on the left; on the right stand the shape nodes that
  * `svgToShapes` gave for the same drawing, in a box of the same size — the
@@ -1031,7 +1044,7 @@ export const svgGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with blend modes, masks, and mattes (D75): 2 s,
+ * A composition of schema 0.36 with blend modes, masks, and mattes (D75): 2 s,
  * 640x360, 30 fps, one scene on a dark background. On the left, sixteen
  * ellipses with a vertical gradient from green to red, one per blend mode in
  * the order of the schema, lie over a horizontal gradient from violet through
@@ -1063,7 +1076,7 @@ export const compositingGoldenTimestamps: readonly GoldenTimestamp[] = Object.fr
 );
 
 /**
- * A composition of schema 0.35 with nested compositions (D76): 2 s, 640x360,
+ * A composition of schema 0.36 with nested compositions (D76): 2 s, 640x360,
  * 30 fps, one scene on a dark background, and two definitions. `card`, 320x180
  * and 1.5 s, holds a background, a photo masked by a feathered ellipse that
  * slides 24 pixels to the right, the text `Kadrion` with an amber glow that
@@ -1093,7 +1106,7 @@ export const nestedGoldenTimestamps: readonly GoldenTimestamp[] = Object.freeze(
 );
 
 /**
- * A composition of schema 0.35 with elements (D77): 2 s, 640x360, 30 fps, one
+ * A composition of schema 0.36 with elements (D77): 2 s, 640x360, 30 fps, one
  * scene on a dark background, and two definitions with templates. `lower-third`,
  * 360x80, holds a background bound to the colour input `accent`, the text
  * `{{title}}` filled from the text input `title`, and a white disc kept while
@@ -1121,7 +1134,7 @@ export const elementsGoldenTimestamps: readonly GoldenTimestamp[] = Object.freez
 );
 
 /**
- * A composition of schema 0.35 with two Custom HTML elements for AI authors
+ * A composition of schema 0.36 with two Custom HTML elements for AI authors
  * (D78): 10 s, 640x360, 30 fps, on a dark background. `html-css`, 640x220 at
  * the top for the whole 10 s, is CSS alone: a ball sized by the number
  * parameter `ball` and coloured by the colour parameter `accent` slides,
@@ -1527,6 +1540,17 @@ export const migrationPair034To035: MigrationPair = deepFreeze({
   after: migration35After,
 });
 
+/**
+ * The hand-written pair of the step 0.35 → 0.36 (D35.5, D99.1): the second
+ * reference composition as 0.35 had it, whose `schemaVersion` changes and
+ * whose three video nodes, two in the scene and one in its group, gain
+ * `alpha: { kind: 'none' }` after their `assetId`; no other key changes.
+ */
+export const migrationPair035To036: MigrationPair = deepFreeze({
+  before: migration36Before,
+  after: migration36After,
+});
+
 /** Which nodes of `lifetimeComposition` are active and which are shown at one time. */
 export interface ExpectedLifetime {
   readonly timeUs: number;
@@ -1545,7 +1569,7 @@ export interface ExpectedLifetimes {
   readonly times: readonly ExpectedLifetime[];
 }
 
-/** A small composition of schema 0.35 whose nodes begin and end inside it (D42.2). */
+/** A small composition of schema 0.36 whose nodes begin and end inside it (D42.2). */
 export const lifetimeComposition: unknown = deepFreeze(lifetime);
 
 /**
@@ -1578,7 +1602,7 @@ export const referenceExpectedRender: ExpectedRender = deepFreeze(expectedRender
 export const videoComposition: unknown = deepFreeze(video);
 
 /**
- * A composition of schema 0.35 whose pictures are placed off their centre
+ * A composition of schema 0.36 whose pictures are placed off their centre
  * (D63): 1 s, 640x360, 30 fps, one scene with a background and the reference
  * image and the video of `VIDEO_FIXTURE` twice each — the image with `cover` in
  * a tall box, focused on its left edge, and with `contain` in a wide box,
@@ -1595,7 +1619,7 @@ export const focusGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
 ]);
 
 /**
- * A composition of schema 0.35 whose clips play at another speed, frozen, or
+ * A composition of schema 0.36 whose clips play at another speed, frozen, or
  * reversed (D82): 2 s, 640x360, 30 fps, one scene with a background and the
  * video with sound of `VIDEO_SOUND_FIXTURE` in six nodes — at a quarter of
  * its speed with a remainder, at half, at three halves, at four times,
@@ -1616,7 +1640,7 @@ export const speedGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
 ]);
 
 /**
- * A composition of schema 0.35 whose texts lie in frames and whose captions
+ * A composition of schema 0.36 whose texts lie in frames and whose captions
  * break by width (D83): 2 s, 640x360, 30 fps, two scenes of 1 s. The first
  * holds nine texts in frames of 190x104, one in each alignment, each with a
  * box behind its block of lines; the second a word wider than its frame,
@@ -1639,7 +1663,7 @@ export const framedTextGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze
 ]);
 
 /**
- * A composition of schema 0.35 with a transparent clear and no background
+ * A composition of schema 0.36 with a transparent clear and no background
  * (D89.2): 1 s, 640x360, 30 fps, no assets. An opaque square; a disc whose
  * opacity grows from 0.25 to 0.75 as it moves over the clear; a rectangle
  * filled with a gradient from transparent to opaque red; and an orange square
@@ -1657,7 +1681,7 @@ export const clearGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
 ]);
 
 /**
- * A composition of schema 0.35 whose nodes draw onto quadrilaterals by their
+ * A composition of schema 0.36 whose nodes draw onto quadrilaterals by their
  * four corners (D91.1): 1 s, 640x360, 30 fps, one scene on a dark background.
  * An image with a crop, a corner radius, a shape mask, and a drop shadow, in
  * perspective; a text in a frame of 170x96 narrowed towards its right; a
@@ -1680,7 +1704,7 @@ export const cornersGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
 ]);
 
 /**
- * A composition of schema 0.35 whose texts show numbers (D91.2): 1 s, 640x360,
+ * A composition of schema 0.36 whose texts show numbers (D91.2): 1 s, 640x360,
  * 30 fps, one scene on a dark background, its texts in the numeral font. A
  * count from 0 to 1 234 567,89, grouped by spaces with a decimal comma, on a
  * box, aligned right; a whole number from -3 through zero to 3 with the
@@ -1700,7 +1724,7 @@ export const numberGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
 ]);
 
 /**
- * A composition of schema 0.35 whose nodes move along curved paths (D94.1):
+ * A composition of schema 0.36 whose nodes move along curved paths (D94.1):
  * 1.6 s, 640x360, 30 fps, one scene on a dark background. An arrow turned to
  * the direction of its path, along an S of two cubic Bézier segments, the
  * second eased in and out; an image along a curve eased out, a curve with
@@ -1721,7 +1745,7 @@ export const motionPathGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze
 ]);
 
 /**
- * A composition of schema 0.35 with a Custom HTML element that uses assets and
+ * A composition of schema 0.36 with a Custom HTML element that uses assets and
  * a list (D94.3, D94.4): 1.6 s, 640x360, 30 fps, one scene on a dark
  * background. The element runs the script asset `asset-chart-library` before
  * its html, shows the reference image and the SVG badge from
@@ -1731,6 +1755,39 @@ export const motionPathGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze
  * and the two assets of `generateCustomHtmlAssets`.
  */
 export const customHtmlAssetsComposition: unknown = deepFreeze(customHtmlAssets);
+
+/**
+ * The reference composition of D99: a video node with alpha from a second
+ * video asset. 2.6 s, 640x360, 30 fps, two scenes joined by a crossfade of
+ * 400 ms. `scene-alpha`, 2 s on a backdrop of the reference image, holds the
+ * video of `VIDEO_FIXTURE` cut out by the matte of `ALPHA_FIXTURE` in fifteen
+ * nodes of 160x90: over the opaque clip with a bar between them, the use the
+ * decision is for; with `cover`, a focus, and a corner radius; with
+ * `contain`; cropped; at half its opacity; multiplied with the backdrop; with
+ * a drop shadow and with a glow, which follow the outline of the alpha; under
+ * a feathered mask and through a matte; reversed, at three halves of its
+ * speed, and frozen; in a moving group for part of the scene; turned, scaled,
+ * and mirrored; and the matte as its own picture and alpha. `scene-clips`,
+ * 1 s, holds two cut-outs of one layer joined by a wipe of 200 ms. Its assets
+ * are the reference image and the videos that `videoFixtureArguments` and
+ * `alphaFixtureArguments` make.
+ */
+export const alphaComposition: unknown = deepFreeze(alpha);
+
+/**
+ * The golden timestamps of `alphaComposition`, with their frame index at 30
+ * fps: its first frame, two frames of the first scene, the middle of the
+ * crossfade of the scenes, the middle of the wipe of the clips, and its last
+ * frame.
+ */
+export const alphaGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([
+  { timeUs: 0, frame: 0 },
+  { timeUs: 500_000, frame: 15 },
+  { timeUs: 1_000_000, frame: 30 },
+  { timeUs: 1_800_000, frame: 54 },
+  { timeUs: 2_100_000, frame: 63 },
+  { timeUs: 2_566_666, frame: 77 },
+]);
 
 /** The golden timestamps of `videoComposition`, with their frame index at 30 fps. */
 export const videoGoldenTimestamps: readonly GoldenTimestamp[] = deepFreeze([

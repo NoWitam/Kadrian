@@ -76,6 +76,7 @@ function start(): Draft {
     opacity: 1,
     animations: [],
     assetId: 'asset-interview',
+    alpha: { kind: 'none' },
     sourceStartUs: 0,
     sourceStartRemainder: 0,
     speed: { num: 1, den: 1 },

@@ -1239,6 +1239,18 @@ the same rule (D99.11).
   white and a frame of a transparent document keeps the alpha; the segment
   keys of D99.5; parity measured again. A new pinned file, so
   `REQUIRED_PINNED_FILES` and the Q14 artifact list grow.
+  Status: done in this branch. Every one of the 122 golden PNG files keeps
+  its bytes in two passes of `goldens:update`, and each of the 25 golden
+  manifests changes in the three fields of D42 alone; the alpha of a
+  cut-out's frame equals the decoded luma in every pixel of all 75 frames of
+  the reference pair; nine wrong pairs are refused with their reasons before
+  a page opens; the MP4 of a cut-out is the same file with a transparent and
+  with a white clear. Where a boundary was open, the smaller slice was
+  taken: the Player refuses with its existing code `video-unsupported`, and
+  `video-alpha-invalid` enters `PlayerErrorCode` with PR-116; no command,
+  tool, or description of a tool changes before PR-118. The measurements,
+  and that an MP4 picture with a Matroska alpha is refused with `time-base`,
+  are in the implementation notes of D99.
 - **PR-116** (D99.6, sought frames): the Player resolves and verifies the
   alpha asset, checks the pair on a load and on an update with the reasons
   of the Producer, merges the cached planes of both assets, keeps its PNG

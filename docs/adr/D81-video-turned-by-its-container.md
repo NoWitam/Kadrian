@@ -7,6 +7,7 @@
 - Extends: D50.5 (the Producer's decode and its media facts), D51.4 (the
   Player's decoding), D79.2 and D79.4 (what the Player accepts and the
   verdict), each with an `Amended by: K2 (D81)` line
+- Amended by: PR-115 (D99) on 2026-12-04: the luma plane of an alpha asset is turned by the matrix of its own container, by the function that turns the RGB of a picture, before the two are merged (D99.4)
 - Related: D12, D20, D33, D34, D49.6, D62.2, D79.1
 
 ## Context

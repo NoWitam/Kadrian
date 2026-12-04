@@ -279,8 +279,14 @@ export declare const VIDEO_SOUND_FIXTURE: Readonly<{
     sampleRate: 48000;
 }>;
 
+---- alphaComposition
+export declare const alphaComposition: unknown;
+
 ---- alphaFixtureArguments
 export declare function alphaFixtureArguments(output: string, source?: string): readonly string[];
+
+---- alphaGoldenTimestamps
+export declare const alphaGoldenTimestamps: readonly GoldenTimestamp[];
 
 ---- captionsComposition
 export declare const captionsComposition: unknown;
@@ -492,6 +498,9 @@ export declare const invalidCompositionCasesV033: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV034
 export declare const invalidCompositionCasesV034: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV035
+export declare const invalidCompositionCasesV035: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -596,6 +605,9 @@ export declare const migrationPair033To034: MigrationPair;
 
 ---- migrationPair034To035
 export declare const migrationPair034To035: MigrationPair;
+
+---- migrationPair035To036
+export declare const migrationPair035To036: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -728,6 +740,9 @@ export declare const referenceCompositionV033: unknown;
 
 ---- referenceCompositionV034
 export declare const referenceCompositionV034: unknown;
+
+---- referenceCompositionV035
+export declare const referenceCompositionV035: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

@@ -22,6 +22,7 @@ import type {
   instanceNodeSchema,
   maskSchema,
   matteSchema,
+  videoAlphaSchema,
   sceneNodeSchema,
   sceneSchema,
   sceneTransitionSchema,
@@ -143,6 +144,8 @@ export type Mask = Infer<typeof maskSchema>;
 export type MaskAnimation = Extract<Mask, { kind: 'shape' }>['animations'][number];
 /** Which sibling shape mattes a node, and how (D75). */
 export type Matte = Infer<typeof matteSchema>;
+/** The alpha of a video node: none, or a second video asset whose luma is the alpha (D99.1). */
+export type VideoAlpha = Infer<typeof videoAlphaSchema>;
 /** How a node blends with what lies below it (D75). */
 export type BlendMode = ImageNode['blendMode'];
 

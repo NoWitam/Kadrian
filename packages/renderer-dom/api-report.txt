@@ -112,6 +112,9 @@ export type Sha256 = (bytes: Uint8Array) => Promise<string>;
 ---- UPRIGHT
 export declare const UPRIGHT: VideoOrientation;
 
+---- VIDEO_ALPHA_REASONS
+export declare const VIDEO_ALPHA_REASONS: readonly VideoAlphaReason[];
+
 ---- VerifiedAsset (type only)
 export interface VerifiedAsset {
     readonly id: string;
@@ -120,6 +123,14 @@ export interface VerifiedAsset {
     readonly contentHash: string;
     readonly bytes: Uint8Array;
 }
+
+---- VideoAlphaFacts (type only)
+export interface VideoAlphaFacts extends VideoPairFacts {
+    readonly fullRange: boolean;
+}
+
+---- VideoAlphaReason (type only)
+export type VideoAlphaReason = 'frames' | 'time-base' | 'timestamps' | 'last-duration' | 'size' | 'range';
 
 ---- VideoFrame (type only)
 export interface VideoFrame {
@@ -138,6 +149,19 @@ export interface VideoFrameBitmap {
 export interface VideoOrientation {
     readonly rotation: VideoRotation;
     readonly flipped: boolean;
+}
+
+---- VideoPairFacts (type only)
+export interface VideoPairFacts {
+    readonly width: number;
+    readonly height: number;
+    readonly orientation: VideoOrientation;
+    readonly timeBase: {
+        readonly num: number;
+        readonly den: number;
+    };
+    readonly timestamps: readonly number[];
+    readonly lastDuration: number;
 }
 
 ---- VideoRotation (type only)
@@ -164,8 +188,14 @@ export declare function imageSizeKnown(mediaType: string): boolean;
 ---- mediaTypeFits
 export declare function mediaTypeFits(type: Asset['type'], mediaType: string): boolean;
 
+---- mergeVideoAlpha
+export declare function mergeVideoAlpha(rgb: Uint8Array, luma: Uint8Array): Uint8Array;
+
 ---- mountComposition
 export declare function mountComposition(root: Element, composition: ValidatedComposition, assetUrls: AssetUrls, options: MountOptions): void;
+
+---- orientLuma
+export declare function orientLuma(luma: Uint8Array, width: number, height: number, orientation: VideoOrientation): Uint8Array;
 
 ---- orientRgb
 export declare function orientRgb(rgb: Uint8Array, width: number, height: number, orientation: VideoOrientation): Uint8Array;
@@ -193,6 +223,9 @@ export declare function resolveOneAsset(asset: AssetRequest, resolveAsset: Asset
 
 ---- synchronizeCustomHtml
 export declare function synchronizeCustomHtml(root: Element, state: CompositionState, host: CustomHtmlHost): Promise<void>;
+
+---- videoAlphaReasons
+export declare function videoAlphaReasons(picture: VideoPairFacts, alpha: VideoAlphaFacts): VideoAlphaReason[];
 
 ---- videoOrientation
 export declare function videoOrientation(matrix: readonly number[]): VideoOrientation | null;

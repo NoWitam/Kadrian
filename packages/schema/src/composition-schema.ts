@@ -71,8 +71,10 @@
  * and its list parameters (D94.3, D94.4); 0.34 is 0.33 with the dashes of a
  * stroke tagged with their unit, per mille of the outline or composition
  * pixels (D96.1); 0.35 is 0.34 plus the heads of a stroke at the start and
- * the end of an open outline (D96.3). The schemas of 0.1 to 0.34 are kept as
- * data in `v0-1` to `v0-34` (D35.4).
+ * the end of an open outline (D96.3); 0.36 is 0.35 plus the alpha of a video
+ * node, none or a second video asset whose luma is the alpha of the picture,
+ * frame for frame (D99.1). The schemas of 0.1 to 0.35 are kept as data in
+ * `v0-1` to `v0-35` (D35.4).
  */
 import {
   closedObject,
@@ -85,7 +87,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.35';
+export const SCHEMA_VERSION = '0.36';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -1751,6 +1753,31 @@ export interface ImageNodeSchema extends ImageNodeSchemaValue {
 type ImageNodeSchemaValue = typeof imageNodeSchemaValue;
 export const imageNodeSchema: ImageNodeSchema = imageNodeSchemaValue;
 
+export const noVideoAlphaSchema = closedObject(
+  'The picture has no alpha of its own: every pixel of the video is opaque (D99.1).',
+  {
+    kind: { type: 'string', const: 'none' },
+  },
+);
+
+export const assetVideoAlphaSchema = closedObject(
+  "The alpha of the picture is the luma of a second video asset, frame for frame: the decoded luma byte as it is, 0 transparent and 255 opaque, so the asset states full range. The asset has the frames, the time base, the timestamps, the last frame's duration, and the shown size of the picture's asset; a host refuses any other pair. Its sound is never heard (D99.1, D99.2, D99.3).",
+  {
+    kind: { type: 'string', const: 'video' },
+    assetId: {
+      ...assetReference,
+      description: 'ID of an asset of type video whose luma is the alpha of the picture (D99.1).',
+    },
+  },
+);
+
+/** The alpha of a video node: none, or a second video asset (D99.1). */
+export const videoAlphaSchema = {
+  description:
+    'The alpha of the picture: none, or a second video asset whose luma is the alpha, frame for frame (D99.1).',
+  oneOf: [noVideoAlphaSchema, assetVideoAlphaSchema],
+} as const satisfies UnionSchema;
+
 export const videoNodeSchema = closedObject(
   'A video asset: at each instant of its lifetime the source frame of D49.5 at the source time of its time map, fitted to the box of the node, and, at a volume above 0 and a speed above 0, the sound of its source at the same source time, its pitch kept, at its volume, with its fades, and along its volume curve (D50, D52, D82, D85).',
   {
@@ -1759,6 +1786,7 @@ export const videoNodeSchema = closedObject(
     ...lifetime,
     ...videoTransform,
     assetId: assetReference,
+    alpha: videoAlphaSchema,
     sourceStartUs: {
       ...timeUs,
       description:

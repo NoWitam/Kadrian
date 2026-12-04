@@ -12,8 +12,11 @@
  * have settled; `resolveAssets` asks the host for the bytes of every asset and
  * verifies their hashes before anything reaches the page (D27.3);
  * `readImageSize` reads the size of a PNG, JPEG, or WebP image from its header
- * (D62); `videoOrientation` and `orientRgb` turn a decoded video picture as its
- * container asks, the same way in both hosts (D81). None of them
+ * (D62); `videoOrientation`, `orientRgb`, and `orientLuma` turn a decoded video
+ * picture and the luma plane of its alpha as their containers ask, the same
+ * way in both hosts (D81, D99.4); `videoAlphaReasons` judges whether an alpha
+ * asset fits its picture's asset, and `mergeVideoAlpha` writes the two decoded
+ * frames as straight RGBA (D99.3, D99.4). None of them
  * reads a clock or keeps anything between calls: the host supplies the state,
  * the timer, the digest, and the font constructor, and the DOM is the only
  * memory. The
@@ -52,7 +55,15 @@ export type {
 export { synchronizeCustomHtml } from './synchronize.js';
 export { applyVideoFrames } from './video.js';
 export { holdsIdr } from './video-idr.js';
-export { orientedSize, orientRgb, UPRIGHT, videoOrientation } from './video-orientation.js';
+export { mergeVideoAlpha, VIDEO_ALPHA_REASONS, videoAlphaReasons } from './video-alpha.js';
+export type { VideoAlphaFacts, VideoAlphaReason, VideoPairFacts } from './video-alpha.js';
+export {
+  orientedSize,
+  orientLuma,
+  orientRgb,
+  UPRIGHT,
+  videoOrientation,
+} from './video-orientation.js';
 export type { VideoOrientation, VideoRotation } from './video-orientation.js';
 export type { VideoFrame, VideoFrameBitmap } from './video.js';
 export type { CustomHtmlHost, MessageListener, MessageTarget } from './synchronize.js';

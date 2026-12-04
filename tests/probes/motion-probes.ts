@@ -160,6 +160,7 @@ export function probeComposition(): unknown {
             ...node('node-video', 120, 600),
             type: 'video',
             assetId: VIDEO_FIXTURE.id,
+            alpha: { kind: 'none' },
             sourceStartUs: 0,
             sourceStartRemainder: 0,
             speed: { num: 1, den: 1 },

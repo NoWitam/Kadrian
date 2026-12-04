@@ -646,3 +646,104 @@ The file writes its records to `.kadrion-out/alpha-probe/`: `luma.json`,
   node with alpha (D99.7) wait for the reference composition. The rate under
   the Player's own clock waits for PR-117; a host's machine is not this
   container.
+
+## Implementation notes (PR-115)
+
+PR-115 brings D99.1 to D99.5 into force: schema `0.36`, the check of a pair
+and the merge in `@kadrion/renderer-dom`, and alpha in the Producer. The
+readings below are those of the pinned container (the image of D26.2,
+Chromium 153.0.8010.12, the pinned FFmpeg `n8.1.3-20260921`). The runtime
+build is `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`.
+`tests/pinned/alpha.pinned.test.ts` writes its records to
+`.kadrion-out/alpha/`: `merged.json`, `golden-comparison.json`,
+`pairs.json`, and `export.json`.
+
+- **The schema.** `alpha` stands after `assetId` in a video node and is
+  required. `step035To036` writes `{ "kind": "none" }` there for every video
+  node of scenes and groups; a definition holds no video node, so the step
+  leaves definitions as they are. A document of `0.35` that carries an
+  `alpha` is refused as `0.35` refuses any unknown field. The pair
+  `migration-0-35-to-0-36` is the video composition before and after, and
+  the corpus `compatibility/v0-36` is the corpus of `0.35` with that one
+  field and the reference composition of this decision.
+- **The reasons of a pair do not imply each other.** `frames` compares the
+  two counts alone. `timestamps` compares the presentation time of every
+  frame both assets have as an exact time, not as a number of ticks, and
+  `last-duration` compares the two durations the same way, so two files that
+  differ in their time base alone are refused with `time-base` alone, and an
+  alpha asset that only ends early with `frames` alone. A pair in two
+  containers is therefore refused with `time-base` whenever the containers
+  count time differently: the picture fixture in MP4 (1/12800) with the
+  alpha fixture in Matroska (1/1000) is, although every frame of both is
+  presented at the same time. D99.3 lets the two files differ in their
+  container; that holds among containers that keep the time base, and the
+  rule of the table decides.
+- **The range** is that of the first decoded frame, as PR-114 found: ffprobe
+  reads `frame=color_range,pix_fmt` of one frame, and only `pc` is full
+  range. The same call refuses, with `video-undecodable`, a frame whose luma
+  is not one byte a pixel, so a second decoder never reads a plane of
+  another size; D99.2 already asks for 8 bits.
+- **The refusal.** `ProducerError` carries `details`, the reasons in the
+  order of the table, and `asset`, the ID and content hash of the alpha
+  asset; both are empty for every other code. Each distinct pair of a
+  document is judged once, in document order, after the source ranges.
+- **The decoders.** A node with alpha has two streams, each with its own
+  process, IDR pictures, and window; one index, computed from the picture's
+  timestamps, is read from both side by side. The unit tests of
+  `packages/producer/test/video-alpha.test.ts` give the two assets IDR
+  pictures at different frames and read the log of both decoders forwards,
+  backwards, at a freeze frame, after a late start, and after a skip ahead.
+  `video.alphaDecodeArgs` is written for every document with a node with
+  alpha, and `video.alphaSeekArgs` once an alpha decoder started by a seek; a
+  join keeps both as it keeps `seekArgs`, and parts with and without
+  `alphaDecodeArgs` are not parts of one render.
+- **The merged frame, as a whole** (D99.9). A cut-out alone in a transparent
+  document of its own size, all 75 frames, 57 600 pixels each, a matte with
+  all 256 levels: the alpha of the Producer's frame differs from the luma
+  byte the pinned FFmpeg decodes in 0 pixels; the colour differs from the
+  decoded picture in 0 pixels where the alpha is 255; no pixel of alpha 0
+  has a colour; and where the alpha lies between, the colour is the
+  picture's within what a capture that holds colour multiplied by alpha in
+  a byte can return (at most 127 levels, at an alpha of 1). The frame the
+  page is given is exact; the last statement is about the capture, as for
+  every transparent frame of D89.2.
+- **Each wrong pair** is refused before a page opens, with these reasons: an
+  alpha asset of one frame less, `frames`; another timescale, `time-base`;
+  every frame one frame later, `timestamps`; a matte at 30 frames a second,
+  `frames`, `time-base`, `timestamps`, and `last-duration`; a matte of half
+  the size, `size`; a matte encoded in limited range, the alpha fixture with
+  its flag cleared in the bitstream, a pair in Matroska with the flag
+  cleared in the bitstream alone, and the picture fixture as its own alpha,
+  `range`. No file was found that differs in the duration of its last frame
+  alone, so `last-duration` alone is held by the unit tests.
+- **The export** of a cut-out is the same MP4, byte for byte, with a
+  transparent and with a white clear, and its first frame is white where
+  the alpha is 0.
+- **Nothing else moves.** `goldens:update` wrote all 122 golden PNG files of
+  the tree byte for byte as committed, twice, in two containers; each of the
+  25 golden manifests changed in `render.schemaVersion`,
+  `render.compositionHash`, and `render.runtime.contentHash` alone. The six
+  golden frames of the alpha composition and their manifest are new, and
+  equal in both passes.
+- **Parity measured again** (D33, D51.6) against the golden frames of the
+  tree, with the new runtime build and the Player's dist tree
+  `sha256:7607559b8da78adde46d74cf6887758b8c4b5e3bcf8a305c934a5f968f6b4312`
+  of 91 files (`video-alpha.js` of `@kadrion/renderer-dom` is the new one):
+  0 differing pixels and a channel difference of 0 in all five rows of the
+  reference composition and in all five of the video composition. The
+  record of the alpha composition is PR-116's, when the Player shows it.
+- **The pinned run.** All 43 pinned files pass in the container, 410 tests,
+  run in four batches on a machine that other work loaded. In its batch,
+  the report of peak memory of `tests/pinned/export.pinned.test.ts` ran
+  past its 600 seconds under a load average near 8; the file run alone
+  passed with all 43 tests.
+- **The Player** refuses a document with a node with alpha on a load and on
+  an update, before it resolves an asset, with the code it has for video it
+  cannot show, `video-unsupported`, and one detail a node, `<id>: alpha`.
+  `video-alpha-invalid` enters `PlayerErrorCode` with the check of a pair in
+  PR-116.
+- **Not in this pull request.** No command or tool: until PR-118 a host
+  writes `alpha` with `add_node`, which takes a complete node, or in the
+  document it loads, `SetVideoAsset` does not yet refuse a node with alpha,
+  and the descriptions of the tools do not name the field. The host guide
+  waits for PR-119.

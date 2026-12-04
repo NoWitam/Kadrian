@@ -474,6 +474,8 @@ export interface ManifestVideo {
     readonly decoder: ManifestFfmpegBuild;
     readonly decodeArgs: readonly string[];
     readonly seekArgs?: readonly string[];
+    readonly alphaDecodeArgs?: readonly string[];
+    readonly alphaSeekArgs?: readonly string[];
     readonly sources: readonly ManifestVideoSource[];
 }
 
@@ -526,11 +528,19 @@ export type ProducerAssetResolver = (asset: AssetRequest) => ResolvedAsset | Res
 ---- ProducerError
 export declare class ProducerError extends Error {
     readonly code: ProducerErrorCode;
-    constructor(code: ProducerErrorCode, message: string);
+    readonly details: readonly string[];
+    readonly asset: ProducerErrorAsset | null;
+    constructor(code: ProducerErrorCode, message: string, details?: readonly string[], asset?: ProducerErrorAsset | null);
+}
+
+---- ProducerErrorAsset (type only)
+export interface ProducerErrorAsset {
+    readonly id: string;
+    readonly contentHash: string;
 }
 
 ---- ProducerErrorCode (type only)
-export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
+export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'video-alpha-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
 
 ---- ProgressEvent (type only)
 export type ProgressEvent = {

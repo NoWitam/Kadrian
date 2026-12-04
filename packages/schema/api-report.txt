@@ -267,7 +267,7 @@ export type Quadrilateral = readonly [
 ];
 
 ---- SCHEMA_VERSION
-export declare const SCHEMA_VERSION = "0.35";
+export declare const SCHEMA_VERSION = "0.36";
 
 ---- SVG_IDENTITY
 export declare const SVG_IDENTITY: SvgMatrix;
@@ -567,6 +567,9 @@ export type ValidationResult = {
     readonly errors: readonly ValidationError[];
 };
 
+---- VideoAlpha (type only)
+export type VideoAlpha = Infer<typeof videoAlphaSchema>;
+
 ---- VideoNode (type only)
 export type VideoNode = Infer<typeof videoNodeSchema>;
 
@@ -597,7 +600,7 @@ export declare const compositionSchema: {
     readonly properties: {
         readonly schemaVersion: {
             readonly type: "string";
-            readonly const: "0.35";
+            readonly const: "0.36";
         };
         readonly width: {
             readonly type: "integer";
@@ -2972,6 +2975,28 @@ export declare const compositionSchema: {
                                     readonly type: "string";
                                     readonly description: "ID of an asset of the type that the referring entity expects (D14).";
                                     readonly pattern: "^[A-Za-z0-9_-]+$";
+                                };
+                                readonly alpha: {
+                                    readonly description: "The alpha of the picture: none, or a second video asset whose luma is the alpha, frame for frame (D99.1).";
+                                    readonly oneOf: readonly [
+                                        import("./json-schema.js").ClosedObject<{
+                                            readonly kind: {
+                                                readonly type: "string";
+                                                readonly const: "none";
+                                            };
+                                        }>,
+                                        import("./json-schema.js").ClosedObject<{
+                                            readonly kind: {
+                                                readonly type: "string";
+                                                readonly const: "video";
+                                            };
+                                            readonly assetId: {
+                                                readonly description: "ID of an asset of type video whose luma is the alpha of the picture (D99.1).";
+                                                readonly type: "string";
+                                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                                            };
+                                        }>
+                                    ];
                                 };
                                 readonly sourceStartUs: {
                                     readonly description: "Source time, in integer microseconds from the presentation time of the first frame, shown at startUs, rounded down: the exact time adds sourceStartRemainder / speed.den (D49.1, D49.5, D82.1).";
@@ -7470,7 +7495,7 @@ export type ParseCompositionResult = ParseOutcome<SchemaVersion>;
 export declare const SUPPORTED_SCHEMA_VERSIONS: readonly SchemaVersion[];
 
 ---- SchemaVersion
-export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32' | '0.33' | '0.34' | '0.35';
+export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32' | '0.33' | '0.34' | '0.35' | '0.36';
 
 ---- SerializeCompositionResult (type only)
 export type SerializeCompositionResult = {

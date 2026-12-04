@@ -73,6 +73,7 @@ function document(): ValidatedComposition {
       },
     ],
     assetId: 'asset-video',
+    alpha: { kind: 'none' },
     sourceStartUs: 250_000,
     sourceStartRemainder: 0,
     speed: { num: 1, den: 1 },
