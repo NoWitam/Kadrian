@@ -954,6 +954,10 @@ function fakeRun(options: FakeOptions = {}): FakeRun {
       throw new Error('no video in these documents');
     },
     idrTimestamps: () => Promise.reject(new Error('no video in these documents')),
+    probeAlpha: () => Promise.reject(new Error('no video in these documents')),
+    decodeAlpha: () => {
+      throw new Error('no video in these documents');
+    },
     audioStream(path) {
       const { samples } = file(path);
       return Promise.resolve({
@@ -1138,7 +1142,7 @@ describe('the one-pass export on a fake frame loop and FFmpeg (D29.3, D47.6)', (
       'tools',
       `probe sound-0 ${String(AUDIO_BYTES.length)}`,
       'browser',
-      'load 0.35 white',
+      'load 0.36 white',
       ...SEGMENT_NAMES.flatMap((name) => [
         `spawn ${part(name)}.partial audio=false`,
         `count ${part(name)}.partial`,
@@ -1894,6 +1898,42 @@ describe('the checks of a join (D47.5)', () => {
     ).toThrow(/differ in video/);
   });
 
+  it('keeps the alpha decode of the parts and the seek of an alpha decoder of one of them (D99.5)', async () => {
+    const { a, b, audio } = await parts();
+    const decode = {
+      decoder: { release: 'r', asset: 'a', url: 'u', archiveSha256: 's' },
+      decodeArgs: ['-i', '<input>'],
+      sources: [],
+      alphaDecodeArgs: ['-i', '<input>', '-vf', 'extractplanes=y'],
+    } as unknown as ManifestVideo;
+    const withVideo = (
+      part: JoinPart<SegmentsManifest>,
+      video: ManifestVideo,
+    ): JoinPart<SegmentsManifest> => ({ ...part, manifest: { ...part.manifest, video } });
+    const seekArgs = ['-ss', '<start>', '-i', '<input>'];
+    const alphaSeekArgs = ['-ss', '<start>', '-i', '<input>', '-vf', 'extractplanes=y'];
+    const plan = joinPlan(
+      [withVideo(a, { ...decode, alphaSeekArgs }), withVideo(b, { ...decode, seekArgs })],
+      audio,
+    );
+    expect(plan.video).toEqual({ ...decode, seekArgs, alphaSeekArgs });
+    // The order a job writes them in: the additive fields after the three of D50.5.
+    expect(Object.keys(plan.video ?? {})).toEqual([
+      'decoder',
+      'decodeArgs',
+      'sources',
+      'seekArgs',
+      'alphaDecodeArgs',
+      'alphaSeekArgs',
+    ]);
+    expect(joinPlan([withVideo(a, decode), withVideo(b, decode)], audio).video).toEqual(decode);
+    // Parts of a document with a node with alpha and of one without are not one render.
+    const opaque = { ...decode, alphaDecodeArgs: undefined } as unknown as ManifestVideo;
+    expect(() => joinPlan([withVideo(a, decode), withVideo(b, opaque)], audio)).toThrow(
+      /differ in video/,
+    );
+  });
+
   it('is a pure function of the manifests, and orders the segments by index', async () => {
     const { a, b, audio } = await parts();
     const plan = joinPlan([b, a], audio);
@@ -2109,7 +2149,7 @@ describe('a transparent document in a still and a video job (D89.2)', () => {
   it('renders every frame of an export from a copy with a white clear, and keeps the hash of the document as given', async () => {
     const run = fakeRun();
     const { manifest } = await exportWith(request({ document: transparent }), run.dependencies);
-    expect(run.log.filter((line) => line.startsWith('load '))).toEqual(['load 0.35 white']);
+    expect(run.log.filter((line) => line.startsWith('load '))).toEqual(['load 0.36 white']);
     expect(manifest.clear).toBe('white');
     expect(manifest.compositionHash).toBe(transparentHash);
   });
@@ -2122,7 +2162,7 @@ describe('a transparent document in a still and a video job (D89.2)', () => {
       '/jobs/transparent',
       { document: transparent },
     );
-    expect(run.log.filter((line) => line.startsWith('load '))).toEqual(['load 0.35 white']);
+    expect(run.log.filter((line) => line.startsWith('load '))).toEqual(['load 0.36 white']);
     expect(manifest.clear).toBe('white');
     expect(manifest.compositionHash).toBe(transparentHash);
   });

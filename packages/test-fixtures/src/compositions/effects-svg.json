@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.35",
+  "schemaVersion": "0.36",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -186,6 +186,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -785,6 +786,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-green",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -1099,6 +1101,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -1348,6 +1351,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -1594,6 +1598,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -1836,6 +1841,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -2081,6 +2087,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -2167,6 +2174,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {

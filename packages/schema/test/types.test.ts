@@ -442,6 +442,8 @@ interface ExpectedVideoNode extends ExpectedTransform<ExpectedVideoAnimation> {
   readonly id: string;
   readonly type: 'video';
   readonly assetId: string;
+  /** None, or a second video asset whose luma is the alpha of the picture (D99.1). */
+  readonly alpha: { readonly kind: 'none' } | { readonly kind: 'video'; readonly assetId: string };
   readonly sourceStartUs: number;
   readonly sourceStartRemainder: number;
   readonly speed: ExpectedSpeed;
@@ -955,7 +957,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.35';
+  readonly schemaVersion: '0.36';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

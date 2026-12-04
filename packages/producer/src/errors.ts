@@ -84,6 +84,11 @@ export type ProducerErrorCode =
   | 'source-range-exceeded'
   /** The page refused the frames of the video nodes it was given (D50.4). */
   | 'video-frames-invalid'
+  /**
+   * The alpha asset of a video node does not fit the picture's asset (D99.3):
+   * `details` lists every reason found, and `asset` names the alpha asset.
+   */
+  | 'video-alpha-invalid'
   /** The job was cancelled by its signal; nothing stays under a final name (D48.2). */
   | 'cancelled'
   /** A measured node's font has no metrics among the fonts given to `segmentKeys` (D83.7, D92.1). */
@@ -95,17 +100,35 @@ export type ProducerErrorCode =
   /** Anything else the page reported. */
   | 'page-error';
 
+/** The asset of the document a failure is about (D99.3). */
+export interface ProducerErrorAsset {
+  readonly id: string;
+  readonly contentHash: string;
+}
+
 /**
  * A typed failure of the Producer (D28.6), raised before the first frame of a
- * render is delivered. Check `code` instead of `instanceof`.
+ * render is delivered. Check `code` instead of `instanceof`. `details` and
+ * `asset` are those of `video-alpha-invalid`, the reasons of D99.3 and the
+ * alpha asset; every other failure has no details and no asset.
  */
 export class ProducerError extends Error {
   readonly code: ProducerErrorCode;
+  readonly details: readonly string[];
+  readonly asset: ProducerErrorAsset | null;
 
-  constructor(code: ProducerErrorCode, message: string) {
+  constructor(
+    code: ProducerErrorCode,
+    message: string,
+    details: readonly string[] = [],
+    asset: ProducerErrorAsset | null = null,
+  ) {
     super(message);
     this.name = 'ProducerError';
     this.code = code;
+    this.details = Object.freeze([...details]);
+    this.asset =
+      asset === null ? null : Object.freeze({ id: asset.id, contentHash: asset.contentHash });
   }
 }
 

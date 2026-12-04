@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.35",
+  "schemaVersion": "0.36",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -79,6 +79,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 3,
           "speed": {
@@ -155,6 +156,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 250000,
           "sourceStartRemainder": 0,
           "speed": {
@@ -231,6 +233,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -307,6 +310,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 0,
           "sourceStartRemainder": 0,
           "speed": {
@@ -383,6 +387,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 500000,
           "sourceStartRemainder": 0,
           "speed": {
@@ -459,6 +464,7 @@
           "opacity": 1,
           "animations": [],
           "assetId": "asset-video-sound",
+          "alpha": { "kind": "none" },
           "sourceStartUs": 1000000,
           "sourceStartRemainder": 0,
           "speed": {

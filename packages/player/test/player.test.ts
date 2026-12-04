@@ -1542,6 +1542,48 @@ describe('video in the host window (D51)', () => {
     expect(sourceOf(harness, 'node-video-full')).toBe(await expectedPng(35));
   });
 
+  it('refuses a document with a video node with alpha, on a load and on an update, before any asset is resolved (D99.6)', async () => {
+    videoDocument = await withVideoDocument();
+    const cutOut = await withVideoDocument((draft) => {
+      for (const id of ['node-video-full', 'node-video-contain']) {
+        (nodeOf(draft, id) as { alpha?: unknown }).alpha = {
+          kind: 'video',
+          assetId: 'asset-video',
+        };
+      }
+    });
+    let resolved = 0;
+    const counting: typeof videoResolve = (asset) => {
+      resolved += 1;
+      return videoResolve(asset);
+    };
+    const harness = createHarness();
+    installCodecs(harness.window);
+    const player = await started(harness);
+    await expect(player.load(cutOut, counting)).rejects.toMatchObject({
+      code: 'video-unsupported',
+      details: ['node-video-full: alpha', 'node-video-contain: alpha'],
+    });
+    expect(resolved).toBe(0);
+    expect(sent(harness)).toEqual([]);
+    // The same document without alpha is shown, and an update that adds one is refused.
+    await player.load(videoDocument, counting);
+    await player.seek(1_000_000);
+    const before = sourceOf(harness, 'node-video-full');
+    const afterLoad = resolved;
+    await expect(player.update(cutOut, counting)).rejects.toMatchObject({
+      code: 'video-unsupported',
+    });
+    expect(resolved).toBe(afterLoad);
+    // As after any refused update: the frame shown stays, and the state names the error.
+    expect(sourceOf(harness, 'node-video-full')).toBe(before);
+    expect(player.getState()).toMatchObject({
+      status: 'error',
+      timeUs: 1_000_000,
+      error: { code: 'video-unsupported' },
+    });
+  });
+
   /** A stand-in for `ImageBitmap`: its size and the red of its first pixel. */
   class TestBitmap {
     readonly width: number;

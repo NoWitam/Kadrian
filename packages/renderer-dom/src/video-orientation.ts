@@ -82,6 +82,43 @@ export function orientedSize(
 }
 
 /**
+ * Orients a picture of `channels` bytes a pixel, `width × height` as it was
+ * decoded: pixel `(i, j)` moves to `(a·i + c·j, b·i + d·j)`, shifted into the
+ * oriented picture. The upright orientation returns `pixels` itself; every
+ * other one a new array of the same length.
+ */
+function orientPixels(
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  orientation: VideoOrientation,
+  channels: 1 | 3,
+): Uint8Array {
+  if (pixels.length !== width * height * channels) {
+    throw new RangeError(
+      `A picture of ${String(width)}x${String(height)} has ${String(width * height * channels)} bytes, not ${String(pixels.length)}.`,
+    );
+  }
+  if (orientation.rotation === 0 && !orientation.flipped) return pixels;
+  const [a = 1, b = 0, c = 0, d = 1] = linearOf(orientation);
+  const out = orientedSize(width, height, orientation);
+  // The shift that brings the turned picture back to (0, 0).
+  const x0 = (a < 0 ? width - 1 : 0) + (c < 0 ? height - 1 : 0);
+  const y0 = (b < 0 ? width - 1 : 0) + (d < 0 ? height - 1 : 0);
+  const oriented = new Uint8Array(pixels.length);
+  for (let j = 0; j < height; j += 1) {
+    for (let i = 0; i < width; i += 1) {
+      const from = (j * width + i) * channels;
+      const to = ((b * i + d * j + y0) * out.width + (a * i + c * j + x0)) * channels;
+      for (let channel = 0; channel < channels; channel += 1) {
+        oriented[to + channel] = pixels[from + channel] as number;
+      }
+    }
+  }
+  return oriented;
+}
+
+/**
  * Orients a picture of packed RGB, three bytes a pixel, `width × height` as
  * it was decoded: pixel `(i, j)` moves to `(a·i + c·j, b·i + d·j)`, shifted
  * into the oriented picture. The upright orientation returns `rgb` itself;
@@ -93,26 +130,20 @@ export function orientRgb(
   height: number,
   orientation: VideoOrientation,
 ): Uint8Array {
-  if (rgb.length !== width * height * 3) {
-    throw new RangeError(
-      `A picture of ${String(width)}x${String(height)} has ${String(width * height * 3)} bytes, not ${String(rgb.length)}.`,
-    );
-  }
-  if (orientation.rotation === 0 && !orientation.flipped) return rgb;
-  const [a = 1, b = 0, c = 0, d = 1] = linearOf(orientation);
-  const out = orientedSize(width, height, orientation);
-  // The shift that brings the turned picture back to (0, 0).
-  const x0 = (a < 0 ? width - 1 : 0) + (c < 0 ? height - 1 : 0);
-  const y0 = (b < 0 ? width - 1 : 0) + (d < 0 ? height - 1 : 0);
-  const oriented = new Uint8Array(rgb.length);
-  for (let j = 0; j < height; j += 1) {
-    for (let i = 0; i < width; i += 1) {
-      const from = (j * width + i) * 3;
-      const to = ((b * i + d * j + y0) * out.width + (a * i + c * j + x0)) * 3;
-      oriented[to] = rgb[from] as number;
-      oriented[to + 1] = rgb[from + 1] as number;
-      oriented[to + 2] = rgb[from + 2] as number;
-    }
-  }
-  return oriented;
+  return orientPixels(rgb, width, height, orientation, 3);
+}
+
+/**
+ * Orients a luma plane, one byte a pixel, `width × height` as it was decoded,
+ * exactly as `orientRgb` orients the picture (D81, D99.4): the alpha of a
+ * video node is turned by the matrix of its own container. The upright
+ * orientation returns `luma` itself.
+ */
+export function orientLuma(
+  luma: Uint8Array,
+  width: number,
+  height: number,
+  orientation: VideoOrientation,
+): Uint8Array {
+  return orientPixels(luma, width, height, orientation, 1);
 }

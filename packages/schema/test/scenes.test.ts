@@ -99,6 +99,7 @@ describe('videos with their scene (D54.3)', () => {
     opacity: 1,
     animations: [],
     assetId: 'asset-video',
+    alpha: { kind: 'none' },
     sourceStartUs: 3_000_000,
     sourceStartRemainder: 0,
     speed: { num: 1, den: 1 },

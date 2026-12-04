@@ -46,6 +46,7 @@ export const VIDEO_NODE = Object.freeze({
   opacity: 1,
   animations: Object.freeze([]),
   assetId: 'asset-video',
+  alpha: Object.freeze({ kind: 'none' }),
   sourceStartUs: 0,
   sourceStartRemainder: 0,
   speed: { num: 1, den: 1 },

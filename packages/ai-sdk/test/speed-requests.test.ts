@@ -50,6 +50,7 @@ function video(id: string, startUs: number, sourceStartUs: number): Node {
     opacity: 1,
     animations: [],
     assetId: 'asset-video',
+    alpha: { kind: 'none' },
     sourceStartUs,
     sourceStartRemainder: 0,
     speed: { num: 1, den: 1 },

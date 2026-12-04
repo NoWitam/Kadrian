@@ -40,7 +40,7 @@ describe('reference composition', () => {
 
   it('has the fixed parameters of specification §3.1', () => {
     expect(composition).toMatchObject({
-      schemaVersion: '0.35',
+      schemaVersion: '0.36',
       width: 1080,
       height: 1920,
       fps: 30,

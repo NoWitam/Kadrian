@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { evaluateComposition, fontMetrics, type FontMetrics } from '@kadrion/runtime';
 import { frameToTimeUs, validateComposition, type ValidatedComposition } from '@kadrion/schema';
 import {
+  alphaComposition,
   captionsComposition,
   captionsMotionComposition,
   clearComposition,
@@ -168,6 +169,8 @@ const SCENES = { segmentFrames: 15 } as const;
 const INTRO = [0, 1];
 const MIDDLE = [2, 3, 4];
 const OUTRO = [5, 6];
+/** The segments whose frames evaluate `scene-clips` of the composition of alpha (see its test). */
+const ALPHA_CLIPS = [3, 4, 5];
 
 describe('segmentKeys (D92.1)', () => {
   it('is stable over runs and covers the grid with the index, span, and frames of each segment', () => {
@@ -342,6 +345,50 @@ describe('segmentKeys (D92.1)', () => {
     );
     // The document's own clear: every video job draws over white (D89.2).
     expect(changed(base, keys(edited(scenesComposition, [['clear'], 'transparent'])))).toEqual([]);
+  });
+
+  it('changes the keys of the segments of the scene of a node with another alpha asset, and of no other (D99.5)', () => {
+    /*
+     * The composition of alpha at 30 fps on segments of 15 frames: scene-alpha
+     * holds frames 0 to 59 (segments 0 to 3), and scene-clips, which crosses
+     * in from frame 48, frames 48 to 77 (segments 3, 4, and 5).
+     */
+    const other = {
+      id: 'asset-video-other',
+      type: 'video',
+      contentHash: `sha256:${'b'.repeat(64)}`,
+    };
+    const assets = valueAt(alphaComposition, ['assets']) as unknown[];
+    const document = at720(edited(alphaComposition, [['assets'], [...assets, other]]));
+    const keys = (given: unknown) => keysOf(given, {}, SCENES);
+    const base = keys(document);
+    expect(base.map(({ index }) => index)).toEqual([0, 1, 2, 3, 4, 5]);
+    // An asset no node names changes no key.
+    expect(changed(keys(at720(alphaComposition)), base)).toEqual([]);
+    const from = ['scenes', 1, 'nodes', 1] as const;
+    expect(valueAt(document, [...from, 'id'])).toBe('clips-from');
+    expect(
+      changed(base, keys(edited(document, [[...from, 'alpha', 'assetId'], other.id]))),
+    ).toEqual(ALPHA_CLIPS);
+    // A node that had no alpha gets one: the opaque clip of the first scene.
+    const clip = ['scenes', 0, 'nodes', 2] as const;
+    expect(valueAt(document, [...clip, 'alpha'])).toEqual({ kind: 'none' });
+    expect(
+      changed(
+        base,
+        keys(edited(document, [[...clip, 'alpha'], { kind: 'video', assetId: other.id }])),
+      ),
+    ).toEqual([0, 1, 2, 3]);
+    // Other bytes of the alpha asset: every segment of a scene with a node that names it.
+    const hashes = (valueAt(document, ['assets']) as { id: string }[]).findIndex(
+      ({ id }) => id === 'asset-video-alpha',
+    );
+    expect(
+      changed(
+        base,
+        keys(edited(document, [['assets', hashes, 'contentHash'], `sha256:${'c'.repeat(64)}`])),
+      ),
+    ).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it('changes the keys of every segment that shows a changed gradient', () => {

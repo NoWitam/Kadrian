@@ -96,6 +96,7 @@ import type { CompositionV031 } from './v0-31/composition-schema.js';
 import type { CompositionV032 } from './v0-32/composition-schema.js';
 import type { CompositionV033 } from './v0-33/composition-schema.js';
 import type { CompositionV034 } from './v0-34/composition-schema.js';
+import type { CompositionV035 } from './v0-35/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -131,6 +132,7 @@ type SceneNodeV031 = CompositionV031['scenes'][number]['nodes'][number];
 type SceneNodeV032 = CompositionV032['scenes'][number]['nodes'][number];
 type SceneNodeV033 = CompositionV033['scenes'][number]['nodes'][number];
 type SceneNodeV034 = CompositionV034['scenes'][number]['nodes'][number];
+type SceneNodeV035 = CompositionV035['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -751,7 +753,8 @@ export function validateSemantics(
     | CompositionV031
     | CompositionV032
     | CompositionV033
-    | CompositionV034,
+    | CompositionV034
+    | CompositionV035,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -819,6 +822,7 @@ export function validateSemantics(
       | SceneNodeV032
       | SceneNodeV033
       | SceneNodeV034
+      | SceneNodeV035
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -861,6 +865,14 @@ export function validateSemantics(
           checkReference(member.node.assetId, ['image', 'svg'], pointer(member.path, 'assetId'));
         } else if (member.node.type === 'video') {
           checkReference(member.node.assetId, 'video', pointer(member.path, 'assetId'));
+          // The alpha of 0.36: a second video asset, which may be the picture's own (D99.1).
+          if ('alpha' in member.node && member.node.alpha.kind === 'video') {
+            checkReference(
+              member.node.alpha.assetId,
+              'video',
+              pointer(pointer(member.path, 'alpha'), 'assetId'),
+            );
+          }
           // Every source time of the lifetime stays a safe integer (D50.2), so the
           // runtime never forms one that is not; the map of 0.24 is checked first (D82.1).
           checkSourceTimes(member.node, member.path, 'video', sourceErrors);
@@ -1040,6 +1052,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.35' ||
     composition.schemaVersion === '0.34' ||
     composition.schemaVersion === '0.33' ||
     composition.schemaVersion === '0.32' ||
@@ -1100,7 +1113,8 @@ function checkDefinitions(
     | CompositionV031
     | CompositionV032
     | CompositionV033
-    | CompositionV034,
+    | CompositionV034
+    | CompositionV035,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1549,7 +1563,8 @@ function checkElements(
     | CompositionV031
     | CompositionV032
     | CompositionV033
-    | CompositionV034,
+    | CompositionV034
+    | CompositionV035,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1662,6 +1677,7 @@ function checkElements(
         // and one before 0.31 no numbers, which the number `none` states, and one before
         // 0.34 dashes without a unit, which are in per mille, and one before 0.35 no heads,
         // which heads of none state (D82.8, D83.9, D85.7, D89.3, D91.1, D91.2, D96.1, D96.3).
+        // The step to 0.36 changes no definition: a definition holds no video (D76, D99.1).
         const current = document.schemaVersion === SCHEMA_VERSION;
         const upgraded = (from: Definition): Definition =>
           withHeads(
@@ -1938,6 +1954,7 @@ function checkTemplate(
     | CompositionV032
     | CompositionV033
     | CompositionV034
+    | CompositionV035
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2499,6 +2516,7 @@ function subtreeOf(
     | CompositionV032
     | CompositionV033
     | CompositionV034
+    | CompositionV035
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2599,7 +2617,9 @@ interface Located {
     | SceneNodeV033
     | Extract<SceneNodeV033, { type: 'group' }>['children'][number]
     | SceneNodeV034
-    | Extract<SceneNodeV034, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV034, { type: 'group' }>['children'][number]
+    | SceneNodeV035
+    | Extract<SceneNodeV035, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2642,7 +2662,8 @@ function checkTransitions(
     | CompositionV031
     | CompositionV032
     | CompositionV033
-    | CompositionV034,
+    | CompositionV034
+    | CompositionV035,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

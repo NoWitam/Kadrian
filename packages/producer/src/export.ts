@@ -1055,13 +1055,44 @@ const SHARED_FIELDS = [
   'identity',
 ] as const;
 
-/** The decode of a manifest without `seekArgs`, which a job records only when it went back (D82.5). */
+/**
+ * The decode of a manifest without `seekArgs` and `alphaSeekArgs`, which a job
+ * records only when a decoder of its own started by a seek (D82.5, D99.5).
+ * `alphaDecodeArgs` stays: every part of a document with a node with alpha
+ * has it.
+ */
 function withoutSeek(video: ManifestVideo | null): ManifestVideo | null {
   if (video === null) return null;
   return {
     decoder: video.decoder,
     decodeArgs: video.decodeArgs,
+    ...(video.alphaDecodeArgs === undefined ? {} : { alphaDecodeArgs: video.alphaDecodeArgs }),
     sources: video.sources,
+  };
+}
+
+/**
+ * `video` with the seeks of the parts (D82.5, D99.5): `seekArgs` when a part
+ * went back by a seek, `alphaSeekArgs` when an alpha decoder of a part started
+ * by one, in the order a job writes them.
+ */
+function withSeeksOf(
+  video: ManifestVideo | null,
+  parts: readonly { readonly manifest: SegmentsManifest }[],
+): ManifestVideo | null {
+  if (video === null) return null;
+  const seekArgs = parts.find(({ manifest }) => manifest.video?.seekArgs !== undefined)?.manifest
+    .video?.seekArgs;
+  const alphaSeekArgs = parts.find(({ manifest }) => manifest.video?.alphaSeekArgs !== undefined)
+    ?.manifest.video?.alphaSeekArgs;
+  const { decoder, decodeArgs, alphaDecodeArgs, sources } = video;
+  return {
+    decoder,
+    decodeArgs,
+    sources,
+    ...(seekArgs === undefined ? {} : { seekArgs }),
+    ...(alphaDecodeArgs === undefined ? {} : { alphaDecodeArgs }),
+    ...(alphaSeekArgs === undefined ? {} : { alphaSeekArgs }),
   };
 }
 
@@ -1310,8 +1341,6 @@ export function joinPlan(
       `The segments cover frames ${String(all[0]?.firstFrame ?? 0)}…${String(next - 1)}, not the range ${String(range.firstFrame)}…${String(end - 1)} of the audio pass.`,
     );
   }
-  const seekArgs = parts.find(({ manifest }) => manifest.video?.seekArgs !== undefined)?.manifest
-    .video?.seekArgs;
   return {
     first,
     document: {
@@ -1322,8 +1351,7 @@ export function joinPlan(
       frameCount: first.frameCount,
       ...(first.grid === undefined ? {} : { grid: first.grid }),
     },
-    video:
-      first.video === null || seekArgs === undefined ? first.video : { ...first.video, seekArgs },
+    video: withSeeksOf(first.video, parts),
     range,
     segments: all,
     frames,
@@ -1610,13 +1638,11 @@ export function keyedJoinPlan(
   }
   const contributing = parts.filter((part) => used.has(part));
   const blocked = new Set(contributing.flatMap(({ manifest }) => manifest.blockedRequests));
-  const seekArgs = contributing.find(({ manifest }) => manifest.video?.seekArgs !== undefined)
-    ?.manifest.video?.seekArgs;
-  const video = target.video === null ? null : withoutSeek(target.video);
+
   return {
     first,
     document,
-    video: video === null || seekArgs === undefined ? video : { ...video, seekArgs },
+    video: withSeeksOf(target.video, contributing),
     range,
     segments,
     frames,

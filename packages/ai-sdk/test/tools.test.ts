@@ -67,6 +67,7 @@ const VIDEO_SETUP: readonly Command[] = [
       opacity: 1,
       animations: [],
       assetId: 'asset-video',
+      alpha: { kind: 'none' },
       sourceStartUs: 0,
       sourceStartRemainder: 0,
       speed: { num: 1, den: 1 },

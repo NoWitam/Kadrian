@@ -179,7 +179,7 @@ describe('the heads of a stroke (D96.3)', () => {
     const result = migrateComposition(draft);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.versions).toEqual(['0.34', '0.35']);
+    expect(result.versions).toEqual(['0.34', '0.35', '0.36']);
     const strokes = result.composition.scenes[0]?.nodes.flatMap((node) =>
       node.type === 'shape' ? [node.stroke] : [],
     );

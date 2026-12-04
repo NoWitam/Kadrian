@@ -249,8 +249,22 @@ export interface VideoProbe {
 }
 
 /**
- * One running decode of a video file (D50.5): every frame of its first video
- * stream, in presentation order, as packed RGB of `width × height × 3` bytes.
+ * What the pinned ffprobe states of the first decoded frame of the first video
+ * stream of a file (D99.5): what the decoder read from the bitstream, where
+ * the stream's own entry may be the container's statement.
+ */
+export interface AlphaProbe {
+  /** The colour range of the frame: `pc` for full range, `tv`, or `unknown`. */
+  readonly colorRange: string;
+  /** The pixel format of the frame, for example `yuvj420p`. */
+  readonly pixelFormat: string;
+}
+
+/**
+ * One running decode of a video file (D50.5, D99.5): every frame of its first
+ * video stream, in presentation order, as packed RGB of `width × height × 3`
+ * bytes, or, for the alpha of a node, as its luma plane of `width × height`
+ * bytes.
  */
 export interface VideoDecoder {
   /** The next frame, or `null` after the last. */
@@ -294,6 +308,17 @@ export interface FfmpegTools {
    * time, which must be an IDR picture of `idrTimestamps` (D82.5).
    */
   decodeVideo(file: string, width: number, height: number, startUs?: number): VideoDecoder;
+  /**
+   * The colour range and the pixel format of the first decoded frame of a
+   * file, which the Producer reads of every alpha asset (D99.5).
+   */
+  probeAlpha(file: string): Promise<AlphaProbe>;
+  /**
+   * Starts decoding the first video stream of a file to its luma plane as it
+   * was decoded, one byte a pixel, with no conversion of range (D99.5): from
+   * its first frame or from `startUs`, as `decodeVideo` does.
+   */
+  decodeAlpha(file: string, width: number, height: number, startUs?: number): VideoDecoder;
   /**
    * The presentation times, in ticks of the stream's time base and ascending,
    * of the samples of the first video stream of a file that hold an IDR
@@ -723,6 +748,85 @@ export function videoSeekArgs(input: string, start: string): string[] {
   ];
 }
 
+/**
+ * What follows the input of a decode of the alpha of a node (D99.5): every
+ * frame, its luma plane taken as it was decoded. `extractplanes` converts
+ * nothing whatever range the file states, where a conversion to `gray`
+ * stretches the luma of a file that is not flagged full range.
+ */
+const ALPHA_OUTPUT: readonly string[] = [
+  ...['-map', '0:v:0'],
+  ...['-fps_mode', 'passthrough', '-vf', 'extractplanes=y'],
+  ...['-f', 'rawvideo', 'pipe:1'],
+];
+
+/**
+ * The arguments of the decode of an alpha asset for the file at `input`
+ * (D99.5): those of `videoDecodeArgs` with the luma plane in place of the
+ * conversion to RGB. Manifests write `<input>`.
+ */
+export function videoAlphaDecodeArgs(input: string): string[] {
+  return [
+    // Each asset of a pair is turned by its own display matrix, after its decode (D81, D99.4).
+    ...['-nostdin', '-v', 'error', '-threads', '1', '-noautorotate', '-i', input],
+    ...ALPHA_OUTPUT,
+  ];
+}
+
+/**
+ * The arguments of a decode of an alpha asset that starts at an IDR picture
+ * of its own (D82.5, D99.5), as `videoSeekArgs` for a picture. Manifests
+ * write `<input>` and `<start>`.
+ */
+export function videoAlphaSeekArgs(input: string, start: string): string[] {
+  return [
+    ...['-nostdin', '-v', 'error', '-threads', '1', '-noautorotate'],
+    ...['-seek_timestamp', '1', '-ss', start, '-i', input],
+    ...ALPHA_OUTPUT,
+  ];
+}
+
+/**
+ * The pixel formats whose luma plane is one byte a pixel, which the decode of
+ * an alpha asset can read as `width × height` bytes a frame (D99.2, D99.5).
+ */
+const ALPHA_PIXEL_FORMATS = /^(?:yuvj?4(?:20|22|44)p|gray)$/;
+
+/**
+ * Reads the first decoded frame of a file (D99.5). A frame whose luma is not
+ * one byte a pixel is `video-undecodable`: the decode of an alpha asset would
+ * cut its bytes into frames that are none.
+ */
+async function probeAlphaWith(ffprobePath: string, file: string): Promise<AlphaProbe> {
+  let json = '';
+  await fileLines(
+    ffprobePath,
+    [
+      ...['-v', 'error', '-select_streams', 'v:0', '-read_intervals', '%+#1'],
+      ...['-show_entries', 'frame=color_range,pix_fmt', '-of', 'json', file],
+    ],
+    (line) => {
+      json += `${line}\n`;
+    },
+  );
+  let frame: Partial<Record<string, unknown>> | undefined;
+  try {
+    frame = (JSON.parse(json) as { frames?: Partial<Record<string, unknown>>[] }).frames?.[0];
+  } catch {
+    frame = undefined;
+  }
+  if (frame === undefined) throw undecodable('The video stream has no frame.');
+  const pixelFormat = typeof frame.pix_fmt === 'string' ? frame.pix_fmt : '';
+  if (!ALPHA_PIXEL_FORMATS.test(pixelFormat)) {
+    throw undecodable(
+      `The luma of a frame of ${pixelFormat === '' ? 'an unknown pixel format' : pixelFormat} is not one byte a pixel, which the alpha of a video node needs (D99.2).`,
+    );
+  }
+  // A frame that states no range has no entry, or `unknown`.
+  const colorRange = typeof frame.color_range === 'string' ? frame.color_range : 'unknown';
+  return { colorRange, pixelFormat };
+}
+
 /** `startUs`, a whole number of microseconds from 0, as FFmpeg reads a time: `s.uuuuuu`. */
 export function seekStart(startUs: number): string {
   if (!Number.isSafeInteger(startUs) || startUs < 0) {
@@ -945,7 +1049,8 @@ export function frameQueue(stream: Readable, frameBytes: number): FrameQueue {
  * rotation (`-noautorotate`, D81), converted to packed RGB with bit-exact
  * scaling flags, on standard output. The output is read one frame at a time
  * (`frameQueue`), and the pipe holds FFmpeg back while a frame waits, so memory
- * stays two frames.
+ * stays two frames. The decode of an alpha asset is the same process with
+ * the luma plane as its output, `width × height` bytes a frame (D99.5).
  */
 function decodeVideoWith(
   ffmpegPath: string,
@@ -953,15 +1058,23 @@ function decodeVideoWith(
   width: number,
   height: number,
   startUs: number | undefined,
+  plane: 'rgb' | 'luma' = 'rgb',
 ): VideoDecoder {
+  const start = startUs === undefined ? null : seekStart(startUs);
   const args =
-    startUs === undefined ? videoDecodeArgs(file) : videoSeekArgs(file, seekStart(startUs));
+    plane === 'rgb'
+      ? start === null
+        ? videoDecodeArgs(file)
+        : videoSeekArgs(file, start)
+      : start === null
+        ? videoAlphaDecodeArgs(file)
+        : videoAlphaSeekArgs(file, start);
   const child = spawn(ffmpegPath, args, {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
   const stderr = collect(child.stderr, STDERR_TAIL);
-  const frames = frameQueue(child.stdout, width * height * 3);
+  const frames = frameQueue(child.stdout, width * height * (plane === 'rgb' ? 3 : 1));
   child.on('error', (reason) => {
     frames.fail(undecodable(`FFmpeg cannot decode the video: ${String(reason)}`));
   });
@@ -1028,6 +1141,9 @@ export async function pinnedFfmpeg(
     probeVideo: (file) => probeVideoWith(paths.ffprobePath, file),
     decodeVideo: (file, width, height, startUs) =>
       decodeVideoWith(paths.ffmpegPath, file, width, height, startUs),
+    probeAlpha: (file) => probeAlphaWith(paths.ffprobePath, file),
+    decodeAlpha: (file, width, height, startUs) =>
+      decodeVideoWith(paths.ffmpegPath, file, width, height, startUs, 'luma'),
     idrTimestamps: (file, signal) => idrTimestampsWith(paths, file, signal),
     async audioStream(file) {
       const result = await host.run(paths.ffprobePath, [
