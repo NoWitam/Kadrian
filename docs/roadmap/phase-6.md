@@ -1307,7 +1307,11 @@ the same rule (D99.11).
   refuse the alpha, each with a test; the catalogue has 109 command tools
   and 115 tools, and a test pins its growth to the tool, its name in
   `run_transaction`, and `alpha` in `add_node`. No schema, runtime build,
-  Player dist tree, or pinned file changes.
+  Player dist tree, or pinned file changes. Status: done in this branch. The
+  bus judges a pair of picture and alpha that a result brings, whatever
+  command brought it, and none the document held already; `RemoveAsset`
+  needed the one change the notes of D99 record; the catalogue grows by
+  2 075 characters (1 943, 18, and 114).
 - **PR-119** (D99 and the release): the host guide (the step from `0.35`,
   how to encode an alpha asset, the rules of a pair and the reasons of its
   refusal, the known difference of a scaled playing frame if PR-117 records

@@ -64,7 +64,8 @@ pair that does not fit is refused with the Producer's reasons, and
 `inspectVideoAlpha` answers for a pair before a document names it; PR-117
 plays it: a second stream reads the alpha asset at the indices of the
 picture, and one job of a worker gives a bitmap whose alpha is that luma, the
-bytes of the sought frame.
+bytes of the sought frame; PR-118 gives it its command, `SetVideoAlpha`, and
+its tool, `set_video_alpha`.
 Schema `0.36` with its forward migrations from `0.1` to `0.35`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -1178,7 +1179,11 @@ unsubscribe();
   else: the node's keyframes keep their composition times. A node added with
   `AddNode` carries its lifetime like every other field.
 - The video commands are `SetNodeFit`, `SetNodeFocus` (D63; images too),
-  `SetVideoAsset`, `SetVideoSource` (D50), and `SetVideoVolume`. The audio commands are `AddAudioClip`,
+  `SetVideoAsset`, `SetVideoSource` (D50), `SetVideoVolume`, and `SetVideoAlpha` (D99.8: the
+  alpha of a video node, none or a second video asset, whose duration the bus compares with the
+  picture's by the host's media facts, `video-alpha-invalid`; `SetVideoAsset` refuses a node
+  with alpha, so a caller clears the alpha, sets the asset, and sets the new alpha in one
+  transaction). The audio commands are `AddAudioClip`,
   `RemoveAudioClip`, `SetClipVolume`, `SetClipFades`, and `SetClipSource`
   (D52): a clip is added whole, like a node, and is addressed by its ID
   (`unknown-clip`); a volume is a factor from 0 to 1, and the two fades

@@ -23,6 +23,7 @@
 - Amended by: PR-58 (D82) on 2026-11-11, in force from PR-60: 50.5: to go back, the decode seeks to the last IDR picture at or before the frame and keeps a window of 64 frames, instead of restarting from frame 0; a job that seeks records `seekArgs` in its manifest (D82.5)
 - Amended by: PR-80 (D87) on 2026-11-21, in force from PR-83: 50.4: a video node given a bitmap shows it in a `canvas` put in its image's place, with the same attributes and styles; given bytes, it is the image of today (D87.4)
 - Amended by: PR-115 (D99) on 2026-12-04: 50.4: the image of a video node with alpha is a PNG of straight RGBA, colour type 6, and that of every other node the PNG of colour type 2 it was; 50.5: an alpha asset is probed like any video a node uses and for the colour range of its first decoded frame, a pair that does not fit is refused with `video-alpha-invalid` before a page opens, a second process of the pinned FFmpeg decodes the luma plane of the alpha asset at the index of the picture, with its own IDR pictures and window, and the manifest gains `video.alphaDecodeArgs` and `video.alphaSeekArgs` for a document with a node with alpha alone (D99.3, D99.4, D99.5)
+- Amended by: PR-118 (D99) on 2026-12-04: 50.7: `SetVideoAsset` on a node with alpha is refused with `video-alpha-invalid`; a caller clears the alpha, sets the asset, and sets the new alpha in one transaction (D99.8)
 - Related: D04, D13, D18, D19, D30, D34, D38, D40, D42, D43, D48, D49,
   [roadmap of phase three](../roadmap/phase-3.md) PR-28
 

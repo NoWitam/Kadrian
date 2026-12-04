@@ -931,3 +931,66 @@ The readings are those of the pinned container of the notes above.
   run alone passed with all 11 tests.
 - **Not in this pull request.** Commands and tools (PR-118); the host guide
   (PR-119).
+
+## Implementation notes (PR-118)
+
+PR-118 brings D99.8 into force in `@kadrion/editor-sdk`, and with it in the
+catalogue of `@kadrion/ai-sdk`. No schema, runtime build, Player dist tree,
+golden file, parity record, or pinned file changes.
+
+- **The command.** `SetVideoAlpha { nodeId, alpha }` stands after
+  `SetVideoAsset` in the registry, and `set_video_alpha` after
+  `set_video_asset` in the catalogue. It refuses a node that is no video with
+  `unsupported-node`, an alpha asset the document does not declare with
+  `unknown-asset`, and one that is no video with `asset-type-mismatch`; an
+  alpha that is not one of the schema is `invalid-result`, as a matte is
+  (D75). Its inverse is the same command with the value before, and the same
+  value changes nothing.
+- **Where the bus judges a pair.** The check is of the result, not of the
+  command, beside the check of sampled source ranges (D49.6): every video
+  node with alpha of the result whose pair — the content hashes of its
+  picture's asset and of its alpha's asset — no node of the document before
+  has. So `AddNode`, `AddScene`, and an undo that bring a new pair are judged
+  as `SetVideoAlpha` is, which D99.8 states for the command alone; and a
+  split, a freeze frame, a duplicate, a trim, or any edit of a node whose
+  pair the document holds needs no facts for it. A pair needs the video
+  facts of both assets (`media-facts-missing`, the details the nodes) and
+  equal `durationUs` (`video-alpha-invalid`, the details each node with both
+  durations). A node whose alpha is its picture's own asset needs the facts
+  of that asset. The check reads the scenes, as the check of source ranges
+  does; a definition holds no video (D76).
+- **`SetVideoAsset`.** On a node with alpha it is refused with
+  `video-alpha-invalid`, the details the node, after `unknown-asset` and
+  `asset-type-mismatch`; the asset the node has still changes nothing. Its
+  tool text is unchanged: `set_video_alpha` states the three steps of one
+  transaction, so that the catalogue grows in the three places of D99.8
+  alone.
+- **Carried by construction, with one exception.** `SplitClip`, a freeze
+  frame in both modes, `JoinClips` (`clips-not-joinable` for different
+  alphas), `TrimClipStart`, `TrimClipEnd`, `SetClipSpeed`, `SetClipReverse`,
+  `SetVideoSource`, and `DuplicateNode` needed no change and each has a test.
+  `RemoveAsset` did not hold as D99.8 expected: the users of an asset are
+  read from the object that holds the reference field (D40.4), and the
+  alpha's `assetId` lies one object below its node, which has no ID, so an
+  alpha asset in use was `invalid-result`. `assetUsers` now names the video
+  node for a path that ends in `/alpha/assetId`, and the refusal is
+  `asset-in-use` with that node, once when the asset is its picture too. An
+  image asset used by a mask (D75) lies the same way and is still
+  `invalid-result`; it is not of this decision and is left to the owner.
+- **`add_node` and `describe_document`.** A video node given to `add_node`
+  carried `alpha` since `0.36`, as every stored field; its description now
+  states it. `describe_document` states the alpha of a video node as the
+  document stores it, after `assetId`, with no change of code or of its tool
+  text; a test holds it.
+- **The catalogue.** 109 command tools and 115 tools. It grows by 2 075
+  characters over the snapshot of `0.36` (266 568): `set_video_alpha`
+  (1 943), `"set_video_alpha",` in `run_transaction` (18), and in `add_node`
+  ` alpha {"kind":"none"} after its assetId, or {"kind":"video", assetId}
+(set_video_alpha describes it), and`, escaped as JSON (114). A test pins
+  the growth to these three.
+- **The pinned run.** Not run: no file a pinned test reads changes. The
+  runtime build keeps
+  `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`
+  and the Player's dist tree
+  `sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f`.
+- **Not in this pull request.** The host guide and the release (PR-119).

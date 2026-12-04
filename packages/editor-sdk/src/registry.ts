@@ -133,6 +133,7 @@ import {
   parseSetTextContent,
   parseSetTextFont,
   parseSetTextFontSize,
+  parseSetVideoAlpha,
   parseSetVideoAsset,
   parseSetVideoSource,
   parseSetVideoVolume,
@@ -2130,9 +2131,36 @@ const DEFINITIONS = deepFreeze<Definitions>({
         const assetId = stringField(node, 'assetId', command.nodeId);
         requireAsset(document, command.assetId, 'video');
         if (assetId === command.assetId) return null;
+        // The alpha was made for the frames of the asset it leaves (D99.8).
+        const alpha: unknown = node['alpha'];
+        if (isObject(alpha) && alpha['kind'] !== 'none') {
+          throw new EditorError(
+            'video-alpha-invalid',
+            `The video node \`${command.nodeId}\` has an alpha, made for the asset it shows; set its alpha to none with SetVideoAlpha first, and the new alpha after, in the same transaction (D99.8).`,
+            [command.nodeId],
+          );
+        }
         return {
           node: { ...node, assetId: command.assetId },
           inverse: parseSetVideoAsset({ ...command, assetId }),
+        };
+      }),
+  },
+  SetVideoAlpha: {
+    parse: parseSetVideoAlpha,
+    edit: (document, command) =>
+      onNode(document, command.nodeId, (node) => {
+        requireType(node, ['video'], command.nodeId);
+        // The asset must exist and be a video; the validation judges the rest (D99.8).
+        const named: unknown = command.alpha['assetId'];
+        if (command.alpha['kind'] === 'video' && typeof named === 'string') {
+          requireAsset(document, named, 'video');
+        }
+        const alpha: unknown = node['alpha'];
+        if (sameData(alpha, command.alpha)) return null;
+        return {
+          node: { ...node, alpha: command.alpha },
+          inverse: parseSetVideoAlpha({ ...command, alpha }),
         };
       }),
   },

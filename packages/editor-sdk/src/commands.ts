@@ -524,6 +524,22 @@ export interface SetVideoAssetCommand extends SetVideoAssetArguments {
   readonly type: 'SetVideoAsset';
 }
 
+/** What a caller states for `SetVideoAlpha` (D99.8). */
+export interface SetVideoAlphaArguments {
+  readonly nodeId: string;
+  /** The complete alpha, as the document stores it. */
+  readonly alpha: DocumentObject;
+}
+
+/**
+ * Replaces the alpha of a video node: none, or a second video asset of the
+ * document whose luma is the alpha of the picture. The bus needs the media
+ * facts of both assets, whose durations must be equal (D49.6, D99.8).
+ */
+export interface SetVideoAlphaCommand extends SetVideoAlphaArguments {
+  readonly type: 'SetVideoAlpha';
+}
+
 /** What a caller states for `SetVideoSource` (D50.6). */
 export interface SetVideoSourceArguments {
   readonly nodeId: string;
@@ -1511,6 +1527,7 @@ export type Command =
   | SetNodeCropCommand
   | SetNodeCornerRadiusCommand
   | SetVideoAssetCommand
+  | SetVideoAlphaCommand
   | SetVideoSourceCommand
   | SetVideoVolumeCommand
   | AddAudioClipCommand
@@ -1691,6 +1708,18 @@ export interface SetNodeMaskArgumentsSchema {
     readonly mask: OpenObjectSchema;
   };
   readonly required: readonly (keyof SetNodeMaskArguments)[];
+  readonly additionalProperties: false;
+}
+
+/** The argument schema of `SetVideoAlpha`: closed, with `alpha` an open object (D99.8). */
+export interface SetVideoAlphaArgumentsSchema {
+  readonly type: 'object';
+  readonly description: string;
+  readonly properties: {
+    readonly nodeId: ArgumentSchema;
+    readonly alpha: OpenObjectSchema;
+  };
+  readonly required: readonly (keyof SetVideoAlphaArguments)[];
   readonly additionalProperties: false;
 }
 
@@ -2902,6 +2931,25 @@ export const setVideoAssetArgumentsSchema: SetVideoAssetArgumentsSchema = deepFr
     },
   },
   required: ['nodeId', 'assetId'],
+  additionalProperties: false,
+});
+
+const VIDEO_ALPHA =
+  'The complete alpha: {kind: "none"}, every pixel of the picture opaque; or {kind: "video", assetId}, a video asset the document declares whose luma is the alpha of the picture, frame for frame.';
+
+/** The JSON Schema of the arguments of `SetVideoAlpha` (D99.8): the alpha is the document's to judge. */
+export const setVideoAlphaArgumentsSchema: SetVideoAlphaArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Replaces the alpha of a video: none, or a second video asset of the document.',
+  properties: {
+    nodeId: {
+      type: 'string',
+      description: `${NODE_ID} Only videos have an alpha.`,
+      minLength: 1,
+    },
+    alpha: { type: 'object', description: VIDEO_ALPHA },
+  },
+  required: ['nodeId', 'alpha'],
   additionalProperties: false,
 });
 
@@ -5921,6 +5969,13 @@ export function parseSetVideoAsset(value: unknown): SetVideoAssetCommand {
   const fields = fieldsOf(value, ['type', 'nodeId', 'assetId'], 'The command `SetVideoAsset`');
   const nodeId = nodeIdOf(fields);
   return Object.freeze({ type: 'SetVideoAsset', nodeId, assetId: nodeIdOf(fields, 'assetId') });
+}
+
+/** The fields of a `SetVideoAlpha` (D99.8); the document's validation judges the alpha. */
+export function parseSetVideoAlpha(value: unknown): SetVideoAlphaCommand {
+  const fields = fieldsOf(value, ['type', 'nodeId', 'alpha'], 'The command `SetVideoAlpha`');
+  const nodeId = nodeIdOf(fields);
+  return Object.freeze({ type: 'SetVideoAlpha', nodeId, alpha: dataOf(fields['alpha'], 'alpha') });
 }
 
 /** The fields of a `SetVideoSource` (D50.6), with the bounds of the schema. */

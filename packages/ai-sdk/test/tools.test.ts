@@ -568,6 +568,14 @@ const SETUP: { readonly [T in Command['type']]: readonly Command[] } = {
       index: 0,
     },
   ],
+  SetVideoAlpha: [
+    ...VIDEO_SETUP,
+    {
+      type: 'AddAsset',
+      asset: { id: 'asset-clip-alpha', type: 'video', contentHash: CLIP_HASH },
+      index: 0,
+    },
+  ],
   SetVideoSource: VIDEO_SETUP,
   SetVideoVolume: VIDEO_SETUP,
   AddAudioClip: [],
