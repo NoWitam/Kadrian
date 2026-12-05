@@ -65,7 +65,7 @@ pair that does not fit is refused with the Producer's reasons, and
 plays it: a second stream reads the alpha asset at the indices of the
 picture, and one job of a worker gives a bitmap whose alpha is that luma, the
 bytes of the sought frame; PR-118 gives it its command, `SetVideoAlpha`, and
-its tool, `set_video_alpha`.
+its tool, `set_video_alpha`, for the release `v0.18.0`.
 Schema `0.36` with its forward migrations from `0.1` to `0.35`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -87,7 +87,7 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D97; all accepted except D10, superseded by
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D99, with no D98 in the log; all accepted except D10, superseded by
   D37, and D79, D81, and D97, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
@@ -162,7 +162,7 @@ The playground (D25.9, D32) shows the engine in a browser. After
 `node --run build`:
 
 ```bash
-KADRION_FFMPEG=<the pinned ffmpeg> node --run playground:media   # once, for the video showcase
+KADRION_FFMPEG=<the pinned ffmpeg> node --run playground:media   # once, for the showcases with video
 node --experimental-strip-types apps/playground/scripts/serve.ts
 ```
 
@@ -184,9 +184,10 @@ It serves http://127.0.0.1:4520/ (set `PORT` to change it). The page offers:
   directly. The sources are `apps/playground/src/showcases/*.json`, listed in
   `apps/playground/src/showcases.ts`; `tests/repo/showcases.test.ts` keeps them
   valid, and `tests/pinned/showcases.pinned.test.ts` opens and plays each one in
-  Chromium (D32.10). The video is made by the pinned FFmpeg from the recipe of
+  Chromium (D32.10). The video, and the matte of the cut-out showcase (D32.15),
+  are made by the pinned FFmpeg from the recipes of
   the test fixtures into `.kadrion-cache/playground-media/`, which Git ignores;
-  without it the video showcase reports `asset-missing`.
+  without them a showcase with video reports `asset-missing`.
 - **Your own JSON** — edit the shown JSON, paste another, or load a file. It is
   validated in full; errors are listed as the bus and the Player report them. A
   document can use the assets listed on the page (one image, one font with the
@@ -1617,12 +1618,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.1.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.1.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.18.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.18.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.17.1.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.17.1.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.18.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.18.0.tgz"
   }
 }
 ```

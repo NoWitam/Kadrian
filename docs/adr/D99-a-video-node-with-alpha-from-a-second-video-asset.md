@@ -994,3 +994,46 @@ golden file, parity record, or pinned file changes.
   and the Player's dist tree
   `sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f`.
 - **Not in this pull request.** The host guide and the release (PR-119).
+
+## Implementation notes (PR-119)
+
+PR-119 closes the series: the host guide, a showcase, and every package at
+`0.18.0` for the release `v0.18.0`, whose tag the owner pushes from `main`.
+No schema, package source, runtime build, Player dist tree, golden file,
+parity record, or pinned file changes.
+
+- **The refusal `time-base` stays.** The notes of PR-115 left open whether a
+  pair that differs in its time base alone should be refused. The owner
+  decided on 2026-12-04 to keep the refusal of D99.3 and to describe it: the
+  host guide tells a host to put the alpha in the container of the picture,
+  or to give it the picture's time base when it is muxed.
+- **The host guide.** Section 2: the step from `0.35` and what a host that
+  switches over codes gains. Section 3: `video-alpha-invalid` among the
+  Player's errors. Section 4: what a node with alpha is, how to encode an
+  alpha asset, the six reasons of a pair with `time-base`,
+  `inspectVideoAlpha`, the numbers of PR-114 for a flat area and a moving
+  soft edge, the old background's colour at a soft edge, the known
+  difference of a scaled playing frame (PR-117), the costs, and the opaque
+  output. Section 5: `SetVideoAlpha`, where the bus judges a pair, and the
+  transaction around `SetVideoAsset`. Section 6: `set_video_alpha`. Section
+  13: the Producer's refusal and the two fields of a manifest.
+- **A session reads no facts of an alpha asset.** `createEditorSession`
+  reads the facts of the videos its nodes show as pictures (D44). The bus
+  needs those of the alpha too (D99.8), so a host calls
+  `session.readMediaFacts` for an alpha asset before the command that names
+  it and, after a load, for every alpha asset of the document: without the
+  second, the undo of a cleared alpha is refused with `media-facts-missing`.
+  The guide says so and the playground does so. Whether the session should
+  read them itself on a load is a change of `@kadrion/editor-session` that
+  this decision does not settle; it is left to the owner.
+- **The showcase** `cutout` (D32.15): the clip, its matte, and the cut-out
+  over an image and over the clip, with `set_video_alpha` as its tool call.
+  `node --run playground:media` now makes the alpha fixture beside the
+  video.
+- **No check of a pair in `kadrion inspect`** (D99.12): the owner did not ask
+  for it.
+- **The pinned run.** `tests/pinned/showcases.pinned.test.ts` alone, in the
+  pinned container: 25 tests pass, the new showcase opened, played to its
+  end, edited by its tool call, and undone. No other pinned file reads what
+  this pull request changes. The runtime build keeps
+  `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`.

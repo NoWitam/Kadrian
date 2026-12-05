@@ -31,6 +31,7 @@ import { createPlayer, type PlayerCustomHtmlPolicy } from '@kadrion/player';
 import { frameCount, frameToTimeUs, timeUsToFrame } from '@kadrion/schema';
 import { instantiateTemplate, isTemplate } from '@kadrion/schema/template';
 import {
+  ALPHA_FIXTURE,
   FONT_GLYPHS,
   framedTextComposition,
   generateNumeralFontAsset,
@@ -65,6 +66,11 @@ const MEDIA: Readonly<Record<string, { url: string; type: 'video'; contentHash: 
     url: '/media/video.mp4',
     type: 'video',
     contentHash: VIDEO_FIXTURE.contentHash,
+  },
+  [ALPHA_FIXTURE.id]: {
+    url: '/media/video-alpha.mp4',
+    type: 'video',
+    contentHash: ALPHA_FIXTURE.contentHash,
   },
 };
 /** The sample rate of the Player's sound (D53). */
@@ -248,6 +254,14 @@ async function main(): Promise<void> {
       onListenerError: report,
     });
     shown = policy;
+    // The session reads the facts of the videos its nodes show; the page reads
+    // those of every other video it serves, so the bus can judge a pair of
+    // picture and alpha that a command or an undo brings (D99.8).
+    for (const asset of facade.bus.getDocument().assets) {
+      if (asset.type === 'video' && MEDIA[asset.id] !== undefined) {
+        await facade.readMediaFacts(asset);
+      }
+    }
     // What the preview could not show; the bus holds the document all the same.
     facade.subscribe((event) => {
       if (event.type === 'error') report(event.error);

@@ -1,6 +1,6 @@
 /**
- * The media of the playground's showcases (D32.10): the video of the video
- * showcase, made by the pinned FFmpeg with the committed recipe of
+ * The media of the playground's showcases (D32.10, D32.15): the video of the video
+ * showcase and the matte of the cut-out showcase, made by the pinned FFmpeg with the committed recipe of
  * `@kadrion/test-fixtures` (D50.8) and kept only with the SHA-256 committed
  * there, into `.kadrion-cache/playground-media/`, which Git ignores. The page
  * serves the directory under `/media/`, and the Player verifies the hash again.
@@ -17,7 +17,12 @@ import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { VIDEO_FIXTURE, videoFixtureArguments } from '@kadrion/test-fixtures';
+import {
+  ALPHA_FIXTURE,
+  alphaFixtureArguments,
+  VIDEO_FIXTURE,
+  videoFixtureArguments,
+} from '@kadrion/test-fixtures';
 
 const run = promisify(execFile);
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
@@ -32,6 +37,12 @@ export const PLAYGROUND_MEDIA: readonly {
   readonly recipe: (output: string) => readonly string[];
 }[] = [
   { file: 'video.mp4', contentHash: VIDEO_FIXTURE.contentHash, recipe: videoFixtureArguments },
+  // The matte of the cut-out showcase, a pair of the video (D99.2).
+  {
+    file: 'video-alpha.mp4',
+    contentHash: ALPHA_FIXTURE.contentHash,
+    recipe: (output) => alphaFixtureArguments(output),
+  },
 ];
 
 const sha256 = (bytes: Uint8Array): string =>

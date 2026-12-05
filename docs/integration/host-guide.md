@@ -82,6 +82,20 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.17`:** the current schema is `0.36` since `v0.18.0`. A document
+  of `0.35`, as `v0.17.0` and `v0.17.1` save it, migrates by one step:
+  `0.35` → `0.36` writes `alpha: { "kind": "none" }` after the `assetId` of
+  every video node, in scenes and among the children of a group (a
+  definition holds no video). The migrated document renders byte for byte
+  as before, and a document without alpha writes the frames and the MP4 it
+  wrote. Validation has no new code: an alpha that names a missing asset is
+  `unresolved-asset-reference` and one that names another type
+  `asset-type-mismatch`, at `…/alpha/assetId`. The Player, the Producer, and
+  the bus each gain the error code `video-alpha-invalid`, the bus one
+  command, `SetVideoAlpha`, and the catalogue one tool, `set_video_alpha`
+  (sections 4, 5, and 6): a host that switches over codes or command types
+  exhaustively gains cases. A host that reads `describe_document` or the
+  fields of a video node finds `alpha` on every one.
 - **From `v0.16`:** the current schema is `0.35` since `v0.17.0`. A document
   of `0.33`, as `v0.15.0` and `v0.16.0` save it, migrates by two steps:
   `0.33` → `0.34` replaces the `dash` array `a` of every shape's stroke with
@@ -117,7 +131,9 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (the steps to
   `0.32` and `0.33`, D94.5),
   [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (the
-  steps to `0.34` and `0.35`, D96.8).
+  steps to `0.34` and `0.35`, D96.8),
+  [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (the step to `0.36`, D99.1).
 
 ## 3. Open the editor: Player and session
 
@@ -132,7 +148,8 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   `runtime-hash-mismatch` (the build is not the one of the manifest),
   `invalid-document`, `asset-missing`, `asset-hash-mismatch`, `asset-invalid`,
   `image-unsupported`, `image-invalid`, `font-load-failed`,
-  `video-unsupported`, `audio-unsupported`, `page-timeout`, `superseded` (a
+  `video-unsupported`, `video-alpha-invalid` (a pair of picture and alpha
+  that does not fit, section 4), `audio-unsupported`, `page-timeout`, `superseded` (a
   newer load replaced this one; expected after quick edits). An error about an
   asset names it in `asset: { id, contentHash }`. A template is shown as its
   instantiation with the defaults; the Player itself refuses a template. A
@@ -293,12 +310,107 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   samples). Real-time reverse playback in the preview is not promised: the
   Player waits (`waiting`) for frames that are not ready, and the estimate of
   section 12 does not see these costs.
+- **A video with alpha, a cut-out (since `v0.18.0`):** a video node's
+  `alpha` is `{ "kind": "none" }` or `{ "kind": "video", "assetId" }`, a
+  second asset of type `video` whose luma is the alpha of the picture, frame
+  for frame: the decoded luma byte as it is, 0 transparent and 255 opaque,
+  with no conversion and no rounding. The node is then an ordinary element
+  with a transparent background: it lies over an image, another video, or a
+  colour, and `fit`, `focus`, `crop`, `cornerRadius`, position, scale,
+  rotation, flip, opacity, effects (a drop shadow and a glow follow the
+  outline), `mask`, `matte`, a blend mode, transitions, speed, reverse, and
+  a freeze frame work as on any video node. Its sound comes from the
+  picture's asset alone; the alpha asset needs none and is never heard. The
+  same asset may be picture and alpha. Making the matte, finding the object
+  in a clip, is the host's.
+- **How to encode an alpha asset:** it is a video like any other the Player
+  shows (H.264, 8-bit 4:2:0, progressive, in MP4, fragmented MP4, QuickTime,
+  or Matroska), made from a grey matte with **full-range luma and the
+  full-range flag**: with the pinned FFmpeg, a grey source (`format=gray`),
+  `-c:v libx264 -pix_fmt yuv420p -color_range pc`. Without `-color_range pc`
+  FFmpeg squeezes grey into 16 to 235, the luma never reaches 0 or 255, and
+  the pair is refused with `range`. The recipe of the reference fixture is
+  `alphaFixtureArguments` in
+  [`packages/test-fixtures/src/assets/video.ts`](../../packages/test-fixtures/src/assets/video.ts)
+  (`-crf 20`, a key picture every second). Encode it from the same frames
+  as the picture: the same number of frames, at the same frame rate, at the
+  size the picture is shown, **into the same container as the picture, or
+  one that counts time in the same time base**.
+- **The rules of a pair, and why one is refused:** before the first frame
+  both hosts check the pair by one shared function, and refuse it with
+  `video-alpha-invalid`, whose `details` are every reason found, in this
+  order, and whose `asset` is the alpha asset (`{ id, contentHash }`):
+
+  | Reason          | What must hold                                                |
+  | --------------- | ------------------------------------------------------------- |
+  | `frames`        | the same number of frames                                     |
+  | `time-base`     | the same time base                                            |
+  | `timestamps`    | every presentation timestamp equal, in order                  |
+  | `last-duration` | the same duration of the last frame                           |
+  | `size`          | the same shown size, each after the turn of its own container |
+  | `range`         | the alpha asset states full range                             |
+
+  The reasons do not imply each other. `time-base` is a refusal of its own,
+  kept by the owner's decision: two files whose frames are all presented at
+  the same times but whose containers count time differently are refused
+  with `time-base` alone. A picture in MP4 (a time base of 1/12800 at 25
+  fps) with its alpha in Matroska (1/1000) is such a pair. So put the alpha
+  in the container of the picture, or give it the picture's time base when
+  it is muxed (for MP4, FFmpeg's `-video_track_timescale`). The files may
+  differ in everything else: bit rate, the places of key pictures, B-frames,
+  and the display matrix, each being turned by its own. A smaller alpha is
+  not scaled up (`size`): scale the matte once when it is encoded.
+
+- **Check a pair before a document names it:** `inspectVideoAlpha(colour, alpha)`
+  of `@kadrion/player`, each a `Blob` or a `Uint8Array`, resolves to
+  `{ fits, colour, alpha, reasons }`: the two verdicts of `inspectVideo`
+  and the reasons of the table. When either file is one the Player does not
+  show, the pair does not fit and `reasons` is empty: the file's own verdict
+  says why. On a worker there
+  is no such command: `kadrion inspect` reads one file, and a backend
+  without a browser learns of a wrong pair from the Producer's refusal,
+  which comes before a page opens (D99.12).
+- **How exact the alpha is:** H.264 is lossy and the engine applies no dead
+  zone, so the quality of the encode is the host's. For the reference
+  fixture as decoded, against its matte before the encode: a frame that is
+  0 or 255 everywhere comes back exact; flat areas beside other content are
+  at most 1 level off; within 4 pixels of a moving soft edge a 0 reads up to
+  13 and a 255 down to 241 at `-crf 20` (8 and 248 at `-crf 12`, 6 and 249
+  at `-crf 4`). A host that needs a clean 0 around a moving edge encodes at
+  a lower `-crf` or widens the black of its matte.
+- **The old background at a soft edge:** the merge is straight alpha: the
+  picture's colour is not changed where the alpha is low. Where the picture
+  is the original clip, a soft edge keeps some of the colour of the
+  background the object was cut from. Over the same clip it cannot be seen;
+  over another background it can. Kadrion removes no such colour; a host
+  that minds supplies a picture asset whose edge colours it has cleaned.
+- **A playing frame of a scaled cut-out:** while a film plays, a node with
+  alpha at its own size, at half, and at twice its size shows the bytes of
+  the sought frame. A clip scaled by a ratio that is not an integer differs
+  while it plays by the browser's filter, as an opaque clip does (D87.6):
+  for the fixture with `cover` in a box of 160 by 160, scaled by 8/9, 4 840
+  to 6 106 pixels differ by up to 57 levels. The sought frame and the
+  export are the reference, and a paused preview shows them.
+- **The costs of alpha:** one more decode of each node with alpha in both
+  hosts: in the Player a second `VideoDecoder` and its queue of frames while
+  the node plays, one more luma plane in each job of a worker, and the
+  planes of the alpha asset in the cache of 256 MiB; in the Producer a
+  second process of the pinned FFmpeg, with its own window when the node is
+  shown backwards. A reversed node with alpha plays by the path of a sought
+  frame, as every reversed clip does.
+- **The output stays opaque:** an exported MP4 has no alpha (D07): it is the
+  page drawn over white. The frames of `renderFrames` and a PNG or WebP
+  still of a document whose `clear` is `"transparent"` keep the alpha of a
+  video where nothing lies under it (section 15).
 - **Authority:** [D49](../adr/D49-the-timeline-model.md) (facts outside the
   document), [D51](../adr/D51-video-in-the-player.md),
   [D53](../adr/D53-audio-in-the-player.md), [D62](../adr/D62-image-facts.md),
   [D82](../adr/D82-clip-speed-freeze-frames-and-reverse-playback.md) (the time
   map, the stretch of sound, the multiplier, and the decode backwards; D82.4,
-  D82.5, D82.7, D82.11).
+  D82.5, D82.7, D82.11),
+  [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (the alpha of a video node, the pair and its reasons, the merge, and the
+  measurements; D99.2 to D99.7 and its implementation notes).
 
 ## 5. Edit from the UI
 
@@ -671,6 +783,31 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
 - **The costs of corners and numbers:** a node without corners and a text
   without a number cost nothing new. The runtime build is 536 253 bytes,
   29 243 more than in `v0.12.1`, and the Player's dist tree has 86 files.
+- **The alpha of a video (D99.8):** `SetVideoAlpha { nodeId, alpha }` (tool
+  `set_video_alpha`) replaces the alpha of a video node, as the document
+  stores it; its inverse restores the value before, and the same value
+  changes nothing. It is refused with `unsupported-node` for a node that is
+  no video, `unknown-asset`, `asset-type-mismatch` for an asset that is no
+  video, and `invalid-result` for an alpha the schema does not hold. The bus
+  judges every pair of picture and alpha that a result brings and the
+  document did not hold before, whatever command brought it (`SetVideoAlpha`,
+  `AddNode`, `AddScene`, an undo): it needs the media facts of both assets
+  (`media-facts-missing`) and equal durations (`video-alpha-invalid`, the
+  `details` each node with both durations). Equal durations are necessary,
+  not sufficient: the facts hold no timestamps, so the full check of
+  section 4 stays with the Player and the Producer; check an upload with
+  `inspectVideoAlpha` first. **The session reads the facts of the pictures
+  it loads, not of their alphas:** call `session.readMediaFacts` for an
+  alpha asset before the command that names it, and for every alpha asset
+  of a document after a load, so that an undo that brings a pair back is
+  not refused. `SetVideoAsset` on a node with alpha is refused with
+  `video-alpha-invalid`, since the alpha was made for the frames of the
+  asset it leaves: clear the alpha, set the asset, and set the new alpha in
+  one transaction, which one undo reverts. `SplitClip`, a freeze frame,
+  `TrimClipStart`, `TrimClipEnd`, `SetClipSpeed`, `SetClipReverse`,
+  `SetVideoSource`, and `DuplicateNode` keep the alpha; `JoinClips` refuses
+  clips with different alphas (`clips-not-joinable`), and `RemoveAsset` an
+  alpha asset in use (`asset-in-use`, naming the video node).
 - **Limits:** IDs are chosen by the host and never reused across the history;
   times are never rounded; positions and sizes are.
 - **Authority:** [D30](../adr/D30-command-bus-and-undo.md),
@@ -705,8 +842,10 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (a motion path,
   a morph, and assets and a list in Custom HTML), and
   [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (dashes
-  in pixels, heads, and the points of a shape). The playground shows each of them up to D83,
-  D91, and D96, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
+  in pixels, heads, and the points of a shape), and
+  [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (the alpha of a video node, D99.8). The playground shows each of them up to D83,
+  D91, D96, and D99, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
   D84, D85, D89, and D94 have none.
 
 ## 6. Edit from a model
@@ -753,6 +892,11 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   for "bend this edge" `set_shape_segment_curve`, and for "add a corner
   here" or "drag this point" `insert_shape_point` and `move_shape_point`,
   reading the points and commands of the geometry in `describe_document`.
+  For "cut this person out of the clip" a model calls `add_asset` with the
+  matte the host made and `set_video_alpha`; it reads a video's `alpha` in
+  `describe_document` and gives one to `add_node`. A model makes no matte
+  and checks no pair: the host does both (section 4). The catalogue has 115
+  tools since `v0.18.0`, 109 of them commands.
 - **Errors:** the bus's `EditorError` codes; a refused call changes nothing.
 - **Limits:** a tool never undoes or redoes; that stays with the host. Kadrion
   does not choose, prompt, or evaluate a model.
@@ -769,7 +913,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (`morph_shape`,
   the tangents, and the assets of Custom HTML),
   [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (the
-  heads of `set_shape_stroke` and the four tools of points).
+  heads of `set_shape_stroke` and the four tools of points),
+  [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (`set_video_alpha`, D99.8).
 
 ## 7. Undo, redo, and the history
 
@@ -916,6 +1062,18 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `video.seekArgs`: a job whose clip starts at source frame 256 or later
   starts its decoder by a seek and records the seek's arguments, while one
   pass that read on from an earlier frame records none (D88.3).
+- **A node with alpha (since `v0.18.0`):** the Producer checks every pair of
+  picture and alpha before a page opens and refuses one that does not fit
+  with the `ProducerError` code `video-alpha-invalid`, whose `details` are
+  the reasons of section 4 and whose `asset` is the alpha asset; a job
+  fails with that code. A manifest lists an alpha asset in
+  `video.sources` like any video a node uses, and a document with a node
+  with alpha adds `video.alphaDecodeArgs` and, once an alpha decoder started
+  by a seek, `video.alphaSeekArgs`, which a join keeps as it keeps
+  `video.seekArgs`; no manifest version changes, and a
+  document without alpha writes the manifest it wrote. Another alpha asset
+  changes the keys (D92) of the segments whose frames evaluate the scene of
+  its node, and no others.
 - **Manifest version:** the manifests of segments, audio, an export, and a
   still are version 7 since `v0.12.0`; segments and an export also name
   `capture: "fast"`, the capture of their frames (D88.2), and segments, an
@@ -1040,7 +1198,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   fragment), [D92](../adr/D92-segment-keys-and-a-join-of-earlier-segments.md)
   (keys, spans, and the join by keys), and
   [D93](../adr/D93-the-command-check-custom-html.md) (the check before a
-  segment with Custom HTML is reused).
+  segment with Custom HTML is reused), and
+  [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (a node with alpha in the Producer, D99.5).
 
 ## 14. Export in one pass
 

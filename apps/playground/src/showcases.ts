@@ -460,4 +460,19 @@ export const SHOWCASES: readonly Showcase[] = [
     },
     templateValues: null,
   },
+  {
+    id: 'cutout',
+    title: 'A video with alpha: a cut-out',
+    description:
+      'The fixture video, the grey matte that is its alpha, and the two as one node: the luma of the matte is the alpha of the picture, frame for frame. The cut-out lies over an image with a drop shadow that follows its outline, and over the clip it was cut from, moved to another place. The tool call gives the third clip the same matte with set_video_alpha, and undo makes it opaque again (D99).',
+    features: ['D50', 'D71', 'D99'],
+    url: '/app/showcases/cutout.json',
+    sourceFile: 'apps/playground/src/showcases/cutout.json',
+    dragNodeId: 'video-over-video',
+    toolCall: {
+      name: 'set_video_alpha',
+      arguments: { nodeId: 'video-plain', alpha: { kind: 'video', assetId: 'asset-video-alpha' } },
+    },
+    templateValues: null,
+  },
 ];

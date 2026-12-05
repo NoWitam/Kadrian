@@ -18,6 +18,9 @@
   D91, the numeral font among the page's assets)
 - Amended by: PR-111 on 2026-11-29, D32.8 and the new D32.14 (the showcase of
   D96)
+- Amended by: PR-119 on 2026-12-05, D32.8, D32.10, and the new D32.15 (the
+  showcase of D99, its matte among the page's media, and the facts the page
+  reads)
 - Related: D13, D14, D23, D25, D27, D30, D31, D36,
   [specification](../spike/vertical-spike.md) §5 P1, P3, P4
 
@@ -175,6 +178,11 @@ every showcase against the warnings of `cornersWarnings`, which must be none.)
 dashes in pixels drawn on, a head of every kind, or a head on a stroke whose
 width is animated, D32.14, or stop calling `set_shape_segment_curve`.)
 
+(Amended by: PR-119. The test also fails when the showcases stop showing a
+video with alpha over an image and over a video, one of them with an effect,
+beside its matte as a picture of its own, D32.15, or stop calling
+`set_video_alpha` with a pair.)
+
 ### D32.9 The page's Custom HTML policy (amendment of PR-17, implementing D36)
 
 Recorded at the project owner's request on 2026-09-28, describing what PR-16
@@ -331,6 +339,32 @@ built.
   opens, plays, and edits every entry of the manifest, so the new showcase
   needs no change of a pinned file and does not reopen Q14; neither the
   runtime build nor the Player's dist tree changes.
+
+### D32.15 The showcase of D99 (amendment of PR-119)
+
+- **The showcase.** `cutout`: the fixture video, the grey matte that is its
+  alpha shown as a picture of its own, and the two as one node, over an image
+  with a drop shadow that follows its outline and over the clip it was cut
+  from, moved to another place. Its tool call is `set_video_alpha` on a third,
+  opaque clip, which the bus judges by the media facts of both assets
+  (D99.8); the undo of the page makes it opaque again.
+- **Its source is written once and committed,** 1280×720 at 30 fps and 3
+  seconds long.
+- **Its media (amends D32.10).** The matte is the alpha fixture of
+  `@kadrion/test-fixtures`, made by `node --run playground:media` with the
+  pinned FFmpeg from its committed recipe beside the video, kept only with
+  the SHA-256 committed there, and served as `/media/video-alpha.mp4`.
+- **The facts the page reads.** A session reads the facts of the videos its
+  nodes show, not of their alphas. After it opens a session the page calls
+  `readMediaFacts` for every video asset of the document that it serves, as
+  the host guide tells a host to, so that the tool call and its undo are
+  judged with the facts of both assets. This is a call of the facade, not a
+  rule of the page.
+- **Its check** is the one of D32.10: `tests/pinned/showcases.pinned.test.ts`
+  opens, plays, and edits every entry of the manifest and makes the page's
+  media by the same script, so the new showcase needs no change of a pinned
+  file and does not reopen Q14; neither the runtime build nor the Player's
+  dist tree changes.
 
 ## Alternatives considered
 
