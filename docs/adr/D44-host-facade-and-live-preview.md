@@ -12,6 +12,7 @@
 - Amended by: PR-34a (D58) on 2026-11-02: the session sends the Player a template's instantiation with its defaults (D58.4)
 - Amended by: PR-38 (D61) on 2026-11-03: 44.2 (`setPlayRange` of the session) and 44.4 (the rows of the `playback` event: `waiting`, `ended`, `playRange`, and the asset of an error, D61.5)
 - Amended by: PR-39a (D62) on 2026-11-03: `readMediaFacts` returns the size of an image, read through `Player.prepareImage` (D62.3)
+- Amended by: PR-119b (D99) on 2026-12-05: at start the session also reads the facts of every video a node names as its alpha, so the bus can judge the pair when an undo brings it back (D99.8)
 - Related: D09, D13, D14, D20, D25, D30, D33, D36, D38,
   [roadmap of phase three](../roadmap/phase-3.md) PR-23
 

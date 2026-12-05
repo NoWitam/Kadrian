@@ -796,11 +796,11 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `details` each node with both durations). Equal durations are necessary,
   not sufficient: the facts hold no timestamps, so the full check of
   section 4 stays with the Player and the Producer; check an upload with
-  `inspectVideoAlpha` first. **The session reads the facts of the pictures
-  it loads, not of their alphas:** call `session.readMediaFacts` for an
-  alpha asset before the command that names it, and for every alpha asset
-  of a document after a load, so that an undo that brings a pair back is
-  not refused. `SetVideoAsset` on a node with alpha is refused with
+  `inspectVideoAlpha` first. The session reads the facts of every video a
+  loaded document's nodes name, as a picture or as an alpha, so an undo
+  that brings back a cleared alpha is not refused; for an asset the
+  document did not name on its load, call `session.readMediaFacts` before
+  the command that names it, as for any new asset. `SetVideoAsset` on a node with alpha is refused with
   `video-alpha-invalid`, since the alpha was made for the frames of the
   asset it leaves: clear the alpha, set the asset, and set the new alpha in
   one transaction, which one undo reverts. `SplitClip`, a freeze frame,

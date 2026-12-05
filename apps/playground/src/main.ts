@@ -254,14 +254,6 @@ async function main(): Promise<void> {
       onListenerError: report,
     });
     shown = policy;
-    // The session reads the facts of the videos its nodes show; the page reads
-    // those of every other video it serves, so the bus can judge a pair of
-    // picture and alpha that a command or an undo brings (D99.8).
-    for (const asset of facade.bus.getDocument().assets) {
-      if (asset.type === 'video' && MEDIA[asset.id] !== undefined) {
-        await facade.readMediaFacts(asset);
-      }
-    }
     // What the preview could not show; the bus holds the document all the same.
     facade.subscribe((event) => {
       if (event.type === 'error') report(event.error);

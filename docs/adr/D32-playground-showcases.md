@@ -19,8 +19,7 @@
 - Amended by: PR-111 on 2026-11-29, D32.8 and the new D32.14 (the showcase of
   D96)
 - Amended by: PR-119 on 2026-12-05, D32.8, D32.10, and the new D32.15 (the
-  showcase of D99, its matte among the page's media, and the facts the page
-  reads)
+  showcase of D99 and its matte among the page's media)
 - Related: D13, D14, D23, D25, D27, D30, D31, D36,
   [specification](../spike/vertical-spike.md) §5 P1, P3, P4
 
@@ -354,12 +353,10 @@ built.
   `@kadrion/test-fixtures`, made by `node --run playground:media` with the
   pinned FFmpeg from its committed recipe beside the video, kept only with
   the SHA-256 committed there, and served as `/media/video-alpha.mp4`.
-- **The facts the page reads.** A session reads the facts of the videos its
-  nodes show, not of their alphas. After it opens a session the page calls
-  `readMediaFacts` for every video asset of the document that it serves, as
-  the host guide tells a host to, so that the tool call and its undo are
-  judged with the facts of both assets. This is a call of the facade, not a
-  rule of the page.
+- **The facts of the pair.** The session reads the facts of the picture and
+  of the alpha of every video node on its load (PR-119b), so the page reads
+  none of its own: the tool call and its undo are judged with the facts of
+  both assets.
 - **Its check** is the one of D32.10: `tests/pinned/showcases.pinned.test.ts`
   opens, plays, and edits every entry of the manifest and makes the page's
   media by the same script, so the new showcase needs no change of a pinned
