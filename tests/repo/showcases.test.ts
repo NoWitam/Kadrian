@@ -19,6 +19,7 @@ import {
 } from '@kadrion/schema';
 import { instantiateTemplate, isTemplate, templateDefaults } from '@kadrion/schema/template';
 import {
+  ALPHA_FIXTURE,
   AUDIO_SECONDS,
   FONT_GLYPHS,
   framedTextComposition,
@@ -82,6 +83,15 @@ interface Document {
   readonly clips: readonly Clip[];
 }
 
+/** A video node as the showcase of D99 reads it. */
+interface VideoWithAlpha {
+  readonly id: string;
+  readonly type: string;
+  readonly assetId: string;
+  readonly alpha: { readonly kind: string; readonly assetId: string };
+  readonly effects: readonly unknown[];
+}
+
 const sourceOf = (file: string): unknown => JSON.parse(readText(...file.split('/'))) as unknown;
 
 /**
@@ -101,17 +111,23 @@ const PROVIDED = new Map([
     VIDEO_FIXTURE.id,
     { id: VIDEO_FIXTURE.id, type: 'video', contentHash: VIDEO_FIXTURE.contentHash },
   ] as const,
+  [
+    ALPHA_FIXTURE.id,
+    { id: ALPHA_FIXTURE.id, type: 'video', contentHash: ALPHA_FIXTURE.contentHash },
+  ] as const,
 ]);
 
 /** How much source time each provided medium has, in microseconds. */
 const SOURCE_US: Readonly<Record<string, number>> = {
   'asset-audio': AUDIO_SECONDS * 1_000_000,
   [VIDEO_FIXTURE.id]: VIDEO_FIXTURE.sourceDurationUs,
+  [ALPHA_FIXTURE.id]: ALPHA_FIXTURE.sourceDurationUs,
 };
 
 /** The media facts the session gives the page's bus, by content hash (D49.6). */
 const FACTS = new Map<string, MediaFacts>([
   [VIDEO_FIXTURE.contentHash, { type: 'video', durationUs: VIDEO_FIXTURE.sourceDurationUs }],
+  [ALPHA_FIXTURE.contentHash, { type: 'video', durationUs: ALPHA_FIXTURE.sourceDurationUs }],
 ]);
 
 const nodesOf = (document: Document): Node[] =>
@@ -579,6 +595,31 @@ describe('the features of phase six the showcases show (D32.12)', () => {
     ).toBe(true);
   });
 
+  it('include a video with alpha over an image and over a video, one with an effect, beside its matte (D99)', () => {
+    const cutouts = documents.flatMap((document) =>
+      (nodesOf(document) as unknown as VideoWithAlpha[])
+        .filter((node) => node.type === 'video' && node.alpha.kind === 'video')
+        .map((node) => ({ node, document })),
+    );
+    expect(cutouts.length).toBeGreaterThanOrEqual(2);
+    expect(cutouts.some(({ node }) => node.effects.length > 0)).toBe(true);
+    for (const { node, document } of cutouts) {
+      // The matte is shown as a picture of its own too, so a reader sees what the alpha is.
+      const mattes = (nodesOf(document) as unknown as VideoWithAlpha[]).filter(
+        (other) => other.type === 'video' && other.assetId === node.alpha.assetId,
+      );
+      expect(mattes.length, node.id).toBeGreaterThanOrEqual(1);
+      const below = (type: string): boolean =>
+        nodesOf(document).some((other) => other.type === type && other.id !== node.id);
+      expect(below('image') && below('video'), node.id).toBe(true);
+    }
+    // Its tool call gives a pair the bus judges by the facts of both assets (D99.8).
+    const call = SHOWCASES.find((showcase) => showcase.toolCall.name === 'set_video_alpha');
+    expect(
+      (call?.toolCall.arguments as { alpha?: { kind?: string } } | undefined)?.alpha?.kind,
+    ).toBe('video');
+  });
+
   it('call the tool of a speed, the tool of a text frame, and the tool of a number', () => {
     const names = new Set(SHOWCASES.map((showcase) => showcase.toolCall.name));
     for (const name of [
@@ -586,6 +627,7 @@ describe('the features of phase six the showcases show (D32.12)', () => {
       'set_node_size',
       'set_text_number',
       'set_shape_segment_curve',
+      'set_video_alpha',
     ]) {
       expect(names, name).toContain(name);
     }

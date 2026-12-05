@@ -1318,7 +1318,13 @@ the same rule (D99.11).
   one, and the colour of the old background at a soft edge), a showcase,
   and every package at `0.18.0` for the release `v0.18.0`, whose tag the
   owner pushes from `main`. A check of a pair in `kadrion inspect` enters
-  only if the owner asks for it (D99.12).
+  only if the owner asks for it (D99.12). Status: done in this branch; every
+  package is `0.18.0`, the showcase `cutout` is D32.15, and the host guide
+  carries the step from `0.35`, the encode of an alpha asset, the rules of a
+  pair with the refusal `time-base` the owner kept on 2026-12-04, the
+  numbers of a soft edge, the old background's colour, the known difference
+  of a scaled playing frame, the command, and the tool (sections 2 to 6 and
+  13). No check of a pair entered `kadrion inspect`. The tag is the owner's.
 
 ## Impact on Q14, parity, and golden frames
 

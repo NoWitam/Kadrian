@@ -5,6 +5,7 @@
  * in `packages/player/test/player.test.ts`.
  */
 import type { Command } from '@kadrion/editor-sdk';
+import { validateComposition, type ValidatedComposition } from '@kadrion/schema';
 import {
   PlayerError,
   type Player,
@@ -485,6 +486,114 @@ describe('media facts from verified bytes (D49.6, D51.5)', () => {
     });
     editor.bus.dispatch(show);
     expect(editor.bus.mediaFactsOf(CLIP)).toEqual({ type: 'video', durationUs: 500_000 });
+  });
+
+  /** `videoComposition` with a second video asset as the alpha of `node-video-full`, or declared alone. */
+  function withAlphaAsset(named: boolean): ValidatedComposition {
+    const draft = structuredClone(videoComposition) as {
+      assets: unknown[];
+      scenes: { nodes: { id: string; alpha?: unknown }[] }[];
+    };
+    draft.assets.push({ id: 'asset-matte', type: 'video', contentHash: CLIP });
+    const node = draft.scenes[0]?.nodes.find(({ id }) => id === 'node-video-full');
+    if (node === undefined) throw new Error('No node-video-full.');
+    if (named) node.alpha = { kind: 'video', assetId: 'asset-matte' };
+    const result = validateComposition(draft);
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    return result.composition;
+  }
+  const matteFacts: PlayerVideoFacts = fixtureFacts;
+  const MATTE = { kind: 'video', assetId: 'asset-matte' } as const;
+
+  it('reads the facts of the alpha of a video node before the load, so a cleared alpha is undone (D99.8)', async () => {
+    const recording = recordingPlayer(true, {
+      [VIDEO_FIXTURE.contentHash]: fixtureFacts,
+      [CLIP]: matteFacts,
+    });
+    const document = withAlphaAsset(true);
+    const editor = await createEditorSession({
+      document,
+      player: recording.player,
+      resolveAsset,
+      onListenerError: () => undefined,
+    });
+    expect(recording.prepared.map(({ id }) => id).sort()).toEqual([
+      'asset-matte',
+      VIDEO_FIXTURE.id,
+    ]);
+    expect(recording.calls.map(({ method }) => method)).toEqual(['load']);
+    // Without sound: the alpha asset's is never heard (D99.1).
+    expect(editor.bus.mediaFactsOf(CLIP)).toEqual({
+      type: 'video',
+      durationUs: VIDEO_FIXTURE.sourceDurationUs,
+    });
+    editor.bus.dispatch({
+      type: 'SetVideoAlpha',
+      nodeId: 'node-video-full',
+      alpha: { kind: 'none' },
+    });
+    // The pair is new to the document again: the bus judges it by the facts read at the load.
+    editor.bus.undo();
+    expect(JSON.stringify(editor.bus.getDocument())).toBe(JSON.stringify(document));
+    editor.bus.redo();
+    await editor.settled();
+  });
+
+  it('refuses, on an undo, an alpha whose facts say it does not last as long as its picture (D99.8)', async () => {
+    const recording = recordingPlayer(true, {
+      [VIDEO_FIXTURE.contentHash]: fixtureFacts,
+      [CLIP]: clipFacts,
+    });
+    const editor = await createEditorSession({
+      document: withAlphaAsset(true),
+      player: recording.player,
+      resolveAsset,
+      onListenerError: () => undefined,
+    });
+    editor.bus.dispatch({
+      type: 'SetVideoAlpha',
+      nodeId: 'node-video-full',
+      alpha: { kind: 'none' },
+    });
+    expect(() => editor.bus.undo()).toThrow(
+      expect.objectContaining({ code: 'video-alpha-invalid' }),
+    );
+  });
+
+  it('rejects when the alpha of a node cannot be read, and destroys the Player', async () => {
+    const recording = recordingPlayer(true, { [VIDEO_FIXTURE.contentHash]: fixtureFacts });
+    await expect(
+      createEditorSession({
+        document: withAlphaAsset(true),
+        player: recording.player,
+        resolveAsset,
+      }),
+    ).rejects.toMatchObject({ code: 'asset-missing' });
+    expect(recording.calls.map(({ method }) => method)).not.toContain('load');
+    expect(recording.isDestroyed()).toBe(true);
+  });
+
+  it('reads no facts of a video that no node names, until the host asks (D99.8)', async () => {
+    const recording = recordingPlayer(true, {
+      [VIDEO_FIXTURE.contentHash]: fixtureFacts,
+      [CLIP]: matteFacts,
+    });
+    const editor = await createEditorSession({
+      document: withAlphaAsset(false),
+      player: recording.player,
+      resolveAsset,
+      onListenerError: () => undefined,
+    });
+    expect(recording.prepared.map(({ id }) => id)).toEqual([VIDEO_FIXTURE.id]);
+    const set = { type: 'SetVideoAlpha', nodeId: 'node-video-full', alpha: MATTE } as const;
+    expect(() => editor.bus.dispatch(set)).toThrow(
+      expect.objectContaining({ code: 'media-facts-missing' }),
+    );
+    await editor.readMediaFacts({ id: 'asset-matte', type: 'video', contentHash: CLIP });
+    editor.bus.dispatch(set);
+    editor.bus.undo();
+    editor.bus.redo();
+    await editor.settled();
   });
 
   it('reads the size of an image through the Player, once, and the bus reports it (D62)', async () => {

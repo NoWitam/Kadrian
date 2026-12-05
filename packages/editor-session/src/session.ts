@@ -144,7 +144,7 @@ function videoNodes(document: ValidatedComposition): VideoNode[] {
 
 /**
  * Creates the bus over `document`, reads the media facts of every video its
- * nodes show (D51.5), loads it into the Player, and resolves with the session
+ * nodes show, as a picture or as an alpha (D51.5, D99.8), loads it into the Player, and resolves with the session
  * once frame 0 is shown. A document the bus refuses throws its `EditorError`;
  * a video that cannot be verified or read, or a failed load, rejects with the
  * `PlayerError`, and the Player is destroyed either way.
@@ -255,7 +255,14 @@ export async function createEditorSession(options: EditorSessionOptions): Promis
     });
     const initial = bus.getDocument();
     const nodes = videoNodes(initial);
-    const shown = new Set(nodes.map(({ assetId }) => assetId));
+    // The picture of every video node and, for a node with alpha, its alpha
+    // asset: the bus judges a pair by the facts of both (D99.8), so an undo
+    // that brings back the alpha of a loaded document finds them.
+    const shown = new Set(
+      nodes.flatMap(({ assetId, alpha }) =>
+        alpha.kind === 'video' ? [assetId, alpha.assetId] : [assetId],
+      ),
+    );
     for (const asset of initial.assets) {
       if (asset.type === 'video' && shown.has(asset.id)) await readVideo(asset, false);
     }

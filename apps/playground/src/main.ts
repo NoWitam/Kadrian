@@ -31,6 +31,7 @@ import { createPlayer, type PlayerCustomHtmlPolicy } from '@kadrion/player';
 import { frameCount, frameToTimeUs, timeUsToFrame } from '@kadrion/schema';
 import { instantiateTemplate, isTemplate } from '@kadrion/schema/template';
 import {
+  ALPHA_FIXTURE,
   FONT_GLYPHS,
   framedTextComposition,
   generateNumeralFontAsset,
@@ -65,6 +66,11 @@ const MEDIA: Readonly<Record<string, { url: string; type: 'video'; contentHash: 
     url: '/media/video.mp4',
     type: 'video',
     contentHash: VIDEO_FIXTURE.contentHash,
+  },
+  [ALPHA_FIXTURE.id]: {
+    url: '/media/video-alpha.mp4',
+    type: 'video',
+    contentHash: ALPHA_FIXTURE.contentHash,
   },
 };
 /** The sample rate of the Player's sound (D53). */

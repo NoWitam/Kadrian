@@ -994,3 +994,66 @@ golden file, parity record, or pinned file changes.
   and the Player's dist tree
   `sha256:87281f8443787286e86d65aff9ab704c058523f216498faf51df2af64e5aba5f`.
 - **Not in this pull request.** The host guide and the release (PR-119).
+
+## Implementation notes (PR-119)
+
+PR-119 closes the series: the host guide, a showcase, and every package at
+`0.18.0` for the release `v0.18.0`, whose tag the owner pushes from `main`.
+No schema, package source, runtime build, Player dist tree, golden file,
+parity record, or pinned file changes.
+
+- **The refusal `time-base` stays.** The notes of PR-115 left open whether a
+  pair that differs in its time base alone should be refused. The owner
+  decided on 2026-12-04 to keep the refusal of D99.3 and to describe it: the
+  host guide tells a host to put the alpha in the container of the picture,
+  or to give it the picture's time base when it is muxed.
+- **The host guide.** Section 2: the step from `0.35` and what a host that
+  switches over codes gains. Section 3: `video-alpha-invalid` among the
+  Player's errors. Section 4: what a node with alpha is, how to encode an
+  alpha asset, the six reasons of a pair with `time-base`,
+  `inspectVideoAlpha`, the numbers of PR-114 for a flat area and a moving
+  soft edge, the old background's colour at a soft edge, the known
+  difference of a scaled playing frame (PR-117), the costs, and the opaque
+  output. Section 5: `SetVideoAlpha`, where the bus judges a pair, and the
+  transaction around `SetVideoAsset`. Section 6: `set_video_alpha`. Section
+  13: the Producer's refusal and the two fields of a manifest.
+- **A session reads no facts of an alpha asset.** `createEditorSession`
+  reads the facts of the videos its nodes show as pictures (D44). The bus
+  needs those of the alpha too (D99.8), so a host calls
+  `session.readMediaFacts` for an alpha asset before the command that names
+  it and, after a load, for every alpha asset of the document: without the
+  second, the undo of a cleared alpha is refused with `media-facts-missing`.
+  The guide said so and the playground did so. Whether the session should
+  read them itself on a load was left to the owner, who asked for it:
+  PR-119b, below.
+- **The showcase** `cutout` (D32.15): the clip, its matte, and the cut-out
+  over an image and over the clip, with `set_video_alpha` as its tool call.
+  `node --run playground:media` now makes the alpha fixture beside the
+  video.
+- **No check of a pair in `kadrion inspect`** (D99.12): the owner did not ask
+  for it.
+- **The pinned run.** `tests/pinned/showcases.pinned.test.ts` alone, in the
+  pinned container: 25 tests pass, the new showcase opened, played to its
+  end, edited by its tool call, and undone. No other pinned file reads what
+  this pull request changes. The runtime build keeps
+  `sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593`.
+
+## Implementation notes (PR-119b)
+
+At the owner's request, `createEditorSession` of `@kadrion/editor-session`
+reads on its load the media facts of every video asset a node names as its
+alpha, as it reads those of every picture (D44, D51.5). A document loaded
+with a node with alpha can so have the alpha cleared and the clearing undone
+without a call of the host; before, the undo was refused with
+`media-facts-missing`. The facts of an alpha asset are read without its
+sound, which is never heard (D99.1).
+
+- **A new asset stays the host's call.** The bus is synchronous, and a
+  session reads facts only on its load: for an asset that a later command
+  names for the first time, as a picture or as an alpha, the host calls
+  `session.readMediaFacts` before the command, as before.
+- **A load fails as for a picture.** An alpha asset that cannot be verified
+  or read rejects the session with the Player's error, before the load.
+- The host guide states the new behaviour, and the playground no longer
+  reads facts of its own (D32.15). No public signature changes; no schema,
+  runtime build, Player dist tree, golden file, or parity record changes.
