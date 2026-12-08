@@ -4,7 +4,7 @@
     "compositionHash": "sha256:847f38614ca2f4dcd3d6c390f2df13426bd802bdcc9d96d561d3cdba48dcde63",
     "schemaVersion": "0.36",
     "runtime": {
-      "contentHash": "sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593",
+      "contentHash": "sha256:110d58ece381261e9928ce5e393d80db5935351354d3d3fc856f55b9867696c7",
       "bundler": "esbuild@0.28.2",
       "compiler": "typescript@6.0.3"
     },
@@ -80,17 +80,17 @@
       {
         "index": 6,
         "timeUs": 200000,
-        "sha256": "sha256:960fbd98352ee2c632377e54b531701525b4f87daf856d769fb087cd1cb75b0d"
+        "sha256": "sha256:55105d982c26068a218836180bd3915888ddfff098633536517c33129caab48d"
       },
       {
         "index": 15,
         "timeUs": 500000,
-        "sha256": "sha256:dbd97825055aab114d5c2d314f6ba326477cd03a8b1e79e1af6cdcad6eaabe7e"
+        "sha256": "sha256:6965350122a6810c0514bdc143d5b02e7ae50b684562a24ee280e5b896e7fc82"
       },
       {
         "index": 30,
         "timeUs": 1000000,
-        "sha256": "sha256:2c6eca8567678df6549cd258af6e3294db99b18c5bece4ecbaaaaba03c2c9847"
+        "sha256": "sha256:979e93dbcc06520a79ef84fa6db6e09b2b1030bb7d54f354594d27e2dd9c1c11"
       },
       {
         "index": 48,
@@ -140,19 +140,19 @@
       "file": "captions-motion-200000.png",
       "timeUs": 200000,
       "index": 6,
-      "sha256": "sha256:960fbd98352ee2c632377e54b531701525b4f87daf856d769fb087cd1cb75b0d"
+      "sha256": "sha256:55105d982c26068a218836180bd3915888ddfff098633536517c33129caab48d"
     },
     {
       "file": "captions-motion-500000.png",
       "timeUs": 500000,
       "index": 15,
-      "sha256": "sha256:dbd97825055aab114d5c2d314f6ba326477cd03a8b1e79e1af6cdcad6eaabe7e"
+      "sha256": "sha256:6965350122a6810c0514bdc143d5b02e7ae50b684562a24ee280e5b896e7fc82"
     },
     {
       "file": "captions-motion-1000000.png",
       "timeUs": 1000000,
       "index": 30,
-      "sha256": "sha256:2c6eca8567678df6549cd258af6e3294db99b18c5bece4ecbaaaaba03c2c9847"
+      "sha256": "sha256:979e93dbcc06520a79ef84fa6db6e09b2b1030bb7d54f354594d27e2dd9c1c11"
     },
     {
       "file": "captions-motion-1600000.png",

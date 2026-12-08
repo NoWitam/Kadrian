@@ -4,7 +4,7 @@
     "compositionHash": "sha256:d53a19b3e7364ac67bf64375c9567f81dc7206b068138ae47bb45575254a0465",
     "schemaVersion": "0.36",
     "runtime": {
-      "contentHash": "sha256:b08af6e7b69bbff80178b49570ffbfca44f96370b2a9b22224bcbc985cd16593",
+      "contentHash": "sha256:110d58ece381261e9928ce5e393d80db5935351354d3d3fc856f55b9867696c7",
       "bundler": "esbuild@0.28.2",
       "compiler": "typescript@6.0.3"
     },

@@ -154,6 +154,56 @@ describe('animated captions in pinned Chromium (D70)', () => {
     expect(samePixels(spoken, spokenWithout)).toBe(false);
   });
 
+  it('keeps the spaces beside a spoken word that grows, outline and all (D100)', async () => {
+    // One line, 'Czyli Ziemia kubek', in an outline, the spoken word scaled by 1.25.
+    const draft = structuredClone(captionsMotionComposition) as {
+      scenes: { nodes: NodeDraft[] }[];
+    };
+    const scene = draft.scenes[0];
+    const node = scene?.nodes.find(({ id }) => id === 'captions-pop');
+    if (scene === undefined || node === undefined) throw new Error('No captions-pop.');
+    scene.nodes = [node];
+    inOnePiece(node);
+    node.style['color'] = '#1d4ed8';
+    node.style['maxLineLength'] = 24;
+    node.style['stroke'] = { kind: 'outside', color: '#000000', width: 3 };
+    node.style.highlight = { ...node.style.highlight, scale: 1.25 };
+    node['words'] = ['Czyli', 'Ziemia', 'kubek'].map((text, at) => ({
+      text,
+      startUs: at * 300_000,
+      durationUs: 300_000,
+    }));
+    // The widths of the runs of columns without ink between the first and the last inked column.
+    const gaps = (png: Uint8Array): number[] => {
+      const { width, height, data } = decodePng(png);
+      const inked = Array.from({ length: width }, (_, x) =>
+        Array.from({ length: height }, (__, y) => 4 * (y * width + x)).some(
+          (at) => (data[at] ?? 255) + (data[at + 1] ?? 255) + (data[at + 2] ?? 255) < 700,
+        ),
+      );
+      const first = inked.indexOf(true);
+      const last = inked.lastIndexOf(true);
+      const runs: number[] = [];
+      let run = 0;
+      for (let x = first; x <= last; x += 1) {
+        if (inked[x] === true) {
+          if (run > 0) runs.push(run);
+          run = 0;
+        } else run += 1;
+      }
+      return runs;
+    };
+    // At 1 s the page is shown and no word is spoken; at 400 000 µs 'Ziemia' is.
+    const rest = gaps(await frameAt(draft, 1_000_000));
+    const spoken = gaps(await frameAt(draft, 400_000));
+    writeReport('captions-motion/spaces.json', { rest, spoken });
+    expect(rest).toHaveLength(2);
+    expect(spoken).toHaveLength(2);
+    spoken.forEach((gap, at) => {
+      expect(Math.abs(gap - (rest[at] ?? 0)), `space ${String(at)}`).toBeLessThanOrEqual(2);
+    });
+  });
+
   it('renders the animated captions composition as its golden frames (D26.5)', async () => {
     const reportPath = 'captions-motion/golden-comparison.json';
     const environment = pinnedRun(chromium);
