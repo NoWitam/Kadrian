@@ -106,6 +106,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D96](D96-dashes-in-pixels-heads-of-a-stroke-and-points.md)     | Dashes in pixels, the heads of a stroke, and the points of a shape                           | Accepted          |
 | [D97](D97-every-frame-loop-skips-ahead-by-a-seek.md)            | Every frame loop skips ahead by a seek                                                       | Proposed          |
 | [D99](D99-a-video-node-with-alpha-from-a-second-video-asset.md) | A video node with alpha from a second video asset                                            | Accepted          |
+| [D100](D100-a-word-that-grows-keeps-the-spaces-beside-it.md)    | A word that grows keeps the spaces beside it                                                 | Proposed          |
 
 ## Provenance of D01–D10
 

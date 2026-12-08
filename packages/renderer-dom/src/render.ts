@@ -584,6 +584,47 @@ function writeLit(box: HTMLElement, word: HTMLElement, spoken: boolean): void {
 }
 
 /**
+ * How far each word of the page shown is moved along its line so that a word
+ * that grows never covers the spaces beside it (D70.4 as amended in D100): a
+ * word scaled by `s > 1` about its centre reaches `(s − 1) · w / 2` beyond each
+ * side of its box of width `w`, and the words of its line move apart by
+ * exactly that, so every space keeps the width it has at rest. The line grows
+ * about the point `align` holds still: its left edge for `left`, its centre
+ * for `center`, its right edge for `right`. The move is a transform: the lines
+ * and pages stay those of `captionPages`, and a line whose words are not
+ * enlarged is not touched — no word's width is read, and nothing moves. The
+ * width `w` is the word's layout width (`offsetWidth`), which no transform
+ * changes, so the Player, whatever it scales the stage by, and the Producer
+ * read the same value from the same fonts.
+ */
+function spacedApart(
+  box: HTMLElement,
+  shown: HTMLElement,
+  written: ReadonlyMap<HTMLElement, FragmentState>,
+): Map<HTMLElement, number> {
+  const shifts = new Map<HTMLElement, number>();
+  const align = box.style.getPropertyValue('text-align');
+  for (const line of piecesOf(shown, CAPTION_LINE_ATTRIBUTE)) {
+    const words = piecesOf(line, CAPTION_WORD_ATTRIBUTE);
+    const growths = words.map((word) => {
+      const scale = written.get(word)?.scale.x ?? 1;
+      return scale > 1 ? ((scale - 1) * word.offsetWidth) / 2 : 0;
+    });
+    const total = growths.reduce((sum, growth) => sum + growth, 0);
+    if (total === 0) continue;
+    // The left edge held still; the centre or the right edge moves the whole line back.
+    const anchor = align === 'right' ? 2 * total : align === 'center' ? total : 0;
+    let before = 0;
+    words.forEach((word, at) => {
+      const growth = growths[at] ?? 0;
+      shifts.set(word, before + growth - anchor);
+      before += 2 * growth;
+    });
+  }
+  return shifts;
+}
+
+/**
  * Shows the page of a captions node that its state names and hides every other
  * one (D57). A node drawn as D57 draws it gives the word being spoken the
  * highlight colour the mount wrote on the box as a custom property, and every
@@ -625,6 +666,8 @@ function writeCaptions(element: HTMLElement, state: CaptionsNodeState | null): v
     line.style.setProperty('opacity', cssNumber(value.opacity));
     line.style.setProperty('transform', cssFragmentTransform(value));
   }
+  const apart =
+    shown === null ? new Map<HTMLElement, number>() : spacedApart(element, shown, written);
   for (const word of piecesOf(element, CAPTION_WORD_ATTRIBUTE)) {
     const spoken =
       state?.word != null && word.getAttribute(CAPTION_WORD_ATTRIBUTE) === String(state.word);
@@ -640,7 +683,15 @@ function writeCaptions(element: HTMLElement, state: CaptionsNodeState | null): v
     const value = written.get(word);
     if (value !== undefined) {
       word.style.setProperty('opacity', cssNumber(value.opacity));
-      word.style.setProperty('transform', cssFragmentTransform(value));
+      const shift = apart.get(word) ?? 0;
+      word.style.setProperty(
+        'transform',
+        cssFragmentTransform(
+          shift === 0
+            ? value
+            : { ...value, offset: { x: value.offset.x + shift, y: value.offset.y } },
+        ),
+      );
       word.style.setProperty('color', cssColor(value.color));
       continue;
     }
