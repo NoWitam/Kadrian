@@ -2223,7 +2223,7 @@ export const solidUnderlineSchema = closedObject(
 
 /** What the word being spoken shows besides the other words (D57, D70). */
 export const captionHighlightSchema = closedObject(
-  "What the word being spoken shows, from its startUs for its durationUs and at no other time: its colour, a scale about its centre, tracks in the word's own time (a bounce, a pop), an underline, a box behind it, and an outline and a shadow of its own. A scaled or moving word never pushes its neighbours: lines and pages stay those of D57.3 and D83.5 (D70, D83.8).",
+  "What the word being spoken shows, from its startUs for its durationUs and at no other time: its colour, a scale about its centre, tracks in the word's own time (a bounce, a pop), an underline, a box behind it, and an outline and a shadow of its own. A scaled or moving word leaves the lines and pages those of D57.3 and D83.5, and a word that grows moves the other words of its line apart, so that no space is covered (D70, D83.8, D100).",
   {
     color: {
       ...color,

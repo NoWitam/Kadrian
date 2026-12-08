@@ -2,8 +2,8 @@
 
 - Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-08
-- Supersedes: — (changes one sentence of D70.4, as stated below; D70 takes
-  a `Superseded in 70.4 by D100` note only when the owner accepts this ADR)
+- Supersedes: one sentence of D70.4, as stated below; D70 carries a
+  `Superseded in 70.4 by D100` note since the owner accepted this ADR
 - Related: D57 (57.3, 57.6), D69 (69.3), D70 (70.3, 70.4, 70.5), D83 (83.5,
   83.8), D20, D22, D33
 

@@ -362,6 +362,14 @@ function alphaGrowth(): number {
   return JSON.stringify(tool).length + '"set_video_alpha",'.length + ADD_NODE_GROWTH_OF_D99;
 }
 
+/**
+ * D100: `set_caption_highlight` says, in its text and in the text of its
+ * highlight, that a word that grows moves the other words of its line apart,
+ * where it said that a scaled word never pushes its neighbours (69 characters
+ * in each); no other entry changes.
+ */
+const SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 = 2 * 69;
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -385,7 +393,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
         pointToolsGrowth() -
-        alphaGrowth(),
+        alphaGrowth() -
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -402,7 +411,8 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
         SET_SHAPE_STROKE_GROWTH_OF_D96 -
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
         pointToolsGrowth() -
-        alphaGrowth(),
+        alphaGrowth() -
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
     ).toBe(JSON.stringify(tool).length);
   });
 });
@@ -433,9 +443,12 @@ describe('the points of a shape of D96.5 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.35 by the four tools of points and their names in run_transaction alone', () => {
     const names = TOOL_CATALOGUE.map(({ name }) => name);
     for (const name of POINT_TOOLS) expect(names).toContain(name);
-    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_35 - alphaGrowth()).toBe(
-      pointToolsGrowth(),
-    );
+    expect(
+      catalogueLength(TOOL_CATALOGUE) -
+        CATALOGUE_LENGTH_OF_0_35 -
+        alphaGrowth() -
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+    ).toBe(pointToolsGrowth());
     expect(pointToolsGrowth()).toBe(2579 + 2313 + 1640 + 2962 + 19 + 21 + 21 + 26);
   });
 });
@@ -457,8 +470,28 @@ describe('the alpha of a video node of D99.8 in the catalogue (D46.5)', () => {
     );
     expect(JSON.stringify(tool('add_node')).length).toBe(4425 + ADD_NODE_GROWTH_OF_D99);
     expect(JSON.stringify(tool('set_video_alpha')).length).toBe(1943);
-    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_36).toBe(1943 + 18 + 114);
+    expect(
+      catalogueLength(TOOL_CATALOGUE) -
+        CATALOGUE_LENGTH_OF_0_36 -
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+    ).toBe(1943 + 18 + 114);
     expect(alphaGrowth()).toBe(1943 + 18 + 114);
+  });
+});
+
+describe('the spaces beside a word that grows of D100 in the catalogue (D46.5)', () => {
+  it('changes set_caption_highlight alone, by what a word that grows does to its neighbours', () => {
+    const tool = TOOL_CATALOGUE.find(({ name }) => name === 'set_caption_highlight');
+    if (tool === undefined) throw new Error('No set_caption_highlight.');
+    const text = JSON.stringify(tool);
+    expect(text).not.toContain('never pushes its neighbours');
+    expect(text.split('a word that grows moves the other words of its line apart').length).toBe(3);
+    expect(SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100).toBe(
+      2 *
+        ('leaves the lines and pages as they are, and a word that grows moves the other words of its line apart, so that no space is covered'
+          .length -
+          'never pushes its neighbours: lines and pages stay as they are'.length),
+    );
   });
 });
 

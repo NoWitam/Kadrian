@@ -5,6 +5,7 @@
 - Date: 2026-11-08
 - Amended by: PR-64 (D83) on 2026-11-11, in force from PR-66: the spoken word gets its own outline and shadow (D83.8)
 - Amended by: PR-91 (D89) on 2026-11-22: 70.6: a safe inset goes up to 4224, the bound of a side of the canvas (D89.1)
+- Superseded in 70.4 by: [D100](D100-a-word-that-grows-keeps-the-spaces-beside-it.md) on 2026-12-08: a word that grows moves the other words of its line apart by a transform, so that no space is covered
 - Supersedes: —
 - Amends: D16 (captions have a highlight, a text style, and page animations;
   the composition has a `safeArea`), D22 (captions drawn in pieces in the
@@ -106,6 +107,11 @@ replaces):
 `page` and `word` stay as D57.4 evaluates them.
 
 ### 70.4 Neighbours are not pushed
+
+_Superseded in 70.4 by D100: the sentence „a scaled word may overlap its
+neighbours, and the author keeps `maxLineLength` low enough for the words to
+fit” becomes „a word that grows moves the other words of its line apart by a
+transform, so that no space is covered (D100)”. The rest of 70.4 stands._
 
 A word that grows or moves is transformed: it does not change the width of
 its line. The lines and pages of every style are those of `captionPages`
