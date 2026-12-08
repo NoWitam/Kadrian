@@ -82,6 +82,22 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.18`:** `v0.19.0` keeps schema `0.36`, so a saved document
+  loads as it is, with no step. One thing is drawn differently: on a line of
+  captions drawn in pieces, a word scaled above 1 (the highlight's `scale`,
+  its tracks, or a page animation of unit `word`) moves the other words of
+  its line apart, so the spaces beside it keep their width at rest instead
+  of being covered
+  ([D100](../adr/D100-a-word-that-grows-keeps-the-spaces-beside-it.md)).
+  Lines and pages break where they broke, the state of
+  `evaluateComposition` is the same, and captions at rest are drawn byte for
+  byte as before. A host needs no change: no code, command, tool, or error
+  is new; only the descriptions of the highlight in the schema, of
+  `SetCaptionHighlight`, and of `set_caption_highlight` say so now, which a
+  host that keeps a copy of the catalogue sees. The runtime build has a new
+  `contentHash`, which the host reads from the `.json` it serves beside the
+  build (section 3); a frame or an MP4 of a spoken word that grows differs
+  from the one `v0.18` rendered.
 - **From `v0.17`:** the current schema is `0.36` since `v0.18.0`. A document
   of `0.35`, as `v0.17.0` and `v0.17.1` save it, migrates by one step:
   `0.35` → `0.36` writes `alpha: { "kind": "none" }` after the `assetId` of
@@ -535,7 +551,10 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   again. `SetTextStyle` sets `align` and `verticalAlign` with the rest of the
   style, `SetCaptionStyle` sets `lineBreak` (`characters`, or `width`, which
   also fits each line to the box), and `SetCaptionHighlight` the spoken word's
-  `stroke` and `shadow`.
+  `stroke` and `shadow`. A spoken word that grows (a `scale` above 1) never
+  changes its lines or pages; since `v0.19.0` it moves the other words of its
+  line apart by a transform, about the point its `align` holds still, so no
+  space is covered (D100).
 - **An overlay of the frame:** the lines are measured from the font's own
   bytes, never by the browser. With `fontMetrics(bytes)` of `@kadrion/runtime`,
   read once per font, `frameLayout(node, metrics)` returns each line (its text,
@@ -844,9 +863,11 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (dashes
   in pixels, heads, and the points of a shape), and
   [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
-  (the alpha of a video node, D99.8). The playground shows each of them up to D83,
+  (the alpha of a video node, D99.8), and
+  [D100](../adr/D100-a-word-that-grows-keeps-the-spaces-beside-it.md) (a
+  word that grows keeps the spaces beside it). The playground shows each of them up to D83,
   D91, D96, and D99, in a showcase of its own ([D32](../adr/D32-playground-showcases.md));
-  D84, D85, D89, and D94 have none.
+  D84, D85, D89, D94, and D100 have none.
 
 ## 6. Edit from a model
 

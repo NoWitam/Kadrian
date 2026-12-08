@@ -143,6 +143,7 @@ first, so that the schema step only wires what is already proven.
 |    60 | PR-117 | D99.6: alpha in the Player's playing frames                  | —      | no (checked)  | yes         | —   | M    |
 |    61 | PR-118 | D99.8: `SetVideoAlpha` and its tool                          | —      | —             | —           | —   | M    |
 |    62 | PR-119 | D99: the host guide, a showcase, and `v0.18.0`               | —      | —             | —           | —   | S    |
+|    63 | PR-120 | D100: the host guide and `v0.19.0`                           | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1326,6 +1327,25 @@ the same rule (D99.11).
   of a scaled playing frame, the command, and the tool (sections 2 to 6 and
   13). No check of a pair entered `kadrion inspect`. The tag is the owner's.
 
+### PR-120 — a word that grows keeps the spaces beside it: D100
+
+A host's film with a highlight of scale about 1.1 over an outline lost the
+spaces beside every spoken word, since D70.4 let a scaled word overlap its
+neighbours.
+[D100](../adr/D100-a-word-that-grows-keeps-the-spaces-beside-it.md),
+accepted by the owner on 2026-12-08, makes a word that grows move the other
+words of its line apart by a transform. Its change of the renderer, the
+descriptions of the highlight with the catalogue snapshot, and the golden
+frames and parity records of the new runtime build are in `main` (pull
+request 153).
+
+- **PR-120** (D100 and the release): the host guide (the step from `v0.18`,
+  which needs no host change, and the highlight in section 5), the README,
+  and every package at `0.19.0` for the release `v0.19.0`, whose tag the
+  owner pushes from `main`. No schema, runtime build, Player dist tree,
+  golden frame, or parity record changes beyond those of D100 itself.
+  Status: done in this branch. The tag is the owner's.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1452,4 +1472,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it.
