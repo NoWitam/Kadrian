@@ -1,6 +1,6 @@
 # D100 — A word that grows keeps the spaces beside it
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-08)
 - Date: 2026-12-08
 - Supersedes: — (changes one sentence of D70.4, as stated below; D70 takes
   a `Superseded in 70.4 by D100` note only when the owner accepts this ADR)
