@@ -65,7 +65,9 @@ pair that does not fit is refused with the Producer's reasons, and
 plays it: a second stream reads the alpha asset at the indices of the
 picture, and one job of a worker gives a bitmap whose alpha is that luma, the
 bytes of the sought frame; PR-118 gives it its command, `SetVideoAlpha`, and
-its tool, `set_video_alpha`, for the release `v0.18.0`.
+its tool, `set_video_alpha`, for the release `v0.18.0`. Since `v0.19.0` a
+word of captions that grows moves the other words of its line apart, so that
+no space beside it is covered (D100).
 Schema `0.36` with its forward migrations from `0.1` to `0.35`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -87,7 +89,7 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D99, with no D98 in the log; all accepted except D10, superseded by
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D100, with no D98 in the log; all accepted except D10, superseded by
   D37, and D79, D81, and D97, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
@@ -1618,12 +1620,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.18.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.18.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.19.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.19.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.18.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.18.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.19.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.19.0.tgz"
   }
 }
 ```
