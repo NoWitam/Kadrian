@@ -68,6 +68,7 @@ import {
   throwIfCancelled,
   type JobLimits,
   type JobOptions,
+  type ProgressEvent,
 } from './job.js';
 import {
   FFMPEG_ARCHIVE_SHA256,
@@ -563,8 +564,31 @@ async function encodeSegments(options: {
     readonly sink: FrameSink;
     readonly sent: string[];
   }
-  /** The segment being encoded; held in an object, because the frame loop's callback sets it. */
-  const state: { open: Open | null } = { open: null };
+  /**
+   * The segment being encoded, and the one before it while its encoder
+   * finishes; held in an object, because the frame loop's callback sets it.
+   * A segment's encoder flushes (the lookahead of libx264) while the next
+   * segment's frames are rendered and streamed into their own process, at most
+   * one at a time. The progress events of those frames wait in `held` until the
+   * finishing segment has reported itself, so the events of a job keep the
+   * order they had when every segment finished before the next began (D48.1).
+   */
+  const state: {
+    open: Open | null;
+    closing: Open | null;
+    finishing: Promise<void> | null;
+    held: ProgressEvent[] | null;
+    failed: { readonly reason: unknown } | null;
+  } = { open: null, closing: null, finishing: null, held: null, failed: null };
+  const report = (event: ProgressEvent): void => {
+    if (state.held === null) onProgress?.(event);
+    else state.held.push(event);
+  };
+  /** Waits for the segment that is finishing, and fails as it failed. */
+  const finished = async (): Promise<void> => {
+    await state.finishing;
+    if (state.failed !== null) throw state.failed.reason;
+  };
 
   const start = (target: SegmentTarget): Open => {
     const partial = `${target.path}${PARTIAL_SUFFIX}`;
@@ -642,6 +666,7 @@ async function encodeSegments(options: {
   // A cancelled job kills the encoder at once; the frame loop stops at its next frame (D48.2).
   const stopListening = onCancel(signal, () => {
     state.open?.encoder.kill();
+    state.closing?.encoder.kill();
   });
   try {
     // Every video job renders a copy of the document with a white clear, whose
@@ -657,12 +682,14 @@ async function encodeSegments(options: {
         const current = state.open;
         if (current === null)
           throw encodeFailed(`Frame ${String(frame.index)} belongs to no segment.`);
+        // A segment that failed while it finished fails the job at once.
+        if (state.failed !== null) throw state.failed.reason;
         // The hash is of exactly the bytes that go into the pipe (D29.3).
         const hash = sha256(frame.png);
         frames.push({ index: frame.index, timeUs: frame.timeUs, sha256: hash });
         current.sent.push(hash);
         await current.sink.write(frame.png);
-        onProgress?.({
+        report({
           event: 'frame',
           frame: frame.index,
           done: frames.length,
@@ -670,12 +697,27 @@ async function encodeSegments(options: {
         });
         const { segment } = current.target;
         if (frame.index === segment.firstFrame + segment.frameCount - 1) {
-          await finish(current);
+          // One segment finishes at a time, in the order of the segments.
+          await finished();
           state.open = null;
+          state.closing = current;
+          state.held = [];
+          state.finishing = finish(current).then(
+            () => {
+              const held = state.held ?? [];
+              state.closing = null;
+              state.held = null;
+              held.forEach((event) => onProgress?.(event));
+            },
+            (reason: unknown) => {
+              state.failed = { reason };
+            },
+          );
         }
       },
     );
     if (state.open !== null) throw encodeFailed('The frame loop ended inside a segment.');
+    await finished();
     return {
       segments,
       frames,
@@ -683,8 +725,11 @@ async function encodeSegments(options: {
       stats: { framesWritten, maxFramesInFlight },
     };
   } catch (reason) {
-    const current = state.open;
-    if (current !== null) {
+    // The segment that is finishing stops, and is done with, before anything is removed.
+    state.closing?.encoder.kill();
+    await state.finishing;
+    for (const current of [state.closing, state.open]) {
+      if (current === null) continue;
       current.encoder.kill();
       await current.encoder.exited;
       // A failure to remove the partial file must not replace the reason for it.

@@ -48,6 +48,7 @@ export type {
 export { isTemplate } from './template-values.js';
 export { frameCount, frameToTimeUs, timeUsToFrame } from './frame-grid.js';
 export {
+  clipFrameIndex,
   sampledSourceRange,
   sourceDurationUs,
   sourceFrameIndex,

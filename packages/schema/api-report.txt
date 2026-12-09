@@ -585,6 +585,9 @@ export declare function atan2Degrees(y: number, x: number): number;
 ---- audioPlan
 export declare function audioPlan(composition: ValidatedComposition): AudioPlan;
 
+---- clipFrameIndex
+export declare function clipFrameIndex(timestamps: readonly number[], timeBase: TimeBase, clip: SourceMapping, timeUs: number): number;
+
 ---- clipSourceRange
 export declare function clipSourceRange(clip: ClipTiming, sceneDurationUs: number): TimeRange | null;
 

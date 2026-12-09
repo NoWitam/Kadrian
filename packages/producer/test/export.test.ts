@@ -851,8 +851,13 @@ interface FakeFile {
 interface FakeRun {
   readonly dependencies: ExportDependencies;
   readonly log: string[];
-  /** SHA-256 hex of every frame an encoder read, in order; the bytes are not kept. */
-  readonly received: string[];
+  /**
+   * SHA-256 hex of every frame each encoder read, in order, one list per
+   * encoder in the order they were spawned; the bytes are not kept. An encoder
+   * may still read while the next one starts (its flush overlaps the next
+   * segment), so only the order within one encoder is the pipe's.
+   */
+  readonly received: string[][];
   /** The files on the fake disk, by path. */
   readonly files: Map<string, FakeFile>;
   /** What the audio pass and the join read on standard input. */
@@ -1027,6 +1032,7 @@ function fakeRun(options: FakeOptions = {}): FakeRun {
       run.encoderArgs.push(args);
       const output = outputOf(args);
       const mine: string[] = [];
+      run.received.push(mine);
       let exit: (value: { code: number | null; stderr: string }) => void = () => undefined;
       const exited = new Promise<{ code: number | null; stderr: string }>((resolve) => {
         exit = resolve;
@@ -1036,7 +1042,6 @@ function fakeRun(options: FakeOptions = {}): FakeRun {
         write(chunk: Uint8Array, _encoding, callback) {
           if (options.stall === true) return;
           const digest = hex(chunk);
-          run.received.push(digest);
           mine.push(digest);
           setImmediate(callback);
         },
@@ -1135,7 +1140,7 @@ describe('the one-pass export on a fake frame loop and FFmpeg (D29.3, D47.6)', (
         sha256: `sha256:${hex(frameBytes(index, 16))}`,
       });
     });
-    expect(run.received).toEqual(manifest.frames.map(({ sha256: hash }) => hash.slice(7)));
+    expect(run.received.flat()).toEqual(manifest.frames.map(({ sha256: hash }) => hash.slice(7)));
     expect(result.stats).toEqual({ framesWritten: 300, maxFramesInFlight: 2 });
     const part = (name: string): string => `video-1080p.mp4.${name}`;
     expect(run.log).toEqual([
@@ -1143,8 +1148,12 @@ describe('the one-pass export on a fake frame loop and FFmpeg (D29.3, D47.6)', (
       `probe sound-0 ${String(AUDIO_BYTES.length)}`,
       'browser',
       'load 0.36 white',
-      ...SEGMENT_NAMES.flatMap((name) => [
-        `spawn ${part(name)}.partial audio=false`,
+      `spawn ${part(SEGMENT_NAMES[0] ?? '')}.partial audio=false`,
+      // A segment's encoder finishes while the next segment's frames stream into their own.
+      ...SEGMENT_NAMES.flatMap((name, at) => [
+        ...(at + 1 < SEGMENT_NAMES.length
+          ? [`spawn ${part(SEGMENT_NAMES[at + 1] ?? '')}.partial audio=false`]
+          : []),
         `count ${part(name)}.partial`,
         `timestamps ${part(name)}.partial`,
         `rename ${part(name)}.partial`,

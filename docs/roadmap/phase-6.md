@@ -144,6 +144,7 @@ first, so that the schema step only wires what is already proven.
 |    61 | PR-118 | D99.8: `SetVideoAlpha` and its tool                          | —      | —             | —           | —   | M    |
 |    62 | PR-119 | D99: the host guide, a showcase, and `v0.18.0`               | —      | —             | —           | —   | S    |
 |    63 | PR-120 | D100: the host guide and `v0.19.0`                           | —      | —             | —           | —   | S    |
+|    64 | PR-121 | A faster hand-off of a video frame to the page, same bytes   | —      | yes           | yes         | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1346,6 +1347,35 @@ request 153).
   golden frame, or parity record changes beyond those of D100 itself.
   Status: done in this branch. The tag is the owner's.
 
+### PR-121 — a faster hand-off of a video frame to the page, with the same bytes
+
+A host's export of a film with a full-frame clip spent most of a frame
+handing the clip's decoded frame to the page (the second row of D88's table,
+left out by D88.6). Measured on 2026-12-09 in a container with four virtual
+processors, a PNG deflated at level 6 on Node's main thread took 351 ms per
+1080p frame, the renderer's base64 written out in JavaScript 232 ms, and the
+agent's loop over `atob` 19 to 63 ms, and the decode, turn, and PNG of a frame
+ran before the page's frame instead of beside it. PR-121 changes none of the
+bytes of D50.4 and D50.5 (the PNG, its base64, the bytes the runtime gets) and
+no rendered byte, so it needs no decision:
+
+- **PR-121**: the renderer's `base64` uses `Uint8Array.prototype.toBase64`
+  where the platform has it (the pinned Chromium does), and the text written
+  out as before elsewhere; the Producer's agent decodes with
+  `Uint8Array.fromBase64` where it exists, and with `atob` as before
+  elsewhere; `encodePng` deflates with `node:zlib`'s `deflate` on the thread
+  pool, the bytes of `deflateSync` with the same options; the frame loop
+  reads the video frames of the next frame while the page renders this one,
+  one call of the source at a time and in the order of the frames
+  (`framesInTurn`); and a segment's encoder finishes while the next segment's
+  frames stream into their own, one at a time, with the progress events held
+  so that their order is that of D48.1. The runtime build changes, so the
+  golden manifests change in `render.runtime.contentHash` alone and the parity
+  records are written again; no golden PNG file changes. On the profile's
+  films, a range of 4 s at 1080p takes 797 ms per frame instead of 1 204, and
+  2 s of a 4K clip 1 649 instead of 2 637, each with the MP4 and every frame
+  hash of `main`. Status: done in this branch; no release.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1431,6 +1461,10 @@ request 153).
   dist tree; if its measurement stays as a pinned file,
   `REQUIRED_PINNED_FILES` grows in its diff. PR-113, PR-118, and PR-119
   change no runtime build or Player dist tree.
+- PR-121 changes the runtime build and the Player's dist tree (the
+  renderer's `base64`) without changing any rendered byte, so Q14 reopens and
+  parity is measured again; every golden PNG file keeps its bytes, and the
+  golden manifests change in `render.runtime.contentHash` alone.
 
 ## Debts carried into this phase
 

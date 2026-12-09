@@ -81,7 +81,14 @@ export function producerAgent(): void {
       details: [],
     };
   };
+  // The pinned Chromium decodes base64 natively (`Uint8Array.fromBase64`), to
+  // the bytes that the loop below writes from `atob`, which stays for a page
+  // without it.
+  const fromBase64 = (Uint8Array as unknown as { fromBase64?: (text: string) => Uint8Array })
+    .fromBase64;
   const bytesOf = (text: string): ArrayBuffer => {
+    if (typeof fromBase64 === 'function')
+      return fromBase64.call(Uint8Array, text).buffer as ArrayBuffer;
     const binary = atob(text);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
