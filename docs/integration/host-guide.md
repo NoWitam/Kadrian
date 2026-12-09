@@ -82,6 +82,17 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.19.0`:** `v0.19.1` keeps schema `0.36`, so a saved document
+  loads as it is, with no step. One thing is drawn differently: a film frame
+  shows the source frame of a video at its exact time, not at that time
+  rounded down to a microsecond
+  ([D101](../adr/D101-a-film-frame-at-its-exact-source-time.md)), so a
+  30 fps source in a 30 fps film shows frames 0, 1, 2, 3 … instead of 0, 0,
+  1, 3, 3 …; sources whose frame times are whole microseconds (25 fps in most
+  films) are drawn as before. The Producer also hands a video frame to the
+  page faster with the same bytes. A host needs no change: no code, command,
+  tool, or error is new. The runtime build has a new `contentHash`, which the
+  host reads from the `.json` it serves beside the build (section 3).
 - **From `v0.18`:** `v0.19.0` keeps schema `0.36`, so a saved document
   loads as it is, with no step. One thing is drawn differently: on a line of
   captions drawn in pieces, a word scaled above 1 (the highlight's `scale`,
