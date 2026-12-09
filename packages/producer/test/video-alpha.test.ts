@@ -453,7 +453,7 @@ describe('the PNG and the manifest of a node with alpha (D99.5)', () => {
     const { source } = await opened(document());
     const [frame] = await source.framesAt(70_000);
     expect(frame?.bytes).toEqual(
-      encodePng(
+      await encodePng(
         WIDTH,
         HEIGHT,
         new Uint8Array(WIDTH * HEIGHT * 4).map((_, at) => (at % 4 === 3 ? lumaOf(7) : colourOf(7))),
@@ -467,7 +467,7 @@ describe('the PNG and the manifest of a node with alpha (D99.5)', () => {
     const { source, log, library } = await opened(document({ kind: 'none' }));
     const [frame] = await source.framesAt(70_000);
     expect(frame?.bytes).toEqual(
-      encodePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT * 3).fill(colourOf(7))),
+      await encodePng(WIDTH, HEIGHT, new Uint8Array(WIDTH * HEIGHT * 3).fill(colourOf(7))),
     );
     expect(pngOf(frame?.bytes ?? new Uint8Array()).colourType).toBe(2);
     expect(log.some((line) => line.startsWith('luma') || line.startsWith('range'))).toBe(false);

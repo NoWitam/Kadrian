@@ -270,6 +270,89 @@ describe('the agent of D28.3', () => {
     expect(policies).toEqual([{ customHtml: { mode: 'trusted' } }]);
   });
 
+  it('decodes the base64 of assets and video frames to the same bytes with and without Uint8Array.fromBase64', async () => {
+    const all = Uint8Array.from({ length: 256 }, (_, index) => index);
+    const lengths = [0, 1, 2, 3, 4, 5, 255, 256];
+    /** The bytes the runtime receives from one load and one frame, by an agent started now. */
+    const received = async (): Promise<number[][]> => {
+      const seen: number[][] = [];
+      const page = {
+        setTimeout,
+        clearTimeout,
+        KadrionRuntime: {
+          load: (...args: unknown[]) => {
+            for (const { bytes } of args[2] as { bytes: ArrayBuffer }[]) {
+              seen.push([...new Uint8Array(bytes)]);
+            }
+            return Promise.resolve({ ok: true });
+          },
+          frame: (...args: unknown[]) => {
+            for (const { bytes } of args[4] as { bytes: ArrayBuffer }[]) {
+              seen.push([...new Uint8Array(bytes)]);
+            }
+            return Promise.resolve({ ok: true });
+          },
+        },
+      };
+      const globals = globalThis as { window?: unknown; document?: unknown };
+      const saved = { window: globals.window, document: globals.document };
+      globals.window = page;
+      globals.document = { getElementById: () => ({}) };
+      try {
+        producerAgent();
+      } finally {
+        globals.window = saved.window;
+        globals.document = saved.document;
+      }
+      const api = (
+        page as unknown as {
+          kadrionProducer: {
+            load(json: string, assets: unknown[]): Promise<unknown>;
+            frame(
+              timeUs: number,
+              requestId: number,
+              ackMs: number,
+              frames: unknown[],
+            ): Promise<unknown>;
+          };
+        }
+      ).kadrionProducer;
+      const texts = lengths.map((length) =>
+        Buffer.from(all.subarray(0, length)).toString('base64'),
+      );
+      await api.load(
+        '{}',
+        texts.map((base64, at) => ({ id: `a${String(at)}`, mediaType: 'image/png', base64 })),
+      );
+      await api.frame(
+        0,
+        1,
+        1_000,
+        texts.map((base64, at) => ({ nodeId: `v${String(at)}`, mediaType: 'image/png', base64 })),
+      );
+      return seen;
+    };
+    // Node.js 22 has no fromBase64: the loop over atob decodes.
+    expect('fromBase64' in Uint8Array).toBe(false);
+    const expected = [...lengths, ...lengths].map((length) => [...all.subarray(0, length)]);
+    expect(await received()).toEqual(expected);
+    // A stand-in of the native function, as the pinned Chromium has it, gives the same bytes.
+    const calls: string[] = [];
+    Object.defineProperty(Uint8Array, 'fromBase64', {
+      configurable: true,
+      value: (text: string): Uint8Array => {
+        calls.push(text);
+        return new Uint8Array(Buffer.from(text, 'base64'));
+      },
+    });
+    try {
+      expect(await received()).toEqual(expected);
+      expect(calls).toHaveLength(lengths.length * 2);
+    } finally {
+      delete (Uint8Array as { fromBase64?: unknown }).fromBase64;
+    }
+  });
+
   it('decodes an image with the Image constructor it captured, and reports its natural size (D62.3)', async () => {
     const sources: string[] = [];
     class Picture {

@@ -25,7 +25,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { crc32, deflateSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { crc32, deflate } from 'node:zlib';
 
 import {
   mergeVideoAlpha,
@@ -124,17 +125,23 @@ export function videoNodes(composition: ValidatedComposition): VideoNode[] {
   return found;
 }
 
+/** `deflate` of node:zlib as a promise. */
+const deflateAsync = promisify(deflate);
+
 /**
  * A PNG of packed RGB, colour type 2, or, with four `channels`, of straight
  * RGBA, colour type 6, which only a node with alpha gets (D99.5): one IHDR,
- * one IDAT of filter-0 rows, deflated by node:zlib.
+ * one IDAT of filter-0 rows, deflated by node:zlib at level 6. The deflate
+ * runs on libuv's thread pool, not on the main thread, so the frame loop can
+ * drive the page meanwhile; it writes the bytes that `deflateSync` with the
+ * same options writes.
  */
-export function encodePng(
+export async function encodePng(
   width: number,
   height: number,
   rgb: Uint8Array,
   channels: 3 | 4 = 3,
-): Uint8Array {
+): Promise<Uint8Array> {
   const chunk = (type: string, data: Uint8Array): Buffer => {
     const head = Buffer.alloc(8);
     head.writeUInt32BE(data.length, 0);
@@ -156,7 +163,7 @@ export function encodePng(
     Buffer.concat([
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       chunk('IHDR', header),
-      chunk('IDAT', deflateSync(rows, { level: 6 })),
+      chunk('IDAT', await deflateAsync(rows, { level: 6 })),
       chunk('IEND', new Uint8Array(0)),
     ]),
   );
@@ -558,7 +565,7 @@ async function openFrameSource(
     let png: Uint8Array;
     if (alpha === null) {
       const rgb = await read(picture, index);
-      png = encodePng(
+      png = await encodePng(
         shown.width,
         shown.height,
         orientRgb(rgb, picture.probe.width, picture.probe.height, picture.probe.orientation),
@@ -566,7 +573,7 @@ async function openFrameSource(
     } else {
       // The two processes decode side by side; one index serves both (D99.4).
       const [rgb, luma] = await Promise.all([read(picture, index), read(alpha, index)]);
-      png = encodePng(
+      png = await encodePng(
         shown.width,
         shown.height,
         mergeVideoAlpha(

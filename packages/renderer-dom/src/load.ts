@@ -39,8 +39,21 @@ interface FontSet {
 const ASSET_KEYS = 'bytes,id,mediaType';
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-/** RFC 4648 base64, written out so that no platform function is involved. */
+/**
+ * RFC 4648 base64 with padding. Where the platform has
+ * `Uint8Array.prototype.toBase64` (the pinned Chromium does), that native
+ * function writes it: the same text, by the specification's default alphabet
+ * and padding, in a fraction of the time for the PNG of a video frame
+ * (D50.4). Elsewhere it is written out here, as before.
+ */
 export function base64(bytes: Uint8Array): string {
+  const native = (bytes as Uint8Array & { toBase64?: unknown }).toBase64;
+  if (typeof native === 'function') return String(native.call(bytes));
+  return writtenBase64(bytes);
+}
+
+/** RFC 4648 base64, written out so that no platform function is involved. */
+function writtenBase64(bytes: Uint8Array): string {
   const parts: string[] = [];
   for (let index = 0; index < bytes.length; index += 3) {
     const a = bytes[index] ?? 0;

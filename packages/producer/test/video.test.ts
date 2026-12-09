@@ -16,7 +16,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 import type { VerifiedAsset } from '@kadrion/renderer-dom';
 import { validateComposition, type ValidatedComposition } from '@kadrion/schema';
@@ -725,9 +725,9 @@ describe('the data dump of ffprobe (D82.5)', () => {
 });
 
 describe('the PNG of a decoded frame (D50.5)', () => {
-  it('is a valid RGB PNG of the frame, the same bytes every time', () => {
+  it('is a valid RGB PNG of the frame, the same bytes every time', async () => {
     const rgb = new Uint8Array(WIDTH * HEIGHT * 3).map((_, at) => at);
-    const png = encodePng(WIDTH, HEIGHT, rgb);
+    const png = await encodePng(WIDTH, HEIGHT, rgb);
     expect([...png.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const data = Buffer.from(png);
     expect(data.readUInt32BE(16)).toBe(WIDTH);
@@ -739,6 +739,29 @@ describe('the PNG of a decoded frame (D50.5)', () => {
     expect(rows[0]).toBe(0);
     expect([...rows.subarray(1, stride + 1)]).toEqual([...rgb.subarray(0, stride)]);
     expect(rows[stride + 1]).toBe(0);
-    expect(encodePng(WIDTH, HEIGHT, rgb)).toEqual(png);
+    expect(await encodePng(WIDTH, HEIGHT, rgb)).toEqual(png);
+  });
+
+  it('deflates off the main thread to the bytes of deflateSync at level 6, RGB and RGBA', async () => {
+    // A noisy picture, so that the deflate has work to do; the same seed every run.
+    let seed = 7;
+    const noise = (length: number): Uint8Array =>
+      new Uint8Array(length).map(() => {
+        seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+        return seed >> 16;
+      });
+    const [W, H] = [97, 61];
+    for (const channels of [3, 4] as const) {
+      const pixels = noise(W * H * channels);
+      const png = Buffer.from(await encodePng(W, H, pixels, channels));
+      const idat = png.indexOf('IDAT');
+      const length = png.readUInt32BE(idat - 4);
+      const stride = W * channels;
+      const rows = Buffer.alloc((stride + 1) * H);
+      for (let row = 0; row < H; row += 1) {
+        rows.set(pixels.subarray(row * stride, (row + 1) * stride), row * (stride + 1) + 1);
+      }
+      expect(png.subarray(idat + 4, idat + 4 + length)).toEqual(deflateSync(rows, { level: 6 }));
+    }
   });
 });

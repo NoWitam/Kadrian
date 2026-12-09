@@ -113,6 +113,29 @@ describe('KadrionRuntime.load (D27.1)', () => {
     }
   });
 
+  it('writes base64 with the native Uint8Array.prototype.toBase64 where it exists, to the same text', () => {
+    // Node.js 22 has no toBase64; a stand-in of the same contract (RFC 4648, padded) shows
+    // that the native function is used and that its text is the written one's.
+    expect('toBase64' in Uint8Array.prototype).toBe(false);
+    const all = Uint8Array.from({ length: 256 }, (_, index) => index);
+    const lengths = [0, 1, 2, 3, 4, 5, 255, 256];
+    const written = lengths.map((length) => base64(all.subarray(0, length)));
+    const calls: number[] = [];
+    Object.defineProperty(Uint8Array.prototype, 'toBase64', {
+      configurable: true,
+      value(this: Uint8Array): string {
+        calls.push(this.length);
+        return Buffer.from(this.buffer, this.byteOffset, this.byteLength).toString('base64');
+      },
+    });
+    try {
+      expect(lengths.map((length) => base64(all.subarray(0, length)))).toEqual(written);
+      expect(calls).toEqual(lengths);
+    } finally {
+      delete (Uint8Array.prototype as { toBase64?: unknown }).toBase64;
+    }
+  });
+
   it('registers only fonts that a text node uses, and none without text', async () => {
     const withoutText = derived((draft) => {
       const scene = draft.scenes[0];

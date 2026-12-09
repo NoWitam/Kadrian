@@ -76,7 +76,13 @@ import {
   type ProducerAssetResolver,
 } from './media-path.js';
 import { loadRuntimeBuild, type RuntimeBuild } from './runtime.js';
-import { prepareVideos, videoNodes, type NodeVideoFrame, type VideoLibrary } from './video.js';
+import {
+  prepareVideos,
+  videoNodes,
+  type NodeVideoFrame,
+  type VideoFrameSource,
+  type VideoLibrary,
+} from './video.js';
 
 export interface RenderTimeouts {
   /** How long the page waits for a Custom HTML acknowledgement (D23.4). */
@@ -610,8 +616,9 @@ export interface SequenceOutcome {
  * The frame loop of D28.4, shared by `renderFrames` and `exportMp4` (D29.3): one
  * page, one `load`, and then each frame in the given order, rendered, painted,
  * and captured by `RenderSession.frame`, and handed to `deliver` before the
- * next one is rendered. The frames are pulled from `frames` one at a time, so
- * a caller that streams keeps none of them.
+ * next one is rendered. The frames are pulled from `frames` one at a time, one
+ * ahead of the frame rendered, so a caller that streams keeps none of them;
+ * the video frames of that next frame are read meanwhile.
  */
 export type FrameSequence = (
   prepared: PreparedRender,
@@ -637,6 +644,49 @@ export function withWhiteClear(composition: ValidatedComposition): ValidatedComp
     );
   }
   return copy.composition;
+}
+
+/**
+ * The loop of a frame sequence (D28.4): each frame of `frames` in order,
+ * rendered with the video frames of its time and delivered before the next is
+ * rendered. The video frames of the next frame (decode, turn, PNG; D50.5) are
+ * read while this frame is rendered and delivered: the source still answers
+ * one call at a time, in the order of the frames, so every frame gets the bytes
+ * it got when they ran in turn, whatever the timing. A call still in flight
+ * when the loop ends, by a failure, has ended before this returns.
+ */
+export async function framesInTurn(
+  frames: Iterable<GridFrame>,
+  source: Pick<VideoFrameSource, 'framesAt'> | null,
+  render: (
+    index: number,
+    timeUs: number,
+    videoFrames: readonly NodeVideoFrame[],
+  ) => Promise<Uint8Array>,
+  deliver: (frame: RenderedFrame) => Promise<void>,
+  signal?: AbortSignal,
+): Promise<void> {
+  const iterator = frames[Symbol.iterator]();
+  /** The video frames of the next frame, asked for while this one is rendered. */
+  let ahead: Promise<readonly NodeVideoFrame[]> | null = null;
+  try {
+    for (let next = iterator.next(); next.done !== true;) {
+      const { index, timeUs } = next.value;
+      throwIfCancelled(signal);
+      const videoFrames = source === null ? [] : await (ahead ?? source.framesAt(timeUs));
+      ahead = null;
+      next = iterator.next();
+      if (source !== null && next.done !== true) {
+        ahead = source.framesAt(next.value.timeUs);
+        // Awaited by the next turn or below; never an unhandled rejection.
+        ahead.catch(() => undefined);
+      }
+      await deliver({ index, timeUs, png: await render(index, timeUs, videoFrames) });
+    }
+  } finally {
+    iterator.return?.();
+    await ahead?.catch(() => undefined);
+  }
 }
 
 /** The frame sequence of a browser from `launchChromium`. */
@@ -671,11 +721,13 @@ export function chromiumSequence(
       // A node's decoder may start late or skip ahead by a seek (D88.3, D97).
       source = (await videos?.open(signal === undefined ? {} : { signal })) ?? null;
       await session.load(JSON.stringify(composition), assets);
-      for (const { index, timeUs } of frames) {
-        throwIfCancelled(signal);
-        const videoFrames = source === null ? [] : await source.framesAt(timeUs);
-        await deliver({ index, timeUs, png: await session.frame(index, timeUs, videoFrames) });
-      }
+      await framesInTurn(
+        frames,
+        source,
+        (index, timeUs, videoFrames) => session.frame(index, timeUs, videoFrames),
+        deliver,
+        signal,
+      );
       return { blockedRequests: [...session.blockedRequests] };
     } catch (reason) {
       throw asProducerError(failure(reason, signal));
