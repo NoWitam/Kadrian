@@ -86,7 +86,7 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   loads as it is, with no step. One thing is drawn differently: a film frame
   shows the source frame of a video at its exact time, not at that time
   rounded down to a microsecond
-  ([D101](../adr/D101-a-film-frame-at-its-exact-source-time.md)), so a
+  (D101, proposed), so a
   30 fps source in a 30 fps film shows frames 0, 1, 2, 3 … instead of 0, 0,
   1, 3, 3 …; sources whose frame times are whole microseconds (25 fps in most
   films) are drawn as before. The Producer also hands a video frame to the
