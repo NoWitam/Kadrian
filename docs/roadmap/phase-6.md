@@ -145,6 +145,7 @@ first, so that the schema step only wires what is already proven.
 |    62 | PR-119 | D99: the host guide, a showcase, and `v0.18.0`               | —      | —             | —           | —   | S    |
 |    63 | PR-120 | D100: the host guide and `v0.19.0`                           | —      | —             | —           | —   | S    |
 |    64 | PR-121 | A faster hand-off of a video frame to the page, same bytes   | —      | yes           | yes         | —   | S    |
+|    65 | PR-122 | D101 in the host guide and `v0.19.1`                         | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1374,7 +1375,17 @@ no rendered byte, so it needs no decision:
   records are written again; no golden PNG file changes. On the profile's
   films, a range of 4 s at 1080p takes 797 ms per frame instead of 1 204, and
   2 s of a 4K clip 1 649 instead of 2 637, each with the MP4 and every frame
-  hash of `main`. Status: done in this branch; no release.
+  hash of `main`. Status: merged (#155, with D101); released in `v0.19.1`.
+
+### PR-122 — D101 in the host guide and `v0.19.1`
+
+D101 (a film frame shows the source frame at its exact time) joined the
+phase with PR-121 in #155.
+
+- **PR-122**: the host guide (the step from `v0.19.0`), the README, and every
+  package at `0.19.1` for the release `v0.19.1`, whose tag the owner pushes
+  from `main` after this PR merges. It changes no runtime build, Player dist
+  tree, or golden file.
 
 ## Impact on Q14, parity, and golden frames
 
@@ -1506,4 +1517,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it.
