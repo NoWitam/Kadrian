@@ -572,7 +572,7 @@ describe.skipIf(!available)('video played from streams and workers (D87.6)', () 
           const { timestamps, timeBase } = video.track;
           const indexAt = (frame) => {
             const sceneTimeUs = schema.videoSceneTimeUs(placed, schema.frameToTimeUs(frame, composition.fps));
-            return schema.sourceFrameIndex(timestamps, timeBase, schema.sourceTimeUs(placed.node, sceneTimeUs));
+            return schema.clipFrameIndex(timestamps, timeBase, placed.node, sceneTimeUs);
           };
           const frames = schema.frameCount(composition.durationUs, composition.fps);
           const stream = new VideoStream({

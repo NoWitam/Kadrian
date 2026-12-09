@@ -107,6 +107,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D97](D97-every-frame-loop-skips-ahead-by-a-seek.md)            | Every frame loop skips ahead by a seek                                                       | Proposed          |
 | [D99](D99-a-video-node-with-alpha-from-a-second-video-asset.md) | A video node with alpha from a second video asset                                            | Accepted          |
 | [D100](D100-a-word-that-grows-keeps-the-spaces-beside-it.md)    | A word that grows keeps the spaces beside it                                                 | Accepted          |
+| [D101](D101-a-film-frame-at-its-exact-source-time.md)           | A film frame shows the source frame at its exact time                                        | Proposed          |
 
 ## Provenance of D01–D10
 

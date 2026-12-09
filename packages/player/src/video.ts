@@ -27,9 +27,8 @@ import {
   placedVideos,
   sampledSourceRange,
   sourceDurationUs,
-  sourceFrameIndex,
+  clipFrameIndex,
   sourceRangeFits,
-  sourceTimeUs,
   videoSceneTimeUs,
   type SceneNode,
   type ValidatedComposition,
@@ -718,11 +717,14 @@ function sampledFrames(
   for (const { node, scene } of placedVideos(composition)) {
     const contentHash = hashes.get(node.assetId) ?? '';
     const video = videos.get(contentHash);
-    const range = sampledSourceRange(node, scene.durationUs);
-    if (video === undefined || range === null || range.durationUs <= 0) continue;
+    // The lifetime cut to its scene (D49.6, D54.3); the index is monotonic in time (D101).
+    const endUs = Math.min(node.startUs + node.durationUs, scene.durationUs);
+    if (video === undefined || node.startUs >= endUs) continue;
     const { timestamps, timeBase } = video.track;
-    const first = sourceFrameIndex(timestamps, timeBase, range.startUs);
-    const last = sourceFrameIndex(timestamps, timeBase, range.startUs + range.durationUs - 1);
+    const [a, b] = [node.startUs, endUs - 1].map((at) =>
+      clipFrameIndex(timestamps, timeBase, node, at),
+    ) as [number, number];
+    const [first, last] = a <= b ? [a, b] : [b, a];
     // The alpha asset of the node is read at the same indices (D99.4).
     const alphaId = alphaAssetOf(node);
     for (const hash of alphaId === null
@@ -854,7 +856,7 @@ export function createVideoFrameSource(
         }
         // One index, from the picture's timestamps, for the picture and its alpha (D99.4).
         const { timestamps, timeBase } = video.track;
-        const index = sourceFrameIndex(timestamps, timeBase, sourceTimeUs(node, sceneTimeUs));
+        const index = clipFrameIndex(timestamps, timeBase, node, sceneTimeUs);
         let png: Uint8Array;
         try {
           png = await pngOf(

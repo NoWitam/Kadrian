@@ -349,7 +349,7 @@ export interface ImageNodeState
  * A video node (D49.5, D50.3): a leaf whose `sourceTimeUs` is the source time it
  * shows, `sourceStartUs + (timeUs − startUs)`, while it is active, and `null`
  * while it is not. The runtime knows no frames: which frame that time selects
- * is the host's matter, by the rule `sourceFrameIndex` of `@kadrion/schema`.
+ * is the host's matter, by the rule `clipFrameIndex` of `@kadrion/schema` (D101).
  */
 export interface VideoNodeState
   extends LeafNodeState<'video'>, PictureState, EffectsState, CompositingState {

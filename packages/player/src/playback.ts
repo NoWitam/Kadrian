@@ -16,8 +16,7 @@
 import {
   frameToTimeUs,
   placedVideos,
-  sourceFrameIndex,
-  sourceTimeUs,
+  clipFrameIndex,
   timeUsToFrame,
   videoSceneTimeUs,
   type PlacedVideo,
@@ -189,7 +188,7 @@ function indexAt(placed: PlacedVideo, video: VerifiedVideo, timeUs: number): num
   const sceneTimeUs = videoSceneTimeUs(placed, timeUs);
   if (sceneTimeUs === null) return null;
   const { timestamps, timeBase } = video.track;
-  return sourceFrameIndex(timestamps, timeBase, sourceTimeUs(placed.node, sceneTimeUs));
+  return clipFrameIndex(timestamps, timeBase, placed.node, sceneTimeUs);
 }
 
 /**

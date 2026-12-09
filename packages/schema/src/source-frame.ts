@@ -11,7 +11,7 @@
  * `BigInt` keeps the arithmetic exact over the whole safe-integer range.
  */
 
-import { clipSourceRange, sourceTimeOfScene, type ClipTiming } from './time-map.js';
+import { clipSourceRange, clipTimeMap, sourceTimeOfScene, type ClipTiming } from './time-map.js';
 
 const MICROSECONDS_PER_SECOND = 1_000_000n;
 
@@ -112,6 +112,60 @@ export function sourceFrameIndex(
   while (low < high) {
     const middle = Math.ceil((low + high) / 2);
     if (at(middle) <= limit) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * The frame a video node shows at scene time `timeUs` (D101, amending the frame
+ * choice of D49.5 and D82.1). A film frame's `timeUs` is its exact time rounded
+ * down (D13), so the instant `timeUs` stands for every exact time in
+ * `[timeUs, timeUs + 1)`. The frame is chosen at the image of the end of that
+ * instant under the clip's exact map, `E = (intercept + slope · (timeUs + 1)) /
+ * den` (`clipTimeMap`), with no rounding:
+ *
+ * - forwards, the last frame whose presentation time is before `E`;
+ * - reversed, the last frame whose presentation time is at or before `E`;
+ * - a freeze frame, the last frame before `sourceStartUs + 1`: the frame a
+ *   clip at speed 1 forwards shows at the instant `sourceStartUs`.
+ *
+ * Presentation times are counted from the first frame, as in
+ * `sourceFrameIndex`, and compared in `BigInt`. A source frame whose exact time
+ * is the film frame's exact time is then shown by that film frame, so a source
+ * at the film's rate maps one to one. The node must be active at `timeUs`.
+ */
+export function clipFrameIndex(
+  timestamps: readonly number[],
+  timeBase: TimeBase,
+  clip: SourceMapping,
+  timeUs: number,
+): number {
+  sourceTimeUs(clip, timeUs);
+  const { num, den } = checkedTimeBase(timeBase);
+  const first = timestamps[0];
+  if (first === undefined) throw new RangeError('A video stream needs at least one frame.');
+  const map = clipTimeMap(clip);
+  const mapDen = BigInt(map.den);
+  // E = end / mapDen microseconds; a freeze frame ends its source instant (speed 0/1, den 1).
+  const end =
+    map.slope === 0
+      ? map.intercept + 1n
+      : map.intercept + BigInt(map.slope) * (BigInt(timeUs) + 1n);
+  const inclusive = map.slope < 0;
+  const limit = end * den;
+  const origin = BigInt(first);
+  const before = (index: number): boolean => {
+    const offset =
+      (BigInt(timestamps[index] ?? 0) - origin) * num * MICROSECONDS_PER_SECOND * mapDen;
+    return inclusive ? offset <= limit : offset < limit;
+  };
+  // Binary search for the last index before the end; the first frame is shown at the least.
+  let low = 0;
+  let high = timestamps.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (before(middle)) low = middle;
     else high = middle - 1;
   }
   return low;

@@ -4,7 +4,7 @@
  * node or an audio clip played at a speed `num / den` from 1/4 to 4, frozen
  * (speed 0), or reversed maps scene time to source time by an exact rational
  * map; the source time shown is the floor of it, in integer microseconds, and
- * the frame follows `sourceFrameIndex` unchanged.
+ * the frame is chosen from the exact map by `clipFrameIndex` (D101).
  *
  * The fields of the map are those of a video node and an audio clip of schema
  * `0.24` (D82.8); `sourceTimeUs` and `sampledSourceRange` of the frame grid read

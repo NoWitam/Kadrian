@@ -45,7 +45,7 @@ import {
   type SegmentsManifest,
 } from '@kadrion/producer';
 import { orientRgb, type AssetResolver, type VideoOrientation } from '@kadrion/renderer-dom';
-import { frameCount, frameToTimeUs, sourceFrameIndex, sourceTimeUs } from '@kadrion/schema';
+import { clipFrameIndex, frameCount, frameToTimeUs } from '@kadrion/schema';
 import {
   generateReferenceAssets,
   ROTATED_VIDEO_FIXTURES,
@@ -202,11 +202,7 @@ describe.skipIf(!available)('video nodes in the Producer (D49, D50)', () => {
     };
     const rows: { timeUs: number; sourceFrame: number; differingPixels: number }[] = [];
     for (const { timeUs, png } of baseline.frames) {
-      const sourceFrame = sourceFrameIndex(
-        timestamps,
-        VIDEO_FIXTURE.timeBase,
-        sourceTimeUs(node, timeUs),
-      );
+      const sourceFrame = clipFrameIndex(timestamps, VIDEO_FIXTURE.timeBase, node, timeUs);
       const image = decodePng(png);
       const source = decoded[sourceFrame];
       if (source === undefined) throw new Error(`No source frame ${String(sourceFrame)}.`);

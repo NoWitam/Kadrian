@@ -39,9 +39,8 @@ import {
   placedVideos,
   sampledSourceRange,
   sourceDurationUs,
-  sourceFrameIndex,
+  clipFrameIndex,
   sourceRangeFits,
-  sourceTimeUs,
   videoSceneTimeUs,
   type PlacedVideo,
   type SceneNode,
@@ -596,11 +595,7 @@ async function openFrameSource(
         const { node } = placed;
         const probe = probes.get(node.assetId);
         if (probe === undefined) throw new ProducerError('asset-missing', node.assetId);
-        const index = sourceFrameIndex(
-          probe.timestamps,
-          probe.timeBase,
-          sourceTimeUs(node, sceneTimeUs),
-        );
+        const index = clipFrameIndex(probe.timestamps, probe.timeBase, node, sceneTimeUs);
         frames.push({
           nodeId: node.id,
           mediaType: 'image/png',

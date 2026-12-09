@@ -307,7 +307,7 @@ describe.skipIf(!available)('what a video node with alpha rests on (D99.11)', ()
       const { timestamps, timeBase } = track;
       const indexAt = (frame) => {
         const sceneTimeUs = schema.videoSceneTimeUs(placed, schema.frameToTimeUs(frame, composition.fps));
-        return schema.sourceFrameIndex(timestamps, timeBase, schema.sourceTimeUs(placed.node, sceneTimeUs));
+        return schema.clipFrameIndex(timestamps, timeBase, placed.node, sceneTimeUs);
       };
       const frames = schema.frameCount(composition.durationUs, composition.fps);
       const size = track.width * track.height;
