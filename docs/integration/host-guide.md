@@ -82,6 +82,21 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.19.1`:** `v0.20.0` moves the schema to `0.37`. A saved
+  document of `0.36` takes one step, which writes `"pageStart": false` after
+  the `durationUs` of every word of every captions node, also in a
+  template's definitions; the migrated document renders byte for byte as
+  before. Run `kadrion migrate --check` over the stored documents to find
+  them, and store each migrated one as a new version. What is new: a word
+  whose `pageStart` is true starts a new page and a new line of its captions,
+  whatever the filling of lines would do, and `maxLines` counts from it
+  (D102, proposed). Set the page starts with the command
+  `SetCaptionPageStarts {nodeId, indices}` or the tool
+  `set_caption_page_starts`; `SetCaptionWords` and `SetCaptionWord` take
+  `pageStart` as part of every word, and a words binding reads an optional
+  `pageStart` field of each list item. The runtime build has a new
+  `contentHash`, which the host reads from the `.json` it serves beside the
+  build (section 3).
 - **From `v0.19.0`:** `v0.19.1` keeps schema `0.36`, so a saved document
   loads as it is, with no step. One thing is drawn differently: a film frame
   shows the source frame of a video at its exact time, not at that time
