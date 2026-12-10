@@ -34,8 +34,10 @@ export interface CaptionInstant {
  * than that stands alone on its line (D57.3). With `width`, a word joins the
  * line while it also fits `width`, the width of the node's box, measured with
  * `metrics`, the metrics of the node's font (`captionPagesByWidth`). Every
- * `maxLines` lines make a page, and the last page may hold fewer. No words, no
- * pages. `width` and `metrics` are needed only for `width`; without them it is
+ * `maxLines` lines make a page, and the last page may hold fewer. A word whose
+ * `pageStart` is true ends the line and the page before it and is the first
+ * word of a new line and a new page, either way; on the first word it changes
+ * nothing (D102). No words, no pages. `width` and `metrics` are needed only for `width`; without them it is
  * the `EvaluationError` `font-metrics-missing` (D83.7).
  */
 export function captionPages(

@@ -528,7 +528,7 @@ export interface ClosedObjectSchema<K extends string> {
 }
 
 ---- Command (type only)
-export type Command = SetNodePositionCommand | SetNodeOpacityCommand | SetTextContentCommand | AddNodeCommand | RemoveNodeCommand | DuplicateNodeCommand | ReorderNodeCommand | SetNodeScaleCommand | SetNodeSizeCommand | SetNodeColorCommand | SetTextFontSizeCommand | SetTextFontCommand | SetImageAssetCommand | AddAssetCommand | RemoveAssetCommand | AddAnimationCommand | RemoveAnimationCommand | SetOpacityKeyframeCommand | SetPositionKeyframeCommand | SetKeyframeTangentsCommand | SetPositionOrientCommand | SetScaleKeyframeCommand | AddKeyframeCommand | RemoveKeyframeCommand | MoveKeyframeCommand | SetKeyframeEasingCommand | SetKeyframeValueCommand | SetNodeLifetimeCommand | SetNodeFitCommand | SetNodeFocusCommand | SetNodeRotationCommand | SetNodeOriginCommand | SetNodeFlipCommand | SetNodeCornersCommand | SetNodeCropCommand | SetNodeCornerRadiusCommand | SetVideoAssetCommand | SetVideoAlphaCommand | SetVideoSourceCommand | SetVideoVolumeCommand | AddAudioClipCommand | RemoveAudioClipCommand | SetClipVolumeCommand | SetClipFadesCommand | SetClipSourceCommand | AddSceneCommand | RemoveSceneCommand | DuplicateSceneCommand | ReorderSceneCommand | SetSceneDurationCommand | MoveNodeToSceneCommand | AddSceneAudioClipCommand | MoveClipCommand | TrimClipStartCommand | TrimClipEndCommand | SplitClipCommand | JoinClipsCommand | SetClipSpeedCommand | SetClipReverseCommand | AddSceneTransitionCommand | AddClipTransitionCommand | RemoveTransitionCommand | SetTransitionDurationCommand | SetTransitionEffectCommand | SetTransitionEasingCommand | SetCaptionWordsCommand | SetCaptionWordCommand | SetCaptionStyleCommand | SetTextStyleCommand | SetTextNumberCommand | SetShapeGeometryCommand | SetShapeFillCommand | SetShapeStrokeCommand | SetShapeTrimCommand | MoveShapePointCommand | InsertShapePointCommand | DeleteShapePointCommand | SetShapeSegmentCurveCommand | SetBlendModeCommand | SetNodeMaskCommand | SetNodeMatteCommand | AddTextAnimationCommand | RemoveTextAnimationCommand | SetTextAnimationCommand | SetCaptionHighlightCommand | SetCaptionPageAnimationCommand | SetSafeAreaCommand | SetCompositionClearCommand | AddEffectCommand | RemoveEffectCommand | ReorderEffectCommand | SetEffectCommand | AddTemplateInputCommand | RemoveTemplateInputCommand | SetTemplateInputCommand | AddTemplateBindingCommand | RemoveTemplateBindingCommand | AddTemplateConditionCommand | RemoveTemplateConditionCommand | AddTemplateRepeatCommand | RemoveTemplateRepeatCommand | AddDefinitionCommand | RemoveDefinitionCommand | ConvertToDefinitionCommand | ExpandInstanceCommand | SetInstanceInputCommand | ClearInstanceInputCommand | ReplaceDefinitionCommand | SetCustomHtmlCommand;
+export type Command = SetNodePositionCommand | SetNodeOpacityCommand | SetTextContentCommand | AddNodeCommand | RemoveNodeCommand | DuplicateNodeCommand | ReorderNodeCommand | SetNodeScaleCommand | SetNodeSizeCommand | SetNodeColorCommand | SetTextFontSizeCommand | SetTextFontCommand | SetImageAssetCommand | AddAssetCommand | RemoveAssetCommand | AddAnimationCommand | RemoveAnimationCommand | SetOpacityKeyframeCommand | SetPositionKeyframeCommand | SetKeyframeTangentsCommand | SetPositionOrientCommand | SetScaleKeyframeCommand | AddKeyframeCommand | RemoveKeyframeCommand | MoveKeyframeCommand | SetKeyframeEasingCommand | SetKeyframeValueCommand | SetNodeLifetimeCommand | SetNodeFitCommand | SetNodeFocusCommand | SetNodeRotationCommand | SetNodeOriginCommand | SetNodeFlipCommand | SetNodeCornersCommand | SetNodeCropCommand | SetNodeCornerRadiusCommand | SetVideoAssetCommand | SetVideoAlphaCommand | SetVideoSourceCommand | SetVideoVolumeCommand | AddAudioClipCommand | RemoveAudioClipCommand | SetClipVolumeCommand | SetClipFadesCommand | SetClipSourceCommand | AddSceneCommand | RemoveSceneCommand | DuplicateSceneCommand | ReorderSceneCommand | SetSceneDurationCommand | MoveNodeToSceneCommand | AddSceneAudioClipCommand | MoveClipCommand | TrimClipStartCommand | TrimClipEndCommand | SplitClipCommand | JoinClipsCommand | SetClipSpeedCommand | SetClipReverseCommand | AddSceneTransitionCommand | AddClipTransitionCommand | RemoveTransitionCommand | SetTransitionDurationCommand | SetTransitionEffectCommand | SetTransitionEasingCommand | SetCaptionWordsCommand | SetCaptionWordCommand | SetCaptionPageStartsCommand | SetCaptionStyleCommand | SetTextStyleCommand | SetTextNumberCommand | SetShapeGeometryCommand | SetShapeFillCommand | SetShapeStrokeCommand | SetShapeTrimCommand | MoveShapePointCommand | InsertShapePointCommand | DeleteShapePointCommand | SetShapeSegmentCurveCommand | SetBlendModeCommand | SetNodeMaskCommand | SetNodeMatteCommand | AddTextAnimationCommand | RemoveTextAnimationCommand | SetTextAnimationCommand | SetCaptionHighlightCommand | SetCaptionPageAnimationCommand | SetSafeAreaCommand | SetCompositionClearCommand | AddEffectCommand | RemoveEffectCommand | ReorderEffectCommand | SetEffectCommand | AddTemplateInputCommand | RemoveTemplateInputCommand | SetTemplateInputCommand | AddTemplateBindingCommand | RemoveTemplateBindingCommand | AddTemplateConditionCommand | RemoveTemplateConditionCommand | AddTemplateRepeatCommand | RemoveTemplateRepeatCommand | AddDefinitionCommand | RemoveDefinitionCommand | ConvertToDefinitionCommand | ExpandInstanceCommand | SetInstanceInputCommand | ClearInstanceInputCommand | ReplaceDefinitionCommand | SetCustomHtmlCommand;
 
 ---- CommandArguments (type only)
 export type CommandArguments<T extends Command['type']> = T extends 'SetClipSpeed' ? SetClipSpeedArguments : T extends 'SetTextNumber' ? SetTextNumberArguments : Omit<Extract<Command, {
@@ -536,7 +536,7 @@ export type CommandArguments<T extends Command['type']> = T extends 'SetClipSpee
 }>, 'type'>;
 
 ---- CommandArgumentsSchema (type only)
-export type CommandArgumentsSchema = ClosedObjectSchema<string> | AddNodeArgumentsSchema | AddAnimationArgumentsSchema | AddKeyframeArgumentsSchema | AddAudioClipArgumentsSchema | AddSceneArgumentsSchema | AddSceneAudioClipArgumentsSchema | AddSceneTransitionArgumentsSchema | AddClipTransitionArgumentsSchema | SetTransitionEffectArgumentsSchema | SetTransitionEasingArgumentsSchema | SetKeyframeEasingArgumentsSchema | SetKeyframeValueArgumentsSchema | SetCaptionWordsArgumentsSchema | SetCaptionWordArgumentsSchema | SetCaptionStyleArgumentsSchema | SetTextStyleArgumentsSchema | SetTextNumberArgumentsSchema | SetShapeSegmentCurveArgumentsSchema | SetShapeGeometryArgumentsSchema | SetShapeFillArgumentsSchema | SetBlendModeArgumentsSchema | SetNodeMaskArgumentsSchema | SetNodeMatteArgumentsSchema | SetVideoAlphaArgumentsSchema | SetShapeStrokeArgumentsSchema | AddTextAnimationArgumentsSchema | RemoveTextAnimationArgumentsSchema | SetTextAnimationArgumentsSchema | SetCaptionHighlightArgumentsSchema | SetCaptionPageAnimationArgumentsSchema | SetSafeAreaArgumentsSchema | SetCompositionClearArgumentsSchema | AddEffectArgumentsSchema | SetEffectArgumentsSchema | AddTemplateInputArgumentsSchema | SetTemplateInputArgumentsSchema | AddTemplateBindingArgumentsSchema | AddTemplateConditionArgumentsSchema | AddTemplateRepeatArgumentsSchema | AddDefinitionArgumentsSchema | SetInstanceInputArgumentsSchema | ReplaceDefinitionArgumentsSchema | SetCustomHtmlArgumentsSchema | SetClipSpeedArgumentsSchema | SetClipReverseArgumentsSchema | SetNodeFlipArgumentsSchema | SetNodeCornersArgumentsSchema | SetPositionOrientArgumentsSchema;
+export type CommandArgumentsSchema = ClosedObjectSchema<string> | AddNodeArgumentsSchema | AddAnimationArgumentsSchema | AddKeyframeArgumentsSchema | AddAudioClipArgumentsSchema | AddSceneArgumentsSchema | AddSceneAudioClipArgumentsSchema | AddSceneTransitionArgumentsSchema | AddClipTransitionArgumentsSchema | SetTransitionEffectArgumentsSchema | SetTransitionEasingArgumentsSchema | SetKeyframeEasingArgumentsSchema | SetKeyframeValueArgumentsSchema | SetCaptionWordsArgumentsSchema | SetCaptionPageStartsArgumentsSchema | SetCaptionWordArgumentsSchema | SetCaptionStyleArgumentsSchema | SetTextStyleArgumentsSchema | SetTextNumberArgumentsSchema | SetShapeSegmentCurveArgumentsSchema | SetShapeGeometryArgumentsSchema | SetShapeFillArgumentsSchema | SetBlendModeArgumentsSchema | SetNodeMaskArgumentsSchema | SetNodeMatteArgumentsSchema | SetVideoAlphaArgumentsSchema | SetShapeStrokeArgumentsSchema | AddTextAnimationArgumentsSchema | RemoveTextAnimationArgumentsSchema | SetTextAnimationArgumentsSchema | SetCaptionHighlightArgumentsSchema | SetCaptionPageAnimationArgumentsSchema | SetSafeAreaArgumentsSchema | SetCompositionClearArgumentsSchema | AddEffectArgumentsSchema | SetEffectArgumentsSchema | AddTemplateInputArgumentsSchema | SetTemplateInputArgumentsSchema | AddTemplateBindingArgumentsSchema | AddTemplateConditionArgumentsSchema | AddTemplateRepeatArgumentsSchema | AddDefinitionArgumentsSchema | SetInstanceInputArgumentsSchema | ReplaceDefinitionArgumentsSchema | SetCustomHtmlArgumentsSchema | SetClipSpeedArgumentsSchema | SetClipReverseArgumentsSchema | SetNodeFlipArgumentsSchema | SetNodeCornersArgumentsSchema | SetPositionOrientArgumentsSchema;
 
 ---- CommandBus (type only)
 export interface CommandBus {
@@ -1280,6 +1280,38 @@ export interface SetCaptionPageAnimationArgumentsSchema {
 ---- SetCaptionPageAnimationCommand (type only)
 export interface SetCaptionPageAnimationCommand extends SetCaptionPageAnimationArguments {
     readonly type: 'SetCaptionPageAnimation';
+}
+
+---- SetCaptionPageStartsArguments (type only)
+export interface SetCaptionPageStartsArguments {
+    readonly nodeId: string;
+    readonly indices: readonly number[];
+}
+
+---- SetCaptionPageStartsArgumentsSchema (type only)
+export interface SetCaptionPageStartsArgumentsSchema {
+    readonly type: 'object';
+    readonly description: string;
+    readonly properties: {
+        readonly nodeId: ArgumentSchema;
+        readonly indices: {
+            readonly type: 'array';
+            readonly description: string;
+            readonly items: {
+                readonly type: 'integer';
+                readonly description: string;
+                readonly minimum: number;
+                readonly maximum: number;
+            };
+        };
+    };
+    readonly required: readonly (keyof SetCaptionPageStartsArguments)[];
+    readonly additionalProperties: false;
+}
+
+---- SetCaptionPageStartsCommand (type only)
+export interface SetCaptionPageStartsCommand extends SetCaptionPageStartsArguments {
+    readonly type: 'SetCaptionPageStarts';
 }
 
 ---- SetCaptionStyleArguments (type only)
@@ -2828,6 +2860,9 @@ export declare const setCaptionHighlightArgumentsSchema: SetCaptionHighlightArgu
 
 ---- setCaptionPageAnimationArgumentsSchema
 export declare const setCaptionPageAnimationArgumentsSchema: SetCaptionPageAnimationArgumentsSchema;
+
+---- setCaptionPageStartsArgumentsSchema
+export declare const setCaptionPageStartsArgumentsSchema: SetCaptionPageStartsArgumentsSchema;
 
 ---- setCaptionStyleArgumentsSchema
 export declare const setCaptionStyleArgumentsSchema: SetCaptionStyleArgumentsSchema;

@@ -154,9 +154,9 @@ export const CAPTIONS_NODE = Object.freeze({
     pageOut: Object.freeze({ kind: 'none' }),
   }),
   words: Object.freeze([
-    Object.freeze({ text: 'Kadrion', startUs: 0, durationUs: 400_000 }),
-    Object.freeze({ text: 'renders', startUs: 400_000, durationUs: 400_000 }),
-    Object.freeze({ text: 'captions', startUs: 1_000_000, durationUs: 500_000 }),
+    Object.freeze({ text: 'Kadrion', startUs: 0, durationUs: 400_000, pageStart: false }),
+    Object.freeze({ text: 'renders', startUs: 400_000, durationUs: 400_000, pageStart: false }),
+    Object.freeze({ text: 'captions', startUs: 1_000_000, durationUs: 500_000, pageStart: false }),
   ]),
   effects: [],
   mask: { kind: 'none' },

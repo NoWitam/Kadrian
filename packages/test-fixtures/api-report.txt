@@ -501,6 +501,9 @@ export declare const invalidCompositionCasesV034: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV035
 export declare const invalidCompositionCasesV035: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV036
+export declare const invalidCompositionCasesV036: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -608,6 +611,9 @@ export declare const migrationPair034To035: MigrationPair;
 
 ---- migrationPair035To036
 export declare const migrationPair035To036: MigrationPair;
+
+---- migrationPair036To037
+export declare const migrationPair036To037: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -743,6 +749,9 @@ export declare const referenceCompositionV034: unknown;
 
 ---- referenceCompositionV035
 export declare const referenceCompositionV035: unknown;
+
+---- referenceCompositionV036
+export declare const referenceCompositionV036: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

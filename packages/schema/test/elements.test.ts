@@ -321,8 +321,8 @@ describe('the words of a captions node bound to a list (D77)', () => {
     if (captions?.type !== 'captions') throw new Error('No captions.');
     expect(captions.id).toBe('sp-plain');
     expect(captions.words).toEqual([
-      { text: 'Kadrion', startUs: 0, durationUs: 100_000 },
-      { text: 'design', startUs: 100_000, durationUs: 100_000 },
+      { text: 'Kadrion', startUs: 0, durationUs: 100_000, pageStart: false },
+      { text: 'design', startUs: 100_000, durationUs: 100_000, pageStart: false },
     ]);
   });
 

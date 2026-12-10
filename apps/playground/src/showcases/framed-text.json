@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -601,97 +601,116 @@
             {
               "text": "Kadrion",
               "startUs": 0,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "lines",
               "startUs": 200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "these",
               "startUs": 400000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "words",
               "startUs": 600000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "by",
               "startUs": 800000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "the",
               "startUs": 1000000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "width",
               "startUs": 1200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "the",
               "startUs": 1400000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "box",
               "startUs": 1600000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "has",
               "startUs": 1800000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 2000000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "the",
               "startUs": 2200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "word",
               "startUs": 2400000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "heard",
               "startUs": 2600000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "is",
               "startUs": 2800000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "drawn",
               "startUs": 3000000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "with",
               "startUs": 3200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "an",
               "startUs": 3400000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "outline",
               "startUs": 3600000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             }
           ],
           "effects": [],

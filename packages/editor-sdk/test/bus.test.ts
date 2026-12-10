@@ -30,7 +30,7 @@ describe('createCommandBus (D30.9)', () => {
   it('refuses a document that is not a composition', () => {
     expect(codeOf(() => createCommandBus({ schemaVersion: '0.2' }))).toBe('invalid-document');
     expect(codeOf(() => createCommandBus(null))).toBe('invalid-document');
-    expect(errorOf(() => createCommandBus({ schemaVersion: '0.37' })).details.join('\n')).toContain(
+    expect(errorOf(() => createCommandBus({ schemaVersion: '0.38' })).details.join('\n')).toContain(
       'schemaVersion',
     );
   });
@@ -266,6 +266,7 @@ describe('a document of schema 0.1 at the bus (D42.9)', () => {
       '0.34',
       '0.35',
       '0.36',
+      '0.37',
     ]);
     const bus = createCommandBus(migrated.composition);
     expect(json(bus.getDocument())).toBe(json(referenceComposition));

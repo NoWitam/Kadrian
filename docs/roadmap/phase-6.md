@@ -146,6 +146,8 @@ first, so that the schema step only wires what is already proven.
 |    63 | PR-120 | D100: the host guide and `v0.19.0`                           | —      | —             | —           | —   | S    |
 |    64 | PR-121 | A faster hand-off of a video frame to the page, same bytes   | —      | yes           | yes         | —   | S    |
 |    65 | PR-122 | D101 in the host guide and `v0.19.1`                         | —      | —             | —           | —   | S    |
+|    66 | PR-123 | D102: a word of captions starts a page, schema `0.37`        | `0.37` | yes           | yes         | yes | M    |
+|    67 | PR-124 | D102 in the host guide and `v0.20.0`                         | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -1386,6 +1388,21 @@ phase with PR-121 in #155.
   package at `0.19.1` for the release `v0.19.1`, whose tag the owner pushes
   from `main` after this PR merges. It changes no runtime build, Player dist
   tree, or golden file.
+
+### PR-123 — a word of captions starts a page: D102
+
+[D102](../adr/D102-a-word-of-captions-can-start-a-page.md) (proposed) joined
+the phase after `v0.19.1`, at a host's request: its captions pages end where
+a line fills, not where a thought ends.
+
+- **PR-123**: `pageStart` on a caption word in schema `0.37` with the step
+  from `0.36`, the page break in both ways of breaking lines, the command
+  `SetCaptionPageStarts` and its tool `set_caption_page_starts`, and the
+  words of a template binding. It changes the runtime build and the Player's dist tree, so the parity
+  records are produced again; no golden PNG changes.
+- **PR-124**: the host guide (the step from `v0.19.1`), the README, and every
+  package at `0.20.0` for the release `v0.20.0`, whose tag the owner pushes
+  from `main` after this PR merges.
 
 ## Impact on Q14, parity, and golden frames
 

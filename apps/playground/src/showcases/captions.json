@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -193,62 +193,74 @@
             {
               "text": "Kadrion",
               "startUs": 200000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "renders",
               "startUs": 540000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "scenes",
               "startUs": 880000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 1220000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "stories",
               "startUs": 1460000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "on",
               "startUs": 1800000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "time",
               "startUs": 2040000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 2380000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "does",
               "startUs": 2620000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "it",
               "startUs": 2960000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "by",
               "startUs": 3200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "design",
               "startUs": 3440000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             }
           ],
           "effects": [],

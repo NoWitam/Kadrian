@@ -40,8 +40,8 @@ describe('the catalogue covers the command registry exactly (D46.2)', () => {
       'check_custom_html',
       'run_transaction',
     ]);
-    expect(COMMAND_TOOLS).toHaveLength(109);
-    expect(TOOL_CATALOGUE).toHaveLength(115);
+    expect(COMMAND_TOOLS).toHaveLength(110);
+    expect(TOOL_CATALOGUE).toHaveLength(116);
   });
 
   it('offers speed, reverse, and the freeze frame, so a model can do each edit of D82 (D82.9)', () => {
@@ -370,6 +370,13 @@ function alphaGrowth(): number {
  */
 const SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 = 2 * 69;
 
+/**
+ * D102: the tool set_caption_page_starts (2275), its name in run_transaction,
+ * and pageStart in the words and the captions sentence of the other caption
+ * tools and add_node.
+ */
+const CAPTION_PAGE_GROWTH_OF_D102 = 3569;
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -394,7 +401,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
         pointToolsGrowth() -
         alphaGrowth() -
-        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
+        CAPTION_PAGE_GROWTH_OF_D102,
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -412,7 +420,8 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
         SET_SHAPE_STROKE_GROWTH_OF_HEADS -
         pointToolsGrowth() -
         alphaGrowth() -
-        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
+        CAPTION_PAGE_GROWTH_OF_D102,
     ).toBe(JSON.stringify(tool).length);
   });
 });
@@ -447,7 +456,8 @@ describe('the points of a shape of D96.5 in the catalogue (D46.5)', () => {
       catalogueLength(TOOL_CATALOGUE) -
         CATALOGUE_LENGTH_OF_0_35 -
         alphaGrowth() -
-        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
+        CAPTION_PAGE_GROWTH_OF_D102,
     ).toBe(pointToolsGrowth());
     expect(pointToolsGrowth()).toBe(2579 + 2313 + 1640 + 2962 + 19 + 21 + 21 + 26);
   });
@@ -473,7 +483,8 @@ describe('the alpha of a video node of D99.8 in the catalogue (D46.5)', () => {
     expect(
       catalogueLength(TOOL_CATALOGUE) -
         CATALOGUE_LENGTH_OF_0_36 -
-        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
+        CAPTION_PAGE_GROWTH_OF_D102,
     ).toBe(1943 + 18 + 114);
     expect(alphaGrowth()).toBe(1943 + 18 + 114);
   });
@@ -492,6 +503,25 @@ describe('the spaces beside a word that grows of D100 in the catalogue (D46.5)',
           .length -
           'never pushes its neighbours: lines and pages stay as they are'.length),
     );
+  });
+});
+
+describe('the page starts of captions of D102 in the catalogue (D46.5)', () => {
+  it('grows the catalogue by set_caption_page_starts after set_caption_word, its name in run_transaction, and pageStart in the words', () => {
+    const names = TOOL_CATALOGUE.map(({ name }) => name);
+    expect(names.indexOf('set_caption_page_starts')).toBe(names.indexOf('set_caption_word') + 1);
+    const tool = TOOL_CATALOGUE.find(({ name }) => name === 'set_caption_page_starts');
+    expect(JSON.stringify(tool).length).toBe(2275);
+    const transaction = TOOL_CATALOGUE.find(({ name }) => name === 'run_transaction');
+    expect(JSON.stringify(transaction)).toContain('"set_caption_page_starts"');
+    const words = TOOL_CATALOGUE.find(({ name }) => name === 'set_caption_words');
+    expect(words?.description).toContain('pageStart true starts a new page at the word');
+    expect(
+      catalogueLength(TOOL_CATALOGUE) -
+        CATALOGUE_LENGTH_OF_0_36 -
+        alphaGrowth() -
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+    ).toBe(CAPTION_PAGE_GROWTH_OF_D102);
   });
 });
 

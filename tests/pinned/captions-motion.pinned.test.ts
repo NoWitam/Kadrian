@@ -172,6 +172,7 @@ describe('animated captions in pinned Chromium (D70)', () => {
       text,
       startUs: at * 300_000,
       durationUs: 300_000,
+      pageStart: false,
     }));
     // The widths of the runs of columns without ink between the first and the last inked column.
     const gaps = (png: Uint8Array): number[] => {

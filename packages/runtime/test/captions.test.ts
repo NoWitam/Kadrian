@@ -21,7 +21,7 @@ const node = composition.scenes[0]?.nodes.find(
 ) as CaptionsNode;
 
 function words(...texts: string[]): CaptionWord[] {
-  return texts.map((text, at) => ({ text, startUs: at * 100, durationUs: 100 }));
+  return texts.map((text, at) => ({ text, startUs: at * 100, durationUs: 100, pageStart: false }));
 }
 
 describe('captionPages (D57.3)', () => {
@@ -59,6 +59,36 @@ describe('captionPages (D57.3)', () => {
 
   it('makes no page of no words', () => {
     expect(captionPages([], { maxLineLength: 10, maxLines: 2 })).toEqual([]);
+  });
+});
+
+describe('captionPages with page starts (D102)', () => {
+  function marked(at: readonly number[], ...texts: string[]): CaptionWord[] {
+    return words(...texts).map((word, index) => ({ ...word, pageStart: at.includes(index) }));
+  }
+
+  it('starts a new page and line at a word that starts a page', () => {
+    const style = { maxLineLength: 20, maxLines: 2 };
+    expect(captionPages(marked([2], 'one', 'two', 'three', 'four'), style)).toEqual([
+      { firstWord: 0, lines: [{ words: [0, 1] }] },
+      { firstWord: 2, lines: [{ words: [2, 3] }] },
+    ]);
+  });
+
+  it('changes nothing on the first word, and counts maxLines from the page start', () => {
+    const style = { maxLineLength: 3, maxLines: 2 };
+    expect(captionPages(marked([0, 1], 'aa', 'bb', 'cc', 'dd'), style)).toEqual([
+      { firstWord: 0, lines: [{ words: [0] }] },
+      { firstWord: 1, lines: [{ words: [1] }, { words: [2] }] },
+      { firstWord: 3, lines: [{ words: [3] }] },
+    ]);
+  });
+
+  it('makes the pages of D57.3 when no word starts a page', () => {
+    const style = { maxLineLength: 20, maxLines: 2 };
+    expect(captionPages(marked([], 'one', 'two', 'three'), style)).toEqual(
+      captionPages(words('one', 'two', 'three'), style),
+    );
   });
 });
 

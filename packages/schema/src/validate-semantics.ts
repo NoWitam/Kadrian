@@ -97,6 +97,7 @@ import type { CompositionV032 } from './v0-32/composition-schema.js';
 import type { CompositionV033 } from './v0-33/composition-schema.js';
 import type { CompositionV034 } from './v0-34/composition-schema.js';
 import type { CompositionV035 } from './v0-35/composition-schema.js';
+import type { CompositionV036 } from './v0-36/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -133,6 +134,7 @@ type SceneNodeV032 = CompositionV032['scenes'][number]['nodes'][number];
 type SceneNodeV033 = CompositionV033['scenes'][number]['nodes'][number];
 type SceneNodeV034 = CompositionV034['scenes'][number]['nodes'][number];
 type SceneNodeV035 = CompositionV035['scenes'][number]['nodes'][number];
+type SceneNodeV036 = CompositionV036['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -257,7 +259,7 @@ function checkCrop(crop: Crop, path: string, errors: ValidationError[]): void {
  * no end is formed past the safe integers.
  */
 function checkCaptionWords(
-  words: CaptionsNode['words'],
+  words: readonly Pick<CaptionsNode['words'][number], 'startUs' | 'durationUs'>[],
   path: string,
   errors: ValidationError[],
 ): void {
@@ -754,7 +756,8 @@ export function validateSemantics(
     | CompositionV032
     | CompositionV033
     | CompositionV034
-    | CompositionV035,
+    | CompositionV035
+    | CompositionV036,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -823,6 +826,7 @@ export function validateSemantics(
       | SceneNodeV033
       | SceneNodeV034
       | SceneNodeV035
+      | SceneNodeV036
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -1052,6 +1056,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.36' ||
     composition.schemaVersion === '0.35' ||
     composition.schemaVersion === '0.34' ||
     composition.schemaVersion === '0.33' ||
@@ -1114,7 +1119,8 @@ function checkDefinitions(
     | CompositionV032
     | CompositionV033
     | CompositionV034
-    | CompositionV035,
+    | CompositionV035
+    | CompositionV036,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1418,6 +1424,25 @@ function withHeads(definition: Definition): Definition {
   return { ...definition, nodes: definition.nodes.map((child) => node(child) as typeof child) };
 }
 
+/**
+ * A definition of 0.36 or earlier with the page starts of 0.37 on the words of
+ * its captions: `pageStart: false` after every word's `durationUs`, which
+ * pages the words as they were paged (D102). Captions are never a child of a
+ * group (D57.1).
+ */
+function withPageStarts(definition: Definition): Definition {
+  const node = (value: object): object => {
+    const record = value as Readonly<Record<string, unknown>>;
+    if (record['type'] !== 'captions') return value;
+    const words = record['words'] as readonly object[];
+    return {
+      ...value,
+      words: words.map((word) => withAfter(word, 'durationUs', [['pageStart', false]])),
+    };
+  };
+  return { ...definition, nodes: definition.nodes.map((child) => node(child) as typeof child) };
+}
+
 /** A definition seen as a composition of one scene: its nodes, clips, and transitions (D77). */
 function definitionHolder(
   composition: Pick<Composition, 'fps' | 'assets'>,
@@ -1564,7 +1589,8 @@ function checkElements(
     | CompositionV032
     | CompositionV033
     | CompositionV034
-    | CompositionV035,
+    | CompositionV035
+    | CompositionV036,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1678,11 +1704,14 @@ function checkElements(
         // 0.34 dashes without a unit, which are in per mille, and one before 0.35 no heads,
         // which heads of none state (D82.8, D83.9, D85.7, D89.3, D91.1, D91.2, D96.1, D96.3).
         // The step to 0.36 changes no definition: a definition holds no video (D76, D99.1).
+        // One before 0.37 has no page starts, which pageStart false on every word states (D102).
         const current = document.schemaVersion === SCHEMA_VERSION;
         const upgraded = (from: Definition): Definition =>
-          withHeads(
-            withDashUnits(
-              withNumbers(withCorners(withFlips(withCurves(withFrames(withSpeedOne(from)))))),
+          withPageStarts(
+            withHeads(
+              withDashUnits(
+                withNumbers(withCorners(withFlips(withCurves(withFrames(withSpeedOne(from)))))),
+              ),
             ),
           );
         const instantiated = definitionHolder(
@@ -1955,6 +1984,7 @@ function checkTemplate(
     | CompositionV033
     | CompositionV034
     | CompositionV035
+    | CompositionV036
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2136,13 +2166,15 @@ function checkTemplate(
         );
         return;
       }
-      // Exactly the fields of a timed word, in any order (D57, D77).
+      // Exactly the fields of a timed word, in any order, and the page start of 0.37 if the
+      // list has it (D57, D77, D102).
       const missing = WORD_FIELDS.filter(([key, type]) => fieldOf(input, key)?.type !== type);
-      if (missing.length > 0 || input.fields.length !== WORD_FIELDS.length) {
+      const paged = fieldOf(input, 'pageStart')?.type === 'boolean';
+      if (missing.length > 0 || input.fields.length !== WORD_FIELDS.length + (paged ? 1 : 0)) {
         push(
           'binding-type-mismatch',
           pointer(path, 'inputId'),
-          `Words are read from a list whose fields are exactly text (a text), startUs, and durationUs (numbers); "${input.id}" has other fields.`,
+          `Words are read from a list whose fields are exactly text (a text), startUs, and durationUs (numbers), and pageStart (a boolean) if it has a fourth; "${input.id}" has other fields.`,
         );
         return;
       }
@@ -2153,11 +2185,14 @@ function checkTemplate(
         text: value(entries, 'text'),
         startUs: value(entries, 'startUs'),
         durationUs: value(entries, 'durationUs'),
+        pageStart: paged ? value(entries, 'pageStart') : false,
       }));
-      const stored = node.words.map(({ text, startUs, durationUs }) => ({
-        text,
-        startUs,
-        durationUs,
+      // A word of 0.36 or earlier has no page start, which false states (D102).
+      const stored = node.words.map((word) => ({
+        text: word.text,
+        startUs: word.startUs,
+        durationUs: word.durationUs,
+        pageStart: 'pageStart' in word ? word.pageStart : false,
       }));
       if (JSON.stringify(stored) !== JSON.stringify(expected)) {
         push(
@@ -2517,6 +2552,7 @@ function subtreeOf(
     | CompositionV033
     | CompositionV034
     | CompositionV035
+    | CompositionV036
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2619,7 +2655,9 @@ interface Located {
     | SceneNodeV034
     | Extract<SceneNodeV034, { type: 'group' }>['children'][number]
     | SceneNodeV035
-    | Extract<SceneNodeV035, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV035, { type: 'group' }>['children'][number]
+    | SceneNodeV036
+    | Extract<SceneNodeV036, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2663,7 +2701,8 @@ function checkTransitions(
     | CompositionV032
     | CompositionV033
     | CompositionV034
-    | CompositionV035,
+    | CompositionV035
+    | CompositionV036,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

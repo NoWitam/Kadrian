@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -122,52 +122,62 @@
             {
               "text": "Kadrion",
               "startUs": 200000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "renders",
               "startUs": 500000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "scenes",
               "startUs": 800000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "on",
               "startUs": 1100000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "time",
               "startUs": 1300000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 1800000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "does",
               "startUs": 2000000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             },
             {
               "text": "it",
               "startUs": 2300000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "by",
               "startUs": 2500000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "design",
               "startUs": 2700000,
-              "durationUs": 300000
+              "durationUs": 300000,
+              "pageStart": false
             }
           ],
           "effects": [],

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -638,17 +638,20 @@
             {
               "text": "Kadrion",
               "startUs": 0,
-              "durationUs": 500000
+              "durationUs": 500000,
+              "pageStart": false
             },
             {
               "text": "renders",
               "startUs": 500000,
-              "durationUs": 500000
+              "durationUs": 500000,
+              "pageStart": false
             },
             {
               "text": "scenes",
               "startUs": 1000000,
-              "durationUs": 1000000
+              "durationUs": 1000000,
+              "pageStart": false
             }
           ],
           "effects": [],
@@ -751,17 +754,20 @@
             {
               "text": "Kadrion",
               "startUs": 0,
-              "durationUs": 500000
+              "durationUs": 500000,
+              "pageStart": false
             },
             {
               "text": "renders",
               "startUs": 500000,
-              "durationUs": 500000
+              "durationUs": 500000,
+              "pageStart": false
             },
             {
               "text": "scenes",
               "startUs": 1000000,
-              "durationUs": 1000000
+              "durationUs": 1000000,
+              "pageStart": false
             }
           ],
           "effects": [],

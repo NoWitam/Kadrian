@@ -462,13 +462,15 @@ export function fillTemplate(
         parameter['value'] = resolved.get(binding.inputId);
       }
     } else if (binding.kind === 'words') {
-      // One timed word for each item, in the order of the items (D57, D77).
+      // One timed word for each item, in the order of the items (D57, D77), starting a page
+      // where the item's pageStart says so, and no page where the list has no such field (D102).
       const node = nodes.get(binding.nodeId);
       if (node !== undefined) {
         node['words'] = itemsOf(binding.inputId).map((item) => ({
           text: item['text'],
           startUs: item['startUs'],
           durationUs: item['durationUs'],
+          pageStart: item['pageStart'] === true,
         }));
       }
     }
