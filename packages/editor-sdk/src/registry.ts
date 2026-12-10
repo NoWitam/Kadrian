@@ -71,6 +71,7 @@ import {
   parseRemoveEffect,
   parseReorderEffect,
   parseSetEffect,
+  parseSetCaptionPageStarts,
   parseSetCaptionWord,
   parseSetCaptionWords,
   parseAddTemplateBinding,
@@ -2976,6 +2977,33 @@ const DEFINITIONS = deepFreeze<Definitions>({
         };
       }),
   },
+  SetCaptionPageStarts: {
+    parse: parseSetCaptionPageStarts,
+    edit: (document, command) =>
+      onNode(document, command.nodeId, (node) => {
+        requireType(node, ['captions'], command.nodeId);
+        const words = wordsOf(node);
+        const last = command.indices.at(-1);
+        if (last !== undefined && last >= words.length) {
+          throw outOfRange(last, words.length - 1, `the words of \`${command.nodeId}\``);
+        }
+        // The words that start a page now, which the inverse names again (D30, D102).
+        const indices = words.flatMap((word, at) =>
+          isObject(word) && word['pageStart'] === true ? [at] : [],
+        );
+        if (sameData(indices, command.indices)) return null;
+        const starts = new Set(command.indices);
+        return {
+          node: {
+            ...node,
+            words: words.map((word, at) =>
+              isObject(word) ? { ...word, pageStart: starts.has(at) } : word,
+            ),
+          },
+          inverse: parseSetCaptionPageStarts({ ...command, indices }),
+        };
+      }),
+  },
   SetCaptionStyle: {
     parse: parseSetCaptionStyle,
     edit: (document, command) =>
@@ -3525,6 +3553,8 @@ const DEFINITIONS = deepFreeze<Definitions>({
               text: fields.get('text'),
               startUs: fields.get('startUs'),
               durationUs: fields.get('durationUs'),
+              // A page starts where the item says so, and nowhere when the list has no such field (D102).
+              pageStart: fields.get('pageStart') === true,
             };
           });
           edited = replaceNode(edited, nodeId, { ...node, words });

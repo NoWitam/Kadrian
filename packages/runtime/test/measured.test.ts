@@ -185,7 +185,7 @@ describe('evaluateComposition with the metrics of the fonts (D83.7)', () => {
 describe('captionPages (D57.3, D83.5)', () => {
   const words: CaptionWord[] = 'Kadrion draws mmmmmmmm in a line'
     .split(' ')
-    .map((text, at) => ({ text, startUs: at * 100_000, durationUs: 100_000 }));
+    .map((text, at) => ({ text, startUs: at * 100_000, durationUs: 100_000, pageStart: false }));
   const style = { fontSize: 40, maxLineLength: 30, maxLines: 2 } as const;
 
   it('breaks by characters without a mode or with characters, as before', () => {

@@ -80,7 +80,7 @@ const VERTICAL_ALIGNS: readonly FrameVerticalAlign[] = ['top', 'middle', 'bottom
 const TEXT = 'Kadrion draws time\n  wild Zebra \u{1F642} mmmmmmmmmmmm i\n\ndraws ';
 const WORDS = 'Kadrion draws time in a wild frame mmmmmmmmmmmmmmmm i i i Zebra \u{1F642} draws'
   .split(' ')
-  .map((text, at) => ({ text, startUs: at * 200_000, durationUs: 200_000 }));
+  .map((text, at) => ({ text, startUs: at * 200_000, durationUs: 200_000, pageStart: false }));
 
 /** The fixed cases: four fonts, framed texts in every alignment, a text without a frame, and captions. */
 function cases(): LayoutCase[] {

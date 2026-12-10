@@ -170,7 +170,7 @@ export const SHOWCASES: readonly Showcase[] = [
       arguments: {
         nodeId: 'captions',
         index: 0,
-        word: { text: 'Kadrion', startUs: 0, durationUs: 540_000 },
+        word: { text: 'Kadrion', startUs: 0, durationUs: 540_000, pageStart: false },
       },
     },
     templateValues: null,

@@ -218,7 +218,7 @@ describe('the alpha of a video node (D99.1)', () => {
     const result = migrateComposition(draft);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.versions).toEqual(['0.35', '0.36']);
+    expect(result.versions).toEqual(['0.35', '0.36', '0.37']);
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(videoComposition));
   });
 

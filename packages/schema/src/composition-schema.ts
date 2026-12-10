@@ -73,8 +73,9 @@
  * pixels (D96.1); 0.35 is 0.34 plus the heads of a stroke at the start and
  * the end of an open outline (D96.3); 0.36 is 0.35 plus the alpha of a video
  * node, none or a second video asset whose luma is the alpha of the picture,
- * frame for frame (D99.1). The schemas of 0.1 to 0.35 are kept as data in
- * `v0-1` to `v0-35` (D35.4).
+ * frame for frame (D99.1); 0.37 is 0.36 plus the page start of a word of
+ * captions, which starts a new page at that word (D102). The schemas of 0.1 to
+ * 0.36 are kept as data in `v0-1` to `v0-36` (D35.4).
  */
 import {
   closedObject,
@@ -87,7 +88,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.36';
+export const SCHEMA_VERSION = '0.37';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -2178,7 +2179,7 @@ export const textNodeSchema: TextNodeSchema = textNodeSchemaValue;
 
 /** One timed word of a caption (D57), in the time of its scene like a keyframe (D55.3). */
 export const captionWordSchema = closedObject(
-  'One word of a transcription: its text, shown from startUs for durationUs in the time of its scene; while it is spoken it carries the highlight (D57).',
+  'One word of a transcription: its text, shown from startUs for durationUs in the time of its scene, and whether it starts a page; while it is spoken it carries the highlight (D57, D102).',
   {
     text: {
       type: 'string',
@@ -2194,6 +2195,11 @@ export const captionWordSchema = closedObject(
     durationUs: {
       ...durationUs,
       description: 'How long the word is spoken, in integer microseconds (D57).',
+    },
+    pageStart: {
+      type: 'boolean',
+      description:
+        'true: the word starts a new page, and with it a new line, whatever the filling of the page before it would do; false: the word joins the page as maxLineLength, the width, and maxLines place it. On the first word it changes nothing (D102).',
     },
   },
 );
@@ -2347,7 +2353,7 @@ export const captionStyleSchema = closedObject(
 );
 
 const captionsNodeSchemaValue = closedObject(
-  'Captions from a transcription (D57): the words are broken into lines and the lines into pages by the runtime, from the document alone; a page is shown from its first word until the next page starts, and the word being spoken carries the highlight.',
+  'Captions from a transcription (D57): the words are broken into lines and the lines into pages by the runtime, from the document alone, and a word whose pageStart is true starts a new page (D102); a page is shown from its first word until the next page starts, and the word being spoken carries the highlight.',
   {
     id,
     type: { type: 'string', const: 'captions' },
@@ -3275,7 +3281,7 @@ export const itemAssetBindingSchema = closedObject(
 
 /** A binding of the words of a captions node to a list of timed words (D57, D77). */
 export const wordsBindingSchema = closedObject(
-  'The words of the captions node are the items of the list input, one word for each item, read from its fields text (a text), startUs, and durationUs (numbers), in the order of the items (D57, D77).',
+  'The words of the captions node are the items of the list input, one word for each item, read from its fields text (a text), startUs, and durationUs (numbers), and pageStart (a boolean) when the list has that field, false when it has not, in the order of the items (D57, D77, D102).',
   {
     id,
     kind: { type: 'string', const: 'words' },

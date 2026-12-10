@@ -627,6 +627,8 @@ interface ExpectedCaptionWord {
   readonly text: string;
   readonly startUs: number;
   readonly durationUs: number;
+  /** Whether the word starts a new page (D102). */
+  readonly pageStart: boolean;
 }
 
 /** What the word being spoken shows (D70). */
@@ -957,7 +959,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.36';
+  readonly schemaVersion: '0.37';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

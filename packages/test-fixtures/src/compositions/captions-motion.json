@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -204,42 +204,50 @@
             {
               "text": "Kadrion",
               "startUs": 100000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "sings",
               "startUs": 300000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "on",
               "startUs": 500000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "time",
               "startUs": 700000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 900000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "dances",
               "startUs": 1100000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "in",
               "startUs": 1300000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             },
             {
               "text": "stride",
               "startUs": 1500000,
-              "durationUs": 180000
+              "durationUs": 180000,
+              "pageStart": false
             }
           ],
           "effects": [],
@@ -463,37 +471,44 @@
             {
               "text": "stars",
               "startUs": 200000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "rise",
               "startUs": 430000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "as",
               "startUs": 660000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "Kadrion",
               "startUs": 890000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "dreams",
               "startUs": 1120000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "in",
               "startUs": 1350000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             },
             {
               "text": "sync",
               "startUs": 1580000,
-              "durationUs": 200000
+              "durationUs": 200000,
+              "pageStart": false
             }
           ],
           "effects": [],

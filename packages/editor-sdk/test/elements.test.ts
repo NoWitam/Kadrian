@@ -330,7 +330,7 @@ describe('the other commands and elements (D77)', () => {
     };
     const node = draft.scenes[0]?.nodes.find(({ type }) => type === 'captions');
     if (node === undefined) throw new Error('No captions.');
-    node.words = [{ text: 'Kadrion', startUs: 200_000, durationUs: 300_000 }];
+    node.words = [{ text: 'Kadrion', startUs: 200_000, durationUs: 300_000, pageStart: false }];
     const listOf = (text: string): unknown[] => [
       [
         { key: 'text', type: 'text', value: text },
@@ -362,6 +362,8 @@ describe('the other commands and elements (D77)', () => {
     const words = (edited as unknown as typeof draft).scenes[0]?.nodes.find(
       ({ id }) => id === node.id,
     )?.words;
-    expect(words).toEqual([{ text: 'Motion', startUs: 200_000, durationUs: 300_000 }]);
+    expect(words).toEqual([
+      { text: 'Motion', startUs: 200_000, durationUs: 300_000, pageStart: false },
+    ]);
   });
 });

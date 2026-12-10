@@ -53,6 +53,7 @@ import {
   removeEffectArgumentsSchema,
   reorderEffectArgumentsSchema,
   setEffectArgumentsSchema,
+  setCaptionPageStartsArgumentsSchema,
   setCaptionWordArgumentsSchema,
   setCaptionWordsArgumentsSchema,
   addTemplateBindingArgumentsSchema,
@@ -163,6 +164,7 @@ import {
   type SetEffectArgumentsSchema,
   type SetCaptionWordArgumentsSchema,
   type SetCaptionWordsArgumentsSchema,
+  type SetCaptionPageStartsArgumentsSchema,
   type AddTemplateBindingArgumentsSchema,
   type AddTemplateConditionArgumentsSchema,
   type AddTemplateRepeatArgumentsSchema,
@@ -207,6 +209,7 @@ export type CommandArgumentsSchema =
   | SetKeyframeEasingArgumentsSchema
   | SetKeyframeValueArgumentsSchema
   | SetCaptionWordsArgumentsSchema
+  | SetCaptionPageStartsArgumentsSchema
   | SetCaptionWordArgumentsSchema
   | SetCaptionStyleArgumentsSchema
   | SetTextStyleArgumentsSchema
@@ -279,10 +282,10 @@ const TRANSITIONS =
   'A scene transition overlaps two adjacent scenes: the incoming scene starts durationUs before the outgoing one ends, so the composition is that much shorter, and at most two scenes play at once. A clip transition overlaps two clips of one layer, two children of one parent, whose lifetimes overlap by exactly its durationUs; it moves nothing. A transition is at most as long as either side, and the two transitions of one side together at most as long as it. describe_document lists the transitions.';
 
 const CAPTIONS =
-  'A captions node shows timed words in a style: the runtime breaks them into lines of at most maxLineLength characters and every maxLines lines into a page, from the document alone; a page is shown from its first word until the next page starts, and the word being spoken shows the highlight of the style. Words are in scene time, like keyframes. describe_document shows the words and the style; a word is addressed by its index in words, from 0.';
+  'A captions node shows timed words in a style: the runtime breaks them into lines of at most maxLineLength characters and every maxLines lines into a page, from the document alone, and a word whose pageStart is true starts a new page; a page is shown from its first word until the next page starts, and the word being spoken shows the highlight of the style. Words are in scene time, like keyframes. describe_document shows the words and the style; a word is addressed by its index in words, from 0.';
 
 const TEMPLATE =
-  'A template is a composition with inputs a host fills: instantiateTemplate makes a composition from it and their values, and the preview shows it with the defaults. A binding writes an input into a property of a node (the text of a text, the color of a text or a background), into a parameter of a Custom HTML element (an input of the type of the parameter), into the {{inputId}} placeholders of the text of a text node, into the words of a captions node (a list whose fields are text, startUs, and durationUs), or into an asset (its content hash), and inside a repeat over a list an item binding writes a field of the item of each copy; a property or asset bound to an input always holds its default. A condition keeps a scene or a node only while its test of an input holds; a repeat makes one copy of a scene or a node per item of a list, one after the other, with IDs <id>--<index>. Another command that changes a bound property, removes a bound node, a scene or node named by a condition or repeat, or a bound asset, spoils the placeholders of a bound text, or moves an item-bound node out of its repeat is refused with binding-in-use and the IDs of the bindings, conditions, or repeats: set the input with set_template_input instead, or remove them first. describe_document shows the template section.';
+  'A template is a composition with inputs a host fills: instantiateTemplate makes a composition from it and their values, and the preview shows it with the defaults. A binding writes an input into a property of a node (the text of a text, the color of a text or a background), into a parameter of a Custom HTML element (an input of the type of the parameter), into the {{inputId}} placeholders of the text of a text node, into the words of a captions node (a list whose fields are text, startUs, and durationUs, and pageStart, a boolean, if a word may start a page), or into an asset (its content hash), and inside a repeat over a list an item binding writes a field of the item of each copy; a property or asset bound to an input always holds its default. A condition keeps a scene or a node only while its test of an input holds; a repeat makes one copy of a scene or a node per item of a list, one after the other, with IDs <id>--<index>. Another command that changes a bound property, removes a bound node, a scene or node named by a condition or repeat, or a bound asset, spoils the placeholders of a bound text, or moves an item-bound node out of its repeat is refused with binding-in-use and the IDs of the bindings, conditions, or repeats: set the input with set_template_input instead, or remove them first. describe_document shows the template section.';
 
 const DEFINITIONS =
   "A definition is a composition built once, with its own canvas (width, height), durationUs, nodes, clips, and clip transitions, and no video or Custom HTML; an instance node places it as one layer: at scene time t it shows the definition at sourceStartUs + (t - startUs), its canvas fitted to the instance's box. Every node, clip, and transition command works inside a definition as in a scene, by the IDs of its nodes, and a definition's ID is a parentId of add_node and a sceneId of add_scene_audio_clip and add_clip_transition; an edit inside a definition changes every instance of it. A definition with a template is an element: an instance gives values to its inputs (set_instance_input, clear_instance_input), and shows the definition instantiated with them, the inputs it gives no value taking their defaults; an element's inputs hold no assets, and its template is edited by replace_definition only. describe_document shows the definitions with their templates, and the values of each instance.";
@@ -799,25 +802,31 @@ const METADATA = deepFreeze<MetadataTable>({
     argumentsSchema: setTransitionEasingArgumentsSchema,
   },
   SetCaptionWords: {
-    description: `Replaces every word of a captions node with a new list, as for a new transcription: each word {text, startUs, durationUs}, in the order they are spoken, each starting no earlier than the one before it ends; text is at least one character and no white space. ${CAPTIONS} ${TIME_US} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, and invalid-result when a word is not one the document can hold or two words overlap.`,
+    description: `Replaces every word of a captions node with a new list, as for a new transcription: each word {text, startUs, durationUs, pageStart}, in the order they are spoken, each starting no earlier than the one before it ends; text is at least one character and no white space; pageStart true starts a new page at the word, at the start of a sentence, for example, and false lets it join the page. ${CAPTIONS} ${TIME_US} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, and invalid-result when a word is not one the document can hold or two words overlap.`,
     example: {
       nodeId: 'node-captions',
       words: [
-        { text: 'Made', startUs: 0, durationUs: 300_000 },
-        { text: 'with', startUs: 300_000, durationUs: 200_000 },
-        { text: 'Kadrion', startUs: 500_000, durationUs: 600_000 },
+        { text: 'Made', startUs: 0, durationUs: 300_000, pageStart: false },
+        { text: 'with', startUs: 300_000, durationUs: 200_000, pageStart: false },
+        { text: 'Kadrion.', startUs: 500_000, durationUs: 600_000, pageStart: false },
+        { text: 'Really.', startUs: 1_400_000, durationUs: 500_000, pageStart: true },
       ],
     },
     argumentsSchema: setCaptionWordsArgumentsSchema,
   },
   SetCaptionWord: {
-    description: `Replaces one word of a captions node with a complete word {text, startUs, durationUs}: a corrected text, a new timing, or both; it must still start no earlier than the word before it ends and end no later than the next one starts. ${CAPTIONS} ${TIME_US} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, index-out-of-range, and invalid-result.`,
+    description: `Replaces one word of a captions node with a complete word {text, startUs, durationUs, pageStart}: a corrected text, a new timing, whether it starts a page, or all of them; it must still start no earlier than the word before it ends and end no later than the next one starts. ${CAPTIONS} ${TIME_US} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, index-out-of-range, and invalid-result.`,
     example: {
       nodeId: 'node-captions',
       index: 2,
-      word: { text: 'Kadrion', startUs: 500_000, durationUs: 600_000 },
+      word: { text: 'Kadrion', startUs: 500_000, durationUs: 600_000, pageStart: false },
     },
     argumentsSchema: setCaptionWordArgumentsSchema,
+  },
+  SetCaptionPageStarts: {
+    description: `Sets which words of a captions node start a page: pageStart true at the listed word indices and false at every other word, so that each listed word ends the page and the line before it and is the first word of a new page, whatever the filling of lines would do; a page still holds at most maxLines lines. Mark the starts of sentences, a comma before a conjunction, or a pause, so that a page never ends in the middle of a thought. No text and no time changes, and the page is still shown from its first word until the next page starts. Indices are strictly ascending, from 0; an empty list leaves the pages to the filling of lines alone. ${CAPTIONS} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, and index-out-of-range.`,
+    example: { nodeId: 'node-captions', indices: [2] },
+    argumentsSchema: setCaptionPageStartsArgumentsSchema,
   },
   SetCaptionStyle: {
     description: `Replaces the style of a captions node with a complete style {fontSize, lineHeight, color, highlight, align, verticalAlign, maxLineLength, maxLines, lineBreak, stroke, shadow, box, pageIn, pageOut}: its size and colours, what the word being spoken shows (as set_caption_highlight describes it), where its lines lie in its box, how many characters fit on a line and lines on a page, which changes how the words are grouped (lineBreak "characters", or "width" to also fit each line to the box's width), the outline, shadow, and box of its lines (as set_text_style describes them, the box lying behind every line of the page shown), and how a page enters and leaves (as set_caption_page_animation describes it). No word and no time changes. ${CAPTIONS} ${PIXELS} Refused with invalid-argument, unknown-node, unsupported-node for a node that is not captions, and invalid-result.`,

@@ -30,6 +30,7 @@ import {
   captionPagesByCharacters,
   codePoints,
   pagesOfLines,
+  startsPage,
   type CaptionPage,
 } from './caption-lines.js';
 import { unmeasurable } from './font-decode.js';
@@ -409,7 +410,8 @@ export function textLines(
  * the node's box by `fitsWidth`, the space between two words measured as the
  * advance of U+0020. The first word of a line always joins it, so a word wider
  * than the box or longer than `maxLineLength` stands alone. Every `maxLines`
- * lines make a page, as in `captionPages`, whose result this has.
+ * lines make a page, as in `captionPages`, whose result this has, and a word
+ * that starts a page ends the line and the page before it (D102).
  */
 export function captionPagesByWidth(
   words: readonly CaptionWord[],
@@ -419,13 +421,16 @@ export function captionPagesByWidth(
 ): CaptionPage[] {
   const space = advanceOf(metrics, 0x20);
   const lines: number[][] = [];
+  const pageStarts = new Set<number>();
   let line: number[] = [];
   let length = 0;
   let units = 0;
   words.forEach((word, index) => {
     const wordLength = codePoints(word.text);
     const wordUnits = measureText(word.text, metrics);
+    const pageStart = startsPage(word, line);
     if (
+      !pageStart &&
       line.length > 0 &&
       length + 1 + wordLength <= style.maxLineLength &&
       fitsWidth(units + space + wordUnits, style.fontSize, width, metrics)
@@ -436,12 +441,13 @@ export function captionPagesByWidth(
       return;
     }
     if (line.length > 0) lines.push(line);
+    if (pageStart) pageStarts.add(lines.length);
     line = [index];
     length = wordLength;
     units = wordUnits;
   });
   if (line.length > 0) lines.push(line);
-  return pagesOfLines(lines, style.maxLines);
+  return pagesOfLines(lines, style.maxLines, pageStarts);
 }
 
 // --- frameLayout (D83.6) ----------------------------------------------------

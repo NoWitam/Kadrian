@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 1280,
   "height": 720,
   "safeArea": {
@@ -384,72 +384,86 @@
             {
               "text": "Kadrion",
               "startUs": 200000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "sings",
               "startUs": 600000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "on",
               "startUs": 1000000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "time",
               "startUs": 1400000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 1800000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "dances",
               "startUs": 2200000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "in",
               "startUs": 2600000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "stride",
               "startUs": 3000000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "as",
               "startUs": 3400000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "Dina",
               "startUs": 3800000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 4200000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "Kim",
               "startUs": 4600000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "design",
               "startUs": 5000000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             },
             {
               "text": "stories",
               "startUs": 5400000,
-              "durationUs": 400000
+              "durationUs": 400000,
+              "pageStart": false
             }
           ],
           "effects": [],

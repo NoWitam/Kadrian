@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.36",
+  "schemaVersion": "0.37",
   "width": 640,
   "height": 360,
   "safeArea": {
@@ -1265,77 +1265,92 @@
             {
               "text": "Kadrion",
               "startUs": 0,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "draws",
               "startUs": 60000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "the",
               "startUs": 120000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "words",
               "startUs": 180000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "in",
               "startUs": 240000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "a",
               "startUs": 300000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "wide",
               "startUs": 360000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "line",
               "startUs": 420000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "mmmmmmmmmm",
               "startUs": 480000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "and",
               "startUs": 540000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "cuts",
               "startUs": 600000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "them",
               "startUs": 660000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "by",
               "startUs": 720000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "the",
               "startUs": 780000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             },
             {
               "text": "width",
               "startUs": 840000,
-              "durationUs": 60000
+              "durationUs": 60000,
+              "pageStart": false
             }
           ],
           "effects": [],

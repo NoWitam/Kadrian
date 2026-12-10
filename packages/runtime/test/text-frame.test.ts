@@ -518,7 +518,7 @@ describe('textLines (D83.5)', () => {
 });
 
 function words(...texts: string[]): CaptionWord[] {
-  return texts.map((text, at) => ({ text, startUs: at * 100, durationUs: 100 }));
+  return texts.map((text, at) => ({ text, startUs: at * 100, durationUs: 100, pageStart: false }));
 }
 
 describe('captionPagesByWidth (D83.5)', () => {
@@ -538,6 +538,18 @@ describe('captionPagesByWidth (D83.5)', () => {
     expect(captionPagesByWidth(narrowWide, { ...style, maxLineLength: 9 }, 1000, METRICS)).toEqual([
       { firstWord: 0, lines: [{ words: [0, 1] }, { words: [2, 3] }] },
       { firstWord: 4, lines: [{ words: [4, 5] }] },
+    ]);
+  });
+
+  it('starts a new page and line at a word that starts a page (D102)', () => {
+    const style = { fontSize: 100, maxLineLength: 1000, maxLines: 2 };
+    const marked = words('iiii', 'iiii', 'iiii', 'mmmm').map((word, at) => ({
+      ...word,
+      pageStart: at === 2,
+    }));
+    expect(captionPagesByWidth(marked, style, 1000, METRICS)).toEqual([
+      { firstWord: 0, lines: [{ words: [0, 1] }] },
+      { firstWord: 2, lines: [{ words: [2, 3] }] },
     ]);
   });
 

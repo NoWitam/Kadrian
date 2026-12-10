@@ -20,6 +20,7 @@ type Word = {
   readonly text: string;
   readonly startUs: number;
   readonly durationUs: number;
+  readonly pageStart: boolean;
 };
 
 interface CaptionsView {
@@ -47,9 +48,9 @@ function roundTrip(from: ValidatedComposition, command: Command): ValidatedCompo
 }
 
 const WORDS: readonly Word[] = [
-  { text: 'Made', startUs: 100_000, durationUs: 300_000 },
-  { text: 'with', startUs: 400_000, durationUs: 200_000 },
-  { text: 'Kadrion', startUs: 600_000, durationUs: 500_000 },
+  { text: 'Made', startUs: 100_000, durationUs: 300_000, pageStart: false },
+  { text: 'with', startUs: 400_000, durationUs: 200_000, pageStart: false },
+  { text: 'Kadrion', startUs: 600_000, durationUs: 500_000, pageStart: false },
 ];
 
 describe('SetCaptionWords (D57.5)', () => {
@@ -76,15 +77,15 @@ describe('SetCaptionWords (D57.5)', () => {
 
   it('refuses overlapping words, a word with a space, a node that is not captions, and no array', () => {
     const overlapping = [
-      { text: 'Made', startUs: 0, durationUs: 500_000 },
-      { text: 'with', startUs: 400_000, durationUs: 200_000 },
+      { text: 'Made', startUs: 0, durationUs: 500_000, pageStart: false },
+      { text: 'with', startUs: 400_000, durationUs: 200_000, pageStart: false },
     ];
     expect(
       codeOf(() =>
         applyCommand(document, { type: 'SetCaptionWords', nodeId: 'captions', words: overlapping }),
       ),
     ).toBe('invalid-result');
-    const spaced = [{ text: 'Made with', startUs: 0, durationUs: 500_000 }];
+    const spaced = [{ text: 'Made with', startUs: 0, durationUs: 500_000, pageStart: false }];
     expect(
       codeOf(() =>
         applyCommand(document, { type: 'SetCaptionWords', nodeId: 'captions', words: spaced }),
@@ -133,7 +134,7 @@ describe('SetCaptionWord (D57.5)', () => {
   });
 
   it('changes the timing of one word within its neighbours', () => {
-    const word = { text: 'on', startUs: 1_150_000, durationUs: 100_000 };
+    const word = { text: 'on', startUs: 1_150_000, durationUs: 100_000, pageStart: false };
     const edited = roundTrip(document, {
       type: 'SetCaptionWord',
       nodeId: 'captions',
@@ -144,7 +145,7 @@ describe('SetCaptionWord (D57.5)', () => {
   });
 
   it('refuses a word that overlaps its neighbour, an index outside the words, and a non-captions node', () => {
-    const late = { text: 'on', startUs: 1_200_000, durationUs: 200_000 };
+    const late = { text: 'on', startUs: 1_200_000, durationUs: 200_000, pageStart: false };
     expect(
       codeOf(() =>
         applyCommand(document, {
@@ -186,6 +187,52 @@ describe('SetCaptionWord (D57.5)', () => {
       word,
     });
     expect(result.inverse).toBeNull();
+  });
+});
+
+describe('SetCaptionPageStarts (D102)', () => {
+  it('marks the listed words, clears every other, and is undone exactly', () => {
+    const edited = roundTrip(document, {
+      type: 'SetCaptionPageStarts',
+      nodeId: 'captions',
+      indices: [2, 5],
+    });
+    const words = captionsOf(edited).words;
+    expect(words.map((word) => word.pageStart)).toEqual(words.map((_, at) => at === 2 || at === 5));
+    expect(words.map(({ text, startUs, durationUs }) => ({ text, startUs, durationUs }))).toEqual(
+      captionsOf(document).words.map(({ text, startUs, durationUs }) => ({
+        text,
+        startUs,
+        durationUs,
+      })),
+    );
+  });
+
+  it('is no edit when the same words already start a page', () => {
+    const result = applyCommand(document, {
+      type: 'SetCaptionPageStarts',
+      nodeId: 'captions',
+      indices: [],
+    });
+    expect(result.inverse).toBeNull();
+  });
+
+  it('refuses an index outside the words and a node that is not captions', () => {
+    const count = captionsOf(document).words.length;
+    expect(() =>
+      applyCommand(document, {
+        type: 'SetCaptionPageStarts',
+        nodeId: 'captions',
+        indices: [count],
+      }),
+    ).toThrow();
+    expect(() =>
+      applyCommand(document, {
+        type: 'SetCaptionPageStarts',
+        nodeId: 'captions-background',
+        indices: [],
+      }),
+    ).toThrow();
   });
 });
 

@@ -924,6 +924,22 @@ export interface SetCaptionWordCommand extends SetCaptionWordArguments {
   readonly type: 'SetCaptionWord';
 }
 
+/** What a caller states for `SetCaptionPageStarts` (D102). */
+export interface SetCaptionPageStartsArguments {
+  readonly nodeId: string;
+  /** The indices of the words that start a page, strictly ascending; every other word starts none. */
+  readonly indices: readonly number[];
+}
+
+/**
+ * Sets which words of a captions node start a page: `pageStart` true at the
+ * listed indices and false at every other word; no text and no time changes
+ * (D102).
+ */
+export interface SetCaptionPageStartsCommand extends SetCaptionPageStartsArguments {
+  readonly type: 'SetCaptionPageStarts';
+}
+
 /** What a caller states for `SetCaptionStyle` (D57.5). */
 export interface SetCaptionStyleArguments {
   readonly nodeId: string;
@@ -1557,6 +1573,7 @@ export type Command =
   | SetTransitionEasingCommand
   | SetCaptionWordsCommand
   | SetCaptionWordCommand
+  | SetCaptionPageStartsCommand
   | SetCaptionStyleCommand
   | SetTextStyleCommand
   | SetTextNumberCommand
@@ -2022,6 +2039,27 @@ export interface SetCaptionWordArgumentsSchema {
     readonly word: OpenObjectSchema;
   };
   readonly required: readonly (keyof SetCaptionWordArguments)[];
+  readonly additionalProperties: false;
+}
+
+/** The argument schema of `SetCaptionPageStarts`: closed, with `indices` an array of integers (D102). */
+export interface SetCaptionPageStartsArgumentsSchema {
+  readonly type: 'object';
+  readonly description: string;
+  readonly properties: {
+    readonly nodeId: ArgumentSchema;
+    readonly indices: {
+      readonly type: 'array';
+      readonly description: string;
+      readonly items: {
+        readonly type: 'integer';
+        readonly description: string;
+        readonly minimum: number;
+        readonly maximum: number;
+      };
+    };
+  };
+  readonly required: readonly (keyof SetCaptionPageStartsArguments)[];
   readonly additionalProperties: false;
 }
 
@@ -3822,7 +3860,7 @@ export const setTransitionEasingArgumentsSchema: SetTransitionEasingArgumentsSch
 const CAPTIONS_ID = 'The stable ID of a captions node.';
 
 const WORD =
-  'A word is {text, startUs, durationUs}: text is at least one character and no white space; startUs is the scene time, in integer microseconds, at which it is spoken, and durationUs how long, at least 1. A word starts no earlier than the word before it ends. Words are in scene time, like keyframes: moving the node moves them, trimming it does not.';
+  'A word is {text, startUs, durationUs, pageStart}: text is at least one character and no white space; startUs is the scene time, in integer microseconds, at which it is spoken, and durationUs how long, at least 1; pageStart true starts a new page at the word, false lets it join the page. A word starts no earlier than the word before it ends. Words are in scene time, like keyframes: moving the node moves them, trimming it does not.';
 
 /** The JSON Schema of the arguments of `SetCaptionWords` (D57.5): the words are the document's to judge. */
 export const setCaptionWordsArgumentsSchema: SetCaptionWordsArgumentsSchema = deepFreeze({
@@ -3855,6 +3893,28 @@ export const setCaptionWordArgumentsSchema: SetCaptionWordArgumentsSchema = deep
     word: { type: 'object', description: `The complete new word. ${WORD}` },
   },
   required: ['nodeId', 'index', 'word'],
+  additionalProperties: false,
+});
+
+/** The JSON Schema of the arguments of `SetCaptionPageStarts` (D102). */
+export const setCaptionPageStartsArgumentsSchema: SetCaptionPageStartsArgumentsSchema = deepFreeze({
+  type: 'object',
+  description: 'Sets which words of a captions node start a page; no text and no time changes.',
+  properties: {
+    nodeId: { type: 'string', description: CAPTIONS_ID, minLength: 1 },
+    indices: {
+      type: 'array',
+      description:
+        "The indices of the words that start a page, strictly ascending, each a word of the node's words from 0; every other word starts none, and an empty list leaves the pages to the filling of lines alone.",
+      items: {
+        type: 'integer',
+        description: "The index of a word in the node's words, from 0.",
+        minimum: 0,
+        maximum: Number.MAX_SAFE_INTEGER,
+      },
+    },
+  },
+  required: ['nodeId', 'indices'],
   additionalProperties: false,
 });
 
@@ -6423,6 +6483,47 @@ export function parseSetCaptionWord(value: unknown): SetCaptionWordCommand {
     nodeId,
     index,
     word: dataOf(fields['word'], 'word'),
+  });
+}
+
+/**
+ * The fields of a `SetCaptionPageStarts` (D102): the indices are safe integers
+ * from 0, strictly ascending, never rounded (D39.2). Whether each names a word
+ * depends on the document, so that is decided when the command is applied.
+ */
+export function parseSetCaptionPageStarts(value: unknown): SetCaptionPageStartsCommand {
+  const fields = fieldsOf(
+    value,
+    ['type', 'nodeId', 'indices'],
+    'The command `SetCaptionPageStarts`',
+  );
+  const nodeId = nodeIdOf(fields);
+  const indices: unknown = fields['indices'];
+  if (!Array.isArray(indices)) {
+    throw new EditorError('invalid-argument', '`indices` must be an array of word indices.');
+  }
+  const parsed = (indices as readonly unknown[]).map((index, at) => {
+    if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0) {
+      throw new EditorError(
+        'invalid-argument',
+        `\`indices/${String(at)}\` must be a safe integer from 0, not ${typeof index === 'number' ? String(index) : typeof index}.`,
+      );
+    }
+    return index === 0 ? 0 : index;
+  });
+  parsed.forEach((index, at) => {
+    const previous = parsed[at - 1];
+    if (previous !== undefined && index <= previous) {
+      throw new EditorError(
+        'invalid-argument',
+        `\`indices\` must be strictly ascending: ${String(index)} follows ${String(previous)}.`,
+      );
+    }
+  });
+  return Object.freeze({
+    type: 'SetCaptionPageStarts',
+    nodeId,
+    indices: Object.freeze(parsed),
   });
 }
 
