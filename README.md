@@ -96,8 +96,8 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D102, with no D98 in the log; all accepted except D10, superseded by
-  D37, and D79, D81, D97, D101, and D102, proposed)
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D103, with no D98 in the log; all accepted except D10, superseded by
+  D37, and D79, D81, D97, D101, D102, and D103, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
 - [`docs/spike/report.md`](docs/spike/report.md) — what the spike proved, with
