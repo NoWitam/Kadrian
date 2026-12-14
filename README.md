@@ -74,7 +74,10 @@ to the page faster with the same bytes. PR-123 lets a word of captions start
 a page in schema `0.37` (D102, proposed): `pageStart` on the word, the command
 `SetCaptionPageStarts`, and its tool, `set_caption_page_starts`, so that a
 host breaks the pages where a thought ends rather than where a line fills;
-PR-124 releases it as `v0.20.0`.
+PR-124 releases it as `v0.20.0`. PR-126 starts the layout facts of a rendered
+frame (D103, KL1): the runtime build reads, after a frame's capture, where each
+node lies, what cuts or covers it, and the lines of its text, for the
+Producer's job of KL2.
 Schema `0.37` with its forward migrations from `0.1` to `0.36`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each

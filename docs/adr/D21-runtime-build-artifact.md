@@ -4,6 +4,7 @@
 - Amended by: PR-16 (D36) on 2026-09-27 at the owner's request, 21.4 (`mount` takes the host's
   Custom HTML policy)
 - Amended by: PR-55b (D77) on 2026-11-10: the runtime build carries the core of template instantiation, which elements need at render time; `instantiateTemplate` itself stays out (D77.3)
+- Amended by: PR-126 (D103) on 2026-12-14: 21.4: the page contract gains `KadrionRuntime.layoutFacts(root, document, timeUs, host)`, which validates the document, evaluates it at `timeUs`, and reads the layout facts of the tree that `frame` rendered, after its capture, without writing anything; the host lends what it lends `frame` and the computed styles of the render page's window (D103.1, KL1)
 - Date: 2026-09-22
 - Supersedes: —
 - Related: D10, D11, D12, D14, D19, D20, [specification](../spike/vertical-spike.md)

@@ -10,6 +10,15 @@
   `KadrionRuntime.layoutFacts`, from KL1), D23 (23.3: a second pair of
   messages, `kadrion:layout` and `kadrion:layout-reply`, from KL3), and D78
   (78.1: the shell answers `kadrion:layout` itself, from KL3)
+- Amended by: PR-126 on 2026-12-14 (KL1), from its measurements in the pinned
+  Chromium, for the owner's review: D103.1: `layoutFacts` takes a
+  `LayoutHost`, the host of `frame` with `computedStyle(element)` besides,
+  since the guardrail of D24 keeps `getComputedStyle` out of the renderer;
+  `id` is the node's document ID and `path` the instances around it, because
+  `data-kadrion-node` holds the whole path inside an instance (D76), not one
+  ID twice as the Context says; a shape's path cuts nothing, since its box is
+  hit-tested like every other (D103.8); D103.8: the pinned Chromium does not
+  apply a CSS mask in its hit test, so the paragraph stands
 - Related: D05, D12, D19, D25, D26, D27, D29, D36, D45, D48, D60, D65, D75,
   D76, D82, D83, D86, D91, D95, D101, D102
 

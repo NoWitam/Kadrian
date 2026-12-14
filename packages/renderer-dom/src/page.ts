@@ -1,8 +1,8 @@
 /**
  * The entry point inside the page, and the entry of the runtime build artifact
  * (D21): `KadrionRuntime.load` (D27.1), `KadrionRuntime.mount`,
- * `KadrionRuntime.render`, `KadrionRuntime.synchronize` (D23.5), and
- * `KadrionRuntime.frame` (D25.3). A
+ * `KadrionRuntime.render`, `KadrionRuntime.synchronize` (D23.5),
+ * `KadrionRuntime.frame` (D25.3), and `KadrionRuntime.layoutFacts` (D103.1). A
  * document that reaches the page as JSON or through `postMessage` has no brand,
  * so every call takes it as `unknown` and
  * validates it (D19). `load` and `mount` also take the host's Custom HTML
@@ -18,6 +18,7 @@ import { validateComposition, type Clear, type ValidationError } from '@kadrion/
 
 import { checkAssetUrls, type AssetUrls } from './assets.js';
 import { measureFonts, readFontMetrics } from './fonts.js';
+import { measureLayout, type LayoutHost, type NodeLayout } from './layout-facts.js';
 import { pageAssets, registerFonts, type FontHost } from './load.js';
 import { mountComposition, mountMeasured } from './mount.js';
 import { mountOptions } from './policy.js';
@@ -158,5 +159,38 @@ export function frame(
     Promise.all([synchronizeCustomHtml(root, state, host), awaitMediaReady(root)]).then(() => {
       resolve({ ok: true });
     }, reject);
+  });
+}
+
+export type LayoutFactsResult =
+  | { readonly ok: true; readonly nodes: readonly NodeLayout[] }
+  | { readonly ok: false; readonly errors: readonly ValidationError[] };
+
+/**
+ * The layout facts of the frame at `timeUs` (D103.1, D103.2): validates
+ * `document`, evaluates it at `timeUs` with the fonts the stage holds, as
+ * `synchronize` does, and reads the tree that `frame` wrote for that instant,
+ * after its capture; call it with the same document and time, and the same
+ * host, with the computed styles of the render page's window besides
+ * (`LayoutHost`). It writes nothing. Resolves with every node of the state but
+ * a matte, in the order of paint; an invalid document yields its errors, and a
+ * tree that is not the state's, or a time outside the composition, rejects.
+ * The runs of text of Custom HTML are `null` (KL1 of D103.7).
+ */
+export function layoutFacts(
+  root: Element,
+  document: unknown,
+  timeUs: number,
+  host: LayoutHost,
+): Promise<LayoutFactsResult> {
+  // The executor runs synchronously; a check that throws in it rejects the promise.
+  return new Promise<LayoutFactsResult>((resolve) => {
+    const result = validateComposition(document);
+    if (!result.ok) {
+      resolve({ ok: false, errors: result.errors });
+      return;
+    }
+    const state = evaluateComposition(result.composition, timeUs, readFontMetrics(root));
+    resolve({ ok: true, nodes: measureLayout(root, state, host) });
   });
 }

@@ -148,6 +148,12 @@ first, so that the schema step only wires what is already proven.
 |    65 | PR-122 | D101 in the host guide and `v0.19.1`                         | —      | —             | —           | —   | S    |
 |    66 | PR-123 | D102: a word of captions starts a page, schema `0.37`        | `0.37` | yes           | yes         | yes | M    |
 |    67 | PR-124 | D102 in the host guide and `v0.20.0`                         | —      | —             | —           | —   | S    |
+|    68 | PR-125 | D103 and its roadmap rows (documents only)§                  | —      | —             | —           | —   | S    |
+|    69 | PR-126 | D103 KL1: layout facts in the render page§                   | —      | yes           | yes         | yes | M    |
+|    70 | PR-127 | D103 KL2: `inspectLayout` and `layout-facts`§                | —      | —             | —           | —   | M    |
+|    71 | PR-128 | D103 KL3: runs of text of Custom HTML§                       | —      | yes           | yes         | yes | M    |
+|    72 | PR-129 | D103 KL4: pixel statistics of regions§                       | —      | —             | —           | —   | M    |
+|    73 | PR-130 | D103 KL5: the host guide and `v0.21.0`§                      | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -162,6 +168,12 @@ pinned run is the evidence (D86).
 rule; it measures in the pinned container, and its pinned run is the evidence
 (D99.11). If its measurement stays as a pinned file, `REQUIRED_PINNED_FILES`
 grows in its diff.
+
+§ Outside the plan of D82: PR-125 to PR-130 are the pull requests of
+[D103](../adr/D103-layout-facts-of-a-rendered-frame.md) (layout facts of a
+rendered frame), KL1 to KL5 of D103.7, which add no edit of a clip and change
+no schema. The owner placed them after PR-124 (question 5 of D103) and
+approves each on its own; the numbers of PR-127 to PR-130 are planned.
 
 PR-64 to PR-68 are the pull requests of
 [D83](../adr/D83-a-text-frame-and-lines-measured-from-the-font.md) (a text
@@ -1404,6 +1416,39 @@ a line fills, not where a thought ends.
   package at `0.20.0` for the release `v0.20.0`, whose tag the owner pushes
   from `main` after this PR merges.
 
+### PR-125 to PR-130 — layout facts of a rendered frame: D103
+
+[D103](../adr/D103-layout-facts-of-a-rendered-frame.md) (accepted by the owner
+on 2026-12-14 with its five recommendations) joined after `v0.20.0`, outside
+the plan of D82: a host checks the composition of a frame (text cut off,
+captions over another element, low contrast) from the frame Kadrion renders.
+
+- **PR-125**: D103 (documents only).
+- **PR-126** (KL1): `layout-facts.ts` in `@kadrion/renderer-dom` and
+  `KadrionRuntime.layoutFacts` in the page entry (D21 amended): for every node
+  of the state but a matte, in the order of paint, its quad and box, effective
+  opacity, coverage on a grid of 8 × 8 by `elementsFromPoint`, and for a text
+  and captions its size in pixels, colour, lines, words, and highlight; the
+  runs of text of Custom HTML are `null`. The host lends the computed styles of
+  the render page's window, as it lends the timer (D24 keeps
+  `getComputedStyle` out of the renderer). The types `NodeLayout`,
+  `NodeCoverage`, `LayoutRect`, `ElementTextRuns`, and
+  `MAX_ELEMENT_TEXT_RUNS` join the public surface. A new pinned file,
+  `tests/pinned/layout-facts.pinned.test.ts`, joins `REQUIRED_PINNED_FILES`.
+  It changes the runtime build and the Player's dist tree, so Q14 reopens and
+  the parity records are produced again in the pinned container; no golden
+  PNG changes.
+- **PR-127** (KL2): the agent's call, `RenderSession.layout`, `inspectLayout`
+  without regions, the limits, `layout-request-invalid`, and the job
+  `kadrion layout-facts`.
+- **PR-128** (KL3): the messages `kadrion:layout` and `kadrion:layout-reply`,
+  the shell's listener, and the mapping of the runs; the runtime build changes
+  again.
+- **PR-129** (KL4): `png.ts`, the statistics of regions, `regionsDocument`,
+  `--regions`, and `--regions-composition`.
+- **PR-130** (KL5): the host guide (a task "Check the layout of a frame"), the
+  README, and every package at `0.21.0` for the release `v0.21.0`.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1493,6 +1538,12 @@ a line fills, not where a thought ends.
   renderer's `base64`) without changing any rendered byte, so Q14 reopens and
   parity is measured again; every golden PNG file keeps its bytes, and the
   golden manifests change in `render.runtime.contentHash` alone.
+- PR-126 and PR-128 (D103, KL1 and KL3) change the runtime build and the
+  Player's dist tree without changing any rendered byte (`layoutFacts` writes
+  nothing, and only the Producer's agent calls it), so Q14 reopens and parity
+  is measured again in each; every golden PNG file keeps its bytes, and the
+  golden manifests change in `render.runtime.contentHash` alone. PR-126 adds
+  a pinned file, so `REQUIRED_PINNED_FILES` grows in its diff.
 
 ## Debts carried into this phase
 
