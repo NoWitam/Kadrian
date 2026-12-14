@@ -173,7 +173,7 @@ grows in its diff.
 [D103](../adr/D103-layout-facts-of-a-rendered-frame.md) (layout facts of a
 rendered frame), KL1 to KL5 of D103.7, which add no edit of a clip and change
 no schema. The owner placed them after PR-124 (question 5 of D103) and
-approves each on its own; the numbers of PR-127 to PR-130 are planned.
+approves each on its own.
 
 PR-64 to PR-68 are the pull requests of
 [D83](../adr/D83-a-text-frame-and-lines-measured-from-the-font.md) (a text
@@ -1460,8 +1460,11 @@ captions over another element, low contrast) from the frame Kadrion renders.
   `layoutRegions` (256), `regionsDocument` and the transparent clear measured
   in a second render session over white, `--regions`, and
   `--regions-composition`. The runtime build does not change.
-- **PR-130** (KL5): the host guide (a task "Check the layout of a frame"), the
-  README, and every package at `0.21.0` for the release `v0.21.0`.
+- **PR-130** (KL5): the host guide (section 16, "Check the layout of a
+  frame", and the step from `v0.20.0`), the README, the host flow (which runs
+  `layout-facts` with one region on the tarballs of the release), and every
+  package at `0.21.0` for the release `v0.21.0`, whose tag the owner pushes
+  from `main` after this PR merges.
 
 ## Impact on Q14, parity, and golden frames
 
@@ -1599,4 +1602,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it. D103 joined after `v0.20.0`, outside the plan of D82; PR-130 sets every package to `0.21.0`, and the owner pushes the tag `v0.21.0` from `main` after it.

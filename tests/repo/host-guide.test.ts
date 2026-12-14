@@ -26,7 +26,7 @@ describe('the host guide (PR-43)', () => {
 
   it('names an ADR in every task, and every ADR it links is accepted', () => {
     const sections = guide.split(/^## \d+\. /m).slice(1);
-    expect(sections).toHaveLength(16);
+    expect(sections).toHaveLength(17);
     for (const section of sections) {
       expect(section, section.split('\n')[0]).toContain('**Authority:**');
     }
@@ -53,6 +53,7 @@ describe('the host guide (PR-43)', () => {
       ['Render in jobs and join', "'join'"],
       ['Export in one pass', "'export'"],
       ['Render a still', "'render-still'"],
+      ['Check the layout of a frame', "'layout-facts'"],
     ] as const;
     let at = -1;
     for (const [heading, call] of order) {

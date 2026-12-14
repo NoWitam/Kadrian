@@ -81,7 +81,8 @@ reads them in the Producer after each capture, `inspectLayout`, and its job,
 `kadrion layout-facts`; PR-128 (KL3) adds the runs of text a Custom HTML
 element draws, which its shell reports on `kadrion:layout`; PR-129 (KL4) the
 pixel statistics of regions a host names (luma percentiles and mean colour),
-on the frame or on a document it derives.
+on the frame or on a document it derives; PR-130 (KL5) adds the task to the
+host guide and the host flow, and releases it as `v0.21.0`.
 Schema `0.37` with its forward migrations from `0.1` to `0.36`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -1637,12 +1638,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.20.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.20.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.20.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.20.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
   }
 }
 ```

@@ -36,7 +36,8 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
 13. [Render in jobs and join](#13-render-in-jobs-and-join)
 14. [Export in one pass](#14-export-in-one-pass)
 15. [Render a still](#15-render-a-still)
-16. [Run, limit, and cancel jobs](#16-run-limit-and-cancel-jobs)
+16. [Check the layout of a frame](#16-check-the-layout-of-a-frame)
+17. [Run, limit, and cancel jobs](#17-run-limit-and-cancel-jobs)
 
 ## 1. Install a release
 
@@ -82,6 +83,14 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.20.0`:** `v0.21.0` keeps schema `0.37`, so a saved document
+  loads as it is, with no step, and every frame renders as before. What is
+  new: the layout facts of rendered frames, `inspectLayout` and the job
+  `kadrion layout-facts` (section 16, D103), and a second pair of messages of
+  the Custom HTML protocol, `kadrion:layout` and `kadrion:layout-reply`,
+  which the element's shell answers itself; an element's own script needs
+  no change. The runtime build has a new `contentHash`, which the host reads
+  from the `.json` it serves beside the build (section 3).
 - **From `v0.19.1`:** `v0.20.0` moves the schema to `0.37`. A saved
   document of `0.36` takes one step, which writes `"pageStart": false` after
   the `durationUs` of every word of every captions node, also in a
@@ -1292,7 +1301,43 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D28](../adr/D28-producer-frame-capture.md),
   [D89](../adr/D89-stills-a-larger-canvas-transparency-and-flip.md).
 
-## 16. Run, limit, and cancel jobs
+## 16. Check the layout of a frame
+
+- **Call:** `kadrion layout-facts --composition <file> --assets <file> --out
+  <dir> --times <t,…> [--regions <file>] [--regions-composition <file>]`, or
+  `inspectLayout({ document, resolveAsset, timesUs, regions?,
+  regionsDocument? })`. It renders each time as `render-frames` does and
+  writes `layout-facts.json`: `{ factsVersion, manifest, instants }`, each
+  instant `{ timeUs, frame, frameSha256, nodes, regions }`, in canonical
+  JSON. `frameSha256` is the hash `render-frames` writes for that time, so
+  keep it with the facts and show the picture they describe.
+- **What a node tells:** its `paintOrder`, `drawn`, `quad` and `box` in frame
+  pixels, `effectiveOpacity`, `masked`, and `coverage` from a hit test of 8 × 8
+  points of its box (`outsideFrame`, `cut`, `covered` with `coveredBy`,
+  `visibleShare`); a text and captions their `fontPx`, `color`, and `lines`,
+  captions their `page`, `spokenWord`, `words`, and `highlight`; Custom HTML
+  its `textRuns`, which its own shell reports (`ok`, `no-reply`, or
+  `invalid-reply`). The runs are the element's word: never rely on them for
+  safety. A node inside an instance has its document `id` and the `path` of
+  the instances around it.
+- **Regions:** a JSON list of `{ timeUs, x, y, width, height }` in whole frame
+  pixels at times of `--times`; each answers `lumaP10`, `lumaP50`, `lumaP90`
+  (luma `0.2126 R + 0.7152 G + 0.0722 B`, by nearest rank) and `meanRgb`, to
+  0.01, on the picture `export` encodes: a transparent clear is measured over
+  white. To read the background behind text, derive a document without the
+  text and pass it as `--regions-composition`; its frames are rendered and
+  measured, never returned.
+- **What it does not do:** it judges nothing. Whether a text is cut, too
+  small, over a face, or of low contrast is the host's rule on these facts.
+  Compare facts only under one runtime hash, which the manifest names.
+- **Errors:** those of `render-frames`, `layout-request-invalid` (a region not
+  in whole pixels inside the canvas, of no area, or at a time not measured;
+  a regions composition of another canvas, frame rate, or duration), and
+  `limit-exceeded` naming `layoutInstants` (64), `layoutRegions` (256), or
+  `layoutNodes` (512). `maxFrames` counts the frames of the regions' own pass.
+- **Authority:** [D103](../adr/D103-layout-facts-of-a-rendered-frame.md).
+
+## 17. Run, limit, and cancel jobs
 
 - **Standard output:** JSON lines only: `start`, `frame`, `segment`, `file`,
   the `segment-keys` line of `segment-keys` and the `check` line of
