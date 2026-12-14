@@ -8,6 +8,7 @@
  */
 import {
   RENDER_PAGE_FRAME_STYLE,
+  type NodeLayout,
   RENDER_PAGE_SANDBOX,
   RenderError,
   fontFamily,
@@ -141,6 +142,11 @@ interface AgentWindow {
     stats(): { loads: number; frames: number };
     imageSize(mediaType: string, base64: string): Promise<{ width: number; height: number } | null>;
     mark(top: number): number | null;
+    layoutFacts(
+      timeUs: number,
+      requestId: number,
+      ackTimeoutMs: number,
+    ): Promise<Outcome & { readonly nodes: readonly NodeLayout[] | null }>;
   };
 }
 
@@ -175,6 +181,12 @@ export interface RenderSession {
     timeUs: number,
     videoFrames?: readonly NodeVideoFrame[],
   ): Promise<Uint8Array>;
+  /**
+   * The layout facts of the frame `frame` captured last (D103.2), read in the
+   * render page without writing to it; the documents of the Custom HTML frames
+   * are checked again after it (D29.7). Called before any frame: `page-error`.
+   */
+  layout(timeUs: number): Promise<readonly NodeLayout[]>;
   /** How often the agent was asked to load and to render, for the tests of D28.4. */
   stats(): Promise<{ loads: number; frames: number }>;
   /** How many frames of the page run in a process of their own (measured, D28). */
@@ -282,6 +294,8 @@ export async function openRenderSession(options: RenderSessionOptions): Promise<
     attempts.push({ url: request.url(), frame });
   };
   let loaded = false;
+  /** The frame `frame` captured last: `layout` reads the facts of that instant, with its index as the request ID. */
+  let captured: { readonly index: number; readonly timeUs: number } | null = null;
   /** The documents of the Custom HTML frames at the first frame (D29.7). */
   let baseline: ReadonlyMap<string, FrameDocument> | null = null;
   // Closed once: a cancelled job closes the page while a call is in flight (D48.2).
@@ -463,7 +477,32 @@ export async function openRenderSession(options: RenderSessionOptions): Promise<
         const png = await captureAs(page, options.width, options.height, capture, clear);
         await sameDocuments();
         noRequests();
+        captured = { index, timeUs };
         return png;
+      },
+      async layout(timeUs) {
+        if (captured === null || captured.timeUs !== timeUs) {
+          throw new ProducerError(
+            'page-error',
+            `The layout facts of ${String(timeUs)} are read after that frame is captured (D103.2).`,
+          );
+        }
+        const outcome = await within(
+          renderFrame.evaluate(
+            ([time, requestId, ack]) =>
+              (window as unknown as AgentWindow).kadrionProducer.layoutFacts(time, requestId, ack),
+            [timeUs, captured.index, ackTimeoutMs] as const,
+          ),
+          pageTimeoutMs,
+          'read the layout facts of a frame',
+        );
+        checked(outcome);
+        await sameDocuments();
+        noRequests();
+        if (outcome.nodes === null) {
+          throw new ProducerError('page-error', 'The page gave no layout facts.');
+        }
+        return outcome.nodes;
       },
       stats() {
         return renderFrame.evaluate(() =>
@@ -692,9 +731,18 @@ export async function framesInTurn(
 /** The frame sequence of a browser from `launchChromium`. */
 export function chromiumSequence(
   chromium: LaunchedChromium,
-  options: RenderTimeouts & Pick<JobOptions, 'signal'> & Pick<RenderSessionOptions, 'capture'>,
+  options: RenderTimeouts &
+    Pick<JobOptions, 'signal'> &
+    Pick<RenderSessionOptions, 'capture'> & {
+      /**
+       * Called with the session after each frame is captured and before it is
+       * delivered: the layout facts of `inspectLayout` read the page there (D103.2).
+       */
+      readonly afterCapture?: (session: RenderSession, frame: GridFrame) => Promise<void>;
+    },
 ): FrameSequence {
-  const { ackTimeoutMs, pageTimeoutMs, presentationTimeoutMs, signal, capture } = options;
+  const { ackTimeoutMs, pageTimeoutMs, presentationTimeoutMs, signal, capture, afterCapture } =
+    options;
   return async (prepared, frames, deliver) => {
     const { composition, assets, runtime, videos } = prepared;
     throwIfCancelled(signal);
@@ -724,7 +772,11 @@ export function chromiumSequence(
       await framesInTurn(
         frames,
         source,
-        (index, timeUs, videoFrames) => session.frame(index, timeUs, videoFrames),
+        async (index, timeUs, videoFrames) => {
+          const png = await session.frame(index, timeUs, videoFrames);
+          await afterCapture?.(session, { index, timeUs });
+          return png;
+        },
         deliver,
         signal,
       );

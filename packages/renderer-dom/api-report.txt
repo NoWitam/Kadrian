@@ -30,6 +30,26 @@ export type CustomHtmlPolicy = {
     readonly mode: 'trusted';
 };
 
+---- ElementTextRuns (type only)
+export interface ElementTextRuns {
+    readonly source: 'element';
+    readonly status: 'ok' | 'no-reply' | 'invalid-reply';
+    readonly runs: readonly {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+        readonly fontPx: number;
+        readonly color: readonly [
+            number,
+            number,
+            number,
+            number
+        ] | null;
+    }[];
+    readonly truncated: boolean;
+}
+
 ---- FontHost (type only)
 export interface FontHost {
     readonly createFont?: (family: string, bytes: ArrayBuffer) => LoadableFont;
@@ -44,6 +64,14 @@ export interface ImageSize {
     readonly height: number;
 }
 
+---- LayoutRect (type only)
+export interface LayoutRect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
 ---- LoadableFont (type only)
 export interface LoadableFont {
     load(): Promise<unknown>;
@@ -54,6 +82,9 @@ export declare const MAX_CUSTOM_HTML_ASSET_BYTES: number;
 
 ---- MAX_CUSTOM_HTML_ELEMENT_BYTES
 export declare const MAX_CUSTOM_HTML_ELEMENT_BYTES: number;
+
+---- MAX_ELEMENT_TEXT_RUNS
+export declare const MAX_ELEMENT_TEXT_RUNS: number;
 
 ---- MEDIA_TYPE
 export declare const MEDIA_TYPE: RegExp;
@@ -70,6 +101,66 @@ export interface MessageTarget {
 ---- MountOptions (type only)
 export interface MountOptions {
     readonly customHtml: CustomHtmlPolicy;
+}
+
+---- NodeCoverage (type only)
+export interface NodeCoverage {
+    readonly outsideFrame: number;
+    readonly cut: number;
+    readonly covered: number;
+    readonly visibleShare: number;
+    readonly coveredBy: readonly {
+        readonly id: string;
+        readonly path: readonly string[];
+        readonly share: number;
+    }[];
+}
+
+---- NodeLayout (type only)
+export interface NodeLayout {
+    readonly id: string;
+    readonly type: NodeState['type'];
+    readonly path: readonly string[];
+    readonly paintOrder: number;
+    readonly drawn: boolean;
+    readonly quad: readonly [
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        }
+    ] | null;
+    readonly box: LayoutRect | null;
+    readonly effectiveOpacity: number;
+    readonly masked: 'mask' | 'matte' | null;
+    readonly coverage: NodeCoverage | null;
+    readonly fontPx?: number | null;
+    readonly color?: readonly [
+        number,
+        number,
+        number,
+        number
+    ] | null;
+    readonly lines?: readonly LayoutRect[] | null;
+    readonly page?: number | null;
+    readonly spokenWord?: number | null;
+    readonly words?: readonly {
+        readonly index: number;
+        readonly rect: LayoutRect;
+    }[] | null;
+    readonly highlight?: LayoutRect | null;
+    readonly textRuns?: ElementTextRuns | null;
 }
 
 ---- PageAsset (type only)

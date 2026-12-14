@@ -74,7 +74,15 @@ to the page faster with the same bytes. PR-123 lets a word of captions start
 a page in schema `0.37` (D102, proposed): `pageStart` on the word, the command
 `SetCaptionPageStarts`, and its tool, `set_caption_page_starts`, so that a
 host breaks the pages where a thought ends rather than where a line fills;
-PR-124 releases it as `v0.20.0`.
+PR-124 releases it as `v0.20.0`. PR-126 starts the layout facts of a rendered
+frame (D103, KL1): the runtime build reads, after a frame's capture, where each
+node lies, what cuts or covers it, and the lines of its text; PR-127 (KL2)
+reads them in the Producer after each capture, `inspectLayout`, and its job,
+`kadrion layout-facts`; PR-128 (KL3) adds the runs of text a Custom HTML
+element draws, which its shell reports on `kadrion:layout`; PR-129 (KL4) the
+pixel statistics of regions a host names (luma percentiles and mean colour),
+on the frame or on a document it derives; PR-130 (KL5) adds the task to the
+host guide and the host flow, and releases it as `v0.21.0`.
 Schema `0.37` with its forward migrations from `0.1` to `0.36`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -97,7 +105,7 @@ are those of the spike and may still change.
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
 - [`docs/adr`](docs/adr/README.md) — decision log (D01–D103, with no D98 in the log; all accepted except D10, superseded by
-  D37, and D79, D81, D97, D101, D102, and D103, proposed)
+  D37, and D79, D81, D97, D101 and D102, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
 - [`docs/spike/report.md`](docs/spike/report.md) — what the spike proved, with
@@ -1630,12 +1638,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.20.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.20.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.20.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.20.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
   }
 }
 ```

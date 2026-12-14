@@ -14,6 +14,7 @@
 - Amended by: PR-98 (D92) on 2026-11-26, in force from PR-99: 48.1: the job `segment-keys`, which renders nothing and prints the line `segment-keys` (keys `keyVersion` and `segments`) before its `done` with `manifest: null` (D92.1)
 - Amended by: PR-98 (D92) on 2026-11-26, in force from PR-100: 48.5: `estimate` takes the spans of D92.2 (`--spans-us`), and `segments` counts the segments of every span; 48.4: `join` takes the limits of a document only with `--composition` (D92.2, D92.3)
 - Amended by: PR-101 (D93) on 2026-11-26: 48.1: the job `check-custom-html`, which writes no file and prints the line `check` (keys `nodeId`, `findings`, `render`, and `ok`) before its `done` with `manifest: null`; it exits 0 whether `ok` is true or false (D93.1)
+- Amended by: PR-127 (D103) on 2026-12-14, with PR-129: 48.1: the job `layout-facts`, which renders the frame times of `--times` and writes `layout-facts.json`, the `LayoutResult` of `inspectLayout` in canonical JSON, as its one file and its manifest; `--regions` and `--regions-composition` from PR-129; 48.4: the limits `layoutInstants`, `layoutRegions`, and `layoutNodes`, and `maxFrames` counts the frames of the regions' own pass (D103.3, D103.5)
 - Related: D04, D06, D12, D26, D28, D29, D47,
   [roadmap of phase three](../roadmap/phase-3.md) PR-25b
 

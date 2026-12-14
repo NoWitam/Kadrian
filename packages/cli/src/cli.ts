@@ -25,6 +25,9 @@
  *                  [--segment-frames <n>] [--grid-from-us <t> --grid-to-us <t>]
  *                  [--min-segment-frames <n>] [--spans-us <t,…>]
  *   kadrion check-custom-html --composition <file> --assets <file> --node-id <id> [--samples <n>]
+ *   kadrion layout-facts --composition <file> --assets <file> --out <dir> --times <t,…>
+ *                  [--regions <file>] [--regions-composition <file>]
+ *                  [--ffmpeg <path>] [--ffprobe <path>]
  *   kadrion migrate <file> (--out <file> | --check)
  *   kadrion fetch-ffmpeg --dir <dir>
  *   kadrion doctor [--ffmpeg <path>] [--ffprobe <path>]
@@ -72,6 +75,12 @@
  * findings of its html and the render check of the Producer in the pinned
  * Chromium, which it launches itself, and prints the report of the tool
  * `check_custom_html` in one `check` line before its `done` (D93).
+ * `layout-facts` renders frame times as `render-frames` does and writes the
+ * layout facts of each (D103.3): `layout-facts.json`, the `LayoutResult` of
+ * `inspectLayout` in canonical JSON, with the SHA-256 of every frame's PNG and
+ * no PNG; `--regions` names a JSON list of regions `{ timeUs, x, y, width,
+ * height }` whose pixel statistics each instant answers, and
+ * `--regions-composition` a derived document they are measured on (D103.5).
  * `migrate` reads one saved document, reports the versions it passed through,
  * and writes it in the current version to `--out`, or with `--check` writes
  * nothing and exits 6 when the document is not current (D43, amended by PR-41).
@@ -101,6 +110,7 @@ import {
   exportMp4,
   FFMPEG_SHA256,
   FFPROBE_SHA256,
+  inspectLayout,
   JOB_LIMITS,
   joinSegments,
   launchChromium,
@@ -128,6 +138,9 @@ import {
   type JoinRequest,
   type JoinResult,
   type JobLimits,
+  type LayoutRegion,
+  type LayoutRequest,
+  type LayoutResult,
   type LaunchedChromium,
   type ProgressEvent,
   type RenderRequest,
@@ -191,6 +204,7 @@ export const JOB_COMMANDS = [
   'estimate',
   'segment-keys',
   'check-custom-html',
+  'layout-facts',
   'migrate',
 ] as const;
 
@@ -239,6 +253,7 @@ export const USAGE = [
   '       kadrion estimate --composition <file> --assets <file> --preset <1080p|720p> [--samples <n>] [--segment-frames <n>] [--grid-from-us <t> --grid-to-us <t>] [--min-segment-frames <n>] [--spans-us <t,...>] [--budget-ms <ms>] [--ffmpeg <path>] [--ffprobe <path>]',
   '       kadrion segment-keys --composition <file> --assets <file> --preset <1080p|720p> [--segment-frames <n>] [--grid-from-us <t> --grid-to-us <t>] [--min-segment-frames <n>] [--spans-us <t,...>]',
   '       kadrion check-custom-html --composition <file> --assets <file> --node-id <id> [--samples <n>]',
+  '       kadrion layout-facts --composition <file> --assets <file> --out <dir> --times <t,...> [--regions <file>] [--regions-composition <file>] [--ffmpeg <path>] [--ffprobe <path>]',
   '       kadrion migrate <file> (--out <file> | --check)',
   '       kadrion fetch-ffmpeg --dir <dir>',
   '       kadrion doctor [--ffmpeg <path>] [--ffprobe <path>]',
@@ -256,6 +271,7 @@ export interface CliIo {
 }
 
 export type Render = (request: RenderRequest) => Promise<RenderResult>;
+export type InspectLayout = (request: LayoutRequest) => Promise<LayoutResult>;
 export type Export = (request: ExportRequest) => Promise<ExportResult>;
 export type RenderRange = (request: SegmentsRequest) => Promise<SegmentsResult>;
 export type RenderAudio = (request: AudioRequest) => Promise<AudioResult>;
@@ -296,6 +312,7 @@ export interface CliHosts {
   readonly segmentKeys: SegmentKeysHost;
   readonly measureFonts: MeasureFonts;
   readonly checkCustomHtml: CheckCustomHtml;
+  readonly inspectLayout: InspectLayout;
   readonly launchChromium: LaunchBrowser;
   readonly fetchFfmpeg: FetchFfmpeg;
   readonly doctor: Doctor;
@@ -492,6 +509,85 @@ async function renderCommand(args: readonly string[], job: Job): Promise<number>
 
 /** The manifest of `render-frames` in its directory (D28.8). */
 export const RENDER_MANIFEST_NAME = 'render-manifest.json';
+
+/** The file of `layout-facts` in its directory (D103.3). */
+export const LAYOUT_FACTS_NAME = 'layout-facts.json';
+
+/** A JSON file the job reads whole, or a usage error naming `what`. */
+async function readJsonFile(file: string, what: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'));
+  } catch (reason) {
+    throw new UsageError(`Cannot read ${what}: ${String(reason)}`);
+  }
+}
+
+/** The regions of `--regions`: a JSON list of objects; the Producer checks each (D103.3). */
+async function readRegions(file: string): Promise<LayoutRegion[]> {
+  const regions = await readJsonFile(file, 'the regions');
+  if (
+    !Array.isArray(regions) ||
+    regions.some((region) => typeof region !== 'object' || region === null || Array.isArray(region))
+  ) {
+    throw new UsageError(
+      '--regions must name a JSON list of regions { timeUs, x, y, width, height }.',
+    );
+  }
+  return regions as LayoutRegion[];
+}
+
+async function layoutFactsCommand(args: readonly string[], job: Job): Promise<number> {
+  const { values } = parseArgs({
+    args: [...args],
+    options: {
+      composition: { type: 'string' },
+      assets: { type: 'string' },
+      out: { type: 'string' },
+      times: { type: 'string' },
+      regions: { type: 'string' },
+      'regions-composition': { type: 'string' },
+      ...FFMPEG_OPTIONS,
+      ...LIMIT_OPTIONS,
+    },
+    strict: true,
+    allowPositionals: false,
+  });
+  const { composition, assets, out, times } = values;
+  const regionsFile = values.regions;
+  const regionsComposition = values['regions-composition'];
+  if (
+    composition === undefined ||
+    assets === undefined ||
+    out === undefined ||
+    times === undefined
+  ) {
+    throw new UsageError('--composition, --assets, --out, and --times are required.');
+  }
+  const timesUs = parseTimes(times);
+  const options = jobOptions(job, values);
+  const inputs = await readInputs(composition, assets);
+  const regions = regionsFile === undefined ? undefined : await readRegions(regionsFile);
+  const regionsDocument =
+    regionsComposition === undefined
+      ? undefined
+      : await readJsonFile(regionsComposition, 'the regions composition');
+  // As `render-frames`: FFmpeg only to decode video nodes (D50.5).
+  const ffmpeg = optionalFfmpegPaths(values, job.hosts);
+  const result = await job.hosts.inspectLayout({
+    ...inputs,
+    timesUs,
+    ...(regions === undefined ? {} : { regions }),
+    ...(regionsDocument === undefined ? {} : { regionsDocument }),
+    ...(ffmpeg === undefined ? {} : { ffmpeg }),
+    ...options,
+  });
+  await mkdir(out, { recursive: true });
+  // The facts are written last, complete, under their final name (D47.6), in canonical JSON (D103.3).
+  await writeComplete(join(out, LAYOUT_FACTS_NAME), canonicalJson(result));
+  job.emit({ event: 'file', file: LAYOUT_FACTS_NAME });
+  job.emit({ event: 'done', manifest: LAYOUT_FACTS_NAME });
+  return EXIT_OK;
+}
 
 /** Writes the manifest of a job last, reports it, and ends the job (D48.1). */
 async function finished(job: Job, out: string, name: string, manifest: unknown): Promise<number> {
@@ -1538,6 +1634,7 @@ const JOBS: Readonly<
   estimate: estimateCommand,
   'segment-keys': segmentKeysCommand,
   'check-custom-html': checkCustomHtmlCommand,
+  'layout-facts': layoutFactsCommand,
   migrate: migrateCommand,
 };
 
@@ -1631,6 +1728,7 @@ export async function runCli(
     segmentKeys: hosts.segmentKeys ?? segmentKeys,
     measureFonts: hosts.measureFonts ?? measuredFontMetrics,
     checkCustomHtml: hosts.checkCustomHtml ?? checkCustomHtml,
+    inspectLayout: hosts.inspectLayout ?? inspectLayout,
     launchChromium: hosts.launchChromium ?? (() => launchChromium()),
     fetchFfmpeg: hosts.fetchFfmpeg ?? fetchFfmpeg,
     doctor: hosts.doctor ?? ((ffmpeg) => runDoctor(ffmpeg)),

@@ -150,6 +150,12 @@ export const NESTED_DOCUMENT_SELECTOR = 'iframe,frame,object,embed,fencedframe,p
 
 /** Protocol version 1 (D23.3, D95.3): what a refused element answers instead of the acknowledgement. */
 export const REFUSED_MESSAGE = 'kadrion:refused';
+/** The most runs of text a Custom HTML element reports (D103.4, from KL3). */
+export const MAX_ELEMENT_TEXT_RUNS: number = 200;
+/** Protocol version 1 (D103.4): what the host posts for the runs of text of an element. */
+export const LAYOUT_MESSAGE = 'kadrion:layout';
+/** Protocol version 1 (D103.4): what the shell answers, with `runs` and `truncated`. */
+export const LAYOUT_REPLY_MESSAGE = 'kadrion:layout-reply';
 
 /**
  * Whether the html declares a shadow root: the parser only reads the attribute
@@ -178,7 +184,8 @@ export function declaresShadowRoot(html: string): boolean {
  *   the author, and a valid time is answered `kadrion:refused` (D95.3). A
  *   failed definition also stops the parser, so the author's html never runs.
  *
- * It declares `PARENT`, `refused`, and `timeOf` for the clock that follows.
+ * It declares `PARENT`, `refused`, `timeOf`, and `ROOTS` (every shadow root
+ * the lock observes, in the order they were attached) for what follows.
  */
 function capabilityLock(): string {
   return [
@@ -205,13 +212,52 @@ function capabilityLock(): string {
     'var observer=new MutationObserver(function(records){for(var i=0;i<records.length;i+=1){var added=apply(addedOf,records[i],[]),count=apply(lengthOf,added,[]);for(var j=0;j<count;j+=1)sweep(added[j])}});',
     'function watch(root){apply(observeFn,observer,[root,{childList:true,subtree:true}])}',
     'watch(doc);',
-    'var attach=Element.prototype.attachShadow;',
-    "if(typeof attach==='function')lock(Element.prototype,'attachShadow',function attachShadow(init){var root=apply(attach,this,[init]);watch(root);return root});",
+    'var attach=Element.prototype.attachShadow,ROOTS=[];',
+    "if(typeof attach==='function')lock(Element.prototype,'attachShadow',function attachShadow(init){var root=apply(attach,this,[init]);watch(root);ROOTS[ROOTS.length]=root;return root});",
     "var KEYS='instanceId,requestId,timeUs,type,version';",
     "function count(n){return typeof n==='number'&&safe(n)&&n>=0}",
     "function timeOf(event){if(apply(sourceOf,event,[])!==PARENT)return null;var data=apply(dataOf,event,[]);if(!data||typeof data!=='object'||isArray(data)||apply(joinFn,apply(sortFn,ownKeys(data),[]),[','])!==KEYS)return null;if(data.type!=='kadrion:time'||data.version!==1||data.instanceId!==INSTANCE||!count(data.requestId)||!count(data.timeUs))return null;return data}",
     `EventTarget.prototype.addEventListener.call(win,'message',function(event){if(!refused)return;apply(stopNow,event,[]);var data=timeOf(event);if(data!==null)PARENT.postMessage({type:'${REFUSED_MESSAGE}',version:1,instanceId:INSTANCE,requestId:data.requestId,timeUs:data.timeUs},'*')},true);`,
     "if(failed&&typeof win.stop==='function')win.stop();",
+  ].join('');
+}
+
+/**
+ * The answer of the shell to `kadrion:layout` (D103.4), registered after the
+ * lock and before any listener of the author's. A valid message from the
+ * parent, of exactly the five keys of D23.3, is stopped before any listener of
+ * the author and answered at once with `kadrion:layout-reply`: the runs of
+ * text of every text node of the document and then of every shadow root the
+ * lock observed, in tree order; a rectangle per line box
+ * (`Range.getClientRects`) clipped to the element's viewport, with the
+ * computed `font-size` times the scale of the transforms of its ancestors
+ * (the square root of the absolute determinant of each), and the computed
+ * `color` as `[r, g, b, a]` (`null` in another form than `rgb()` or
+ * `rgba()`). White space, a text node of no element, and an
+ * empty rectangle are left out; the first `MAX_ELEMENT_TEXT_RUNS` runs, and
+ * `truncated` when there were more. Every intrinsic it calls is captured when
+ * the shell starts (D95.1); one the browser lacks gives no runs. The reply
+ * carries no text.
+ */
+function layoutReply(): string {
+  return [
+    "var vw=getter(win,'innerWidth')||getter(win.Window&&win.Window.prototype,'innerWidth'),vh=getter(win,'innerHeight')||getter(win.Window&&win.Window.prototype,'innerHeight');",
+    'var createRange=Document.prototype.createRange,selectContents=win.Range&&win.Range.prototype.selectNodeContents,rectsOf=win.Range&&win.Range.prototype.getClientRects;',
+    "var styleOf=win.getComputedStyle,valueOf=win.CSSStyleDeclaration&&win.CSSStyleDeclaration.prototype.getPropertyValue,childrenOf=getter(Node.prototype,'childNodes'),parentOf=getter(Node.prototype,'parentElement'),textOf=getter(win.CharacterData&&win.CharacterData.prototype,'data');",
+    "var rectProto=win.DOMRectReadOnly&&win.DOMRectReadOnly.prototype,rectX=getter(rectProto,'x'),rectY=getter(rectProto,'y'),rectW=getter(rectProto,'width'),rectH=getter(rectProto,'height');",
+    "var listProto=win.DOMRectList&&win.DOMRectList.prototype,itemOf=listProto&&listProto.item,sizeOf=getter(listProto,'length');",
+    'var toNumber=parseFloat,finite=isFinite,sqrt=Math.sqrt,abs=Math.abs,least=Math.min,most=Math.max,execFn=RegExp.prototype.exec,splitFn=String.prototype.split;',
+    "function scaleOf(element){var scale=1;for(var at=element;at;at=apply(parentOf,at,[])){var t=apply(valueOf,apply(styleOf,win,[at]),['transform']),m=apply(execFn,/^matrix(3d)?\\(([^)]*)\\)$/,[t]);if(m===null)continue;var n=apply(splitFn,m[2],[',']);for(var i=0;i<n.length;i+=1)n[i]=toNumber(n[i]);scale*=m[1]?sqrt(abs(n[0]*n[5]-n[1]*n[4])):sqrt(abs(n[0]*n[3]-n[1]*n[2]))}return scale}",
+    "function colorOf(text){var m=apply(execFn,/^rgba?\\(([^)]*)\\)$/,[text]);if(m===null)return null;var n=apply(splitFn,m[1],[',']);if(n.length<3||n.length>4)return null;var c=[toNumber(n[0]),toNumber(n[1]),toNumber(n[2]),n.length===4?toNumber(n[3]):1];for(var i=0;i<4;i+=1){if(!finite(c[i]))return null}return c}",
+    'function texts(node,out){var list=apply(childrenOf,node,[]),size=apply(lengthOf,list,[]);for(var i=0;i<size;i+=1){var child=list[i],kind=apply(typeOf,child,[]);if(kind===3)out[out.length]=child;else if(kind===1||kind===11)texts(child,out)}return out}',
+    'function runsOf(){var all=texts(doc,[]);for(var r=0;r<ROOTS.length;r+=1)texts(ROOTS[r],all);var runs=[],truncated=false,W=apply(vw,win,[]),H=apply(vh,win,[]),range=apply(createRange,doc,[]);',
+    'for(var i=0;i<all.length&&!truncated;i+=1){var node=all[i];if(apply(testFn,/^\\s*$/,[apply(textOf,node,[])]))continue;var element=apply(parentOf,node,[]);if(!element)continue;',
+    "var style=apply(styleOf,win,[element]),size=toNumber(apply(valueOf,style,['font-size'])),color=colorOf(apply(valueOf,style,['color']));if(!finite(size))continue;var fontPx=size*scaleOf(element);",
+    'apply(selectContents,range,[node]);var list=apply(rectsOf,range,[]),count=apply(sizeOf,list,[]);',
+    `for(var j=0;j<count;j+=1){var rect=apply(itemOf,list,[j]),x=apply(rectX,rect,[]),y=apply(rectY,rect,[]),x0=most(0,x),y0=most(0,y),x1=least(W,x+apply(rectW,rect,[])),y1=least(H,y+apply(rectH,rect,[]));if(!(x1>x0)||!(y1>y0))continue;if(runs.length>=${String(MAX_ELEMENT_TEXT_RUNS)}){truncated=true;break}runs[runs.length]={x:x0,y:y0,width:x1-x0,height:y1-y0,fontPx:fontPx,color:color}}}`,
+    'return{runs:runs,truncated:truncated}}',
+    `function layoutOf(event){if(apply(sourceOf,event,[])!==PARENT)return null;var data=apply(dataOf,event,[]);if(!data||typeof data!=='object'||isArray(data)||apply(joinFn,apply(sortFn,ownKeys(data),[]),[','])!==KEYS)return null;if(data.type!=='${LAYOUT_MESSAGE}'||data.version!==1||data.instanceId!==INSTANCE||!count(data.requestId)||!count(data.timeUs))return null;return data}`,
+    `EventTarget.prototype.addEventListener.call(win,'message',function(event){if(refused)return;var data=layoutOf(event);if(data===null)return;apply(stopNow,event,[]);var read={runs:[],truncated:false};try{read=runsOf()}catch(error){read={runs:[],truncated:false}}PARENT.postMessage({type:'${LAYOUT_REPLY_MESSAGE}',version:1,instanceId:INSTANCE,requestId:data.requestId,timeUs:data.timeUs,runs:read.runs,truncated:read.truncated},'*')},true);`,
   ].join('');
 }
 
@@ -240,6 +286,7 @@ function managedClock(
     '(function(){"use strict";',
     `var INSTANCE="${instanceId}",START=${String(startUs)},PARAMETERS=${parameters},FONTS=${fonts},ASSETS=${assets},DATA=${data};`,
     capabilityLock(),
+    layoutReply(),
     'var RealDate=Date;',
     'var listen=EventTarget.prototype.addEventListener;',
     'var clock={timeUs:0,seed:0,state:0,frames:[],next:1,answers:true,held:[],saved:new Map()};',

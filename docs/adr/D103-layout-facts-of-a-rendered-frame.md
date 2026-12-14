@@ -1,6 +1,6 @@
 # D103 — Layout facts of a rendered frame
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-14, with the five recommendations of the questions below)
 - Date: 2026-12-13
 - Supersedes: —
 - Extends, on acceptance, each with an `Amended by` line written in the pull
@@ -10,6 +10,36 @@
   `KadrionRuntime.layoutFacts`, from KL1), D23 (23.3: a second pair of
   messages, `kadrion:layout` and `kadrion:layout-reply`, from KL3), and D78
   (78.1: the shell answers `kadrion:layout` itself, from KL3)
+- Amended by: PR-126 on 2026-12-14 (KL1), from its measurements in the pinned
+  Chromium, for the owner's review: D103.1: `layoutFacts` takes a
+  `LayoutHost`, the host of `frame` with `computedStyle(element)` besides,
+  since the guardrail of D24 keeps `getComputedStyle` out of the renderer;
+  `id` is the node's document ID and `path` the instances around it, because
+  `data-kadrion-node` holds the whole path inside an instance (D76), not one
+  ID twice as the Context says; a shape's path cuts nothing, since its box is
+  hit-tested like every other (D103.8); D103.8: the pinned Chromium does not
+  apply a CSS mask in its hit test, so the paragraph stands; and by PR-127
+  on 2026-12-14 (KL2): D103.3: `layout-request-invalid` joins with the
+  regions in KL4, since nothing else makes a request invalid; until then an
+  instant's `regions` is empty; `RenderSession.layout(timeUs)` reads the
+  instant `frame` captured last and passes its index as the request ID, and
+  any other time is `page-error`; and by PR-128 on 2026-12-14 (KL3):
+  D103.4: a run's `color` is `null` when the computed colour is in another
+  form than `rgb()` or `rgba()` (as `oklch()`), so that its text still counts;
+  `textRuns` is `null` for an element that is not drawn and in a tree mounted
+  with Custom HTML disabled (D36), and no message is posted then; a refused
+  element (D95.3) does not answer, so its runs are `no-reply`; a reply that
+  names another type, element, request, or time is ignored, as a stray
+  acknowledgement is, and one that names them but breaks the rest is
+  `invalid-reply`; the run limit is exported from the sandbox module, which
+  the layout module imports; and by PR-129 on 2026-12-14 (KL4): D103.5:
+  the regions' own pass (a `regionsDocument`, or a transparent clear, which
+  is measured over white as `export` encodes it) renders only the instants
+  that have regions, in a second render session of the same browser rather
+  than the same page, since a session loads one document; its frames count
+  in `maxFrames` and its blocked requests join the manifest's; the alpha of
+  a capture is not read; D103.3: `--regions` is a JSON list of regions, and
+  a file that is not one is a usage error
 - Related: D05, D12, D19, D25, D26, D27, D29, D36, D45, D48, D60, D65, D75,
   D76, D82, D83, D86, D91, D95, D101, D102
 
@@ -133,7 +163,7 @@ never drawn by itself, D75), it answers one `NodeLayout`:
   `page` and `spokenWord` from the state (D57.4), `words` (`{index, rect}` of
   every word of the page shown), and `highlight`, the rectangle of the box of
   the spoken word when it is painted, else `null`.
-- For Custom HTML: `textRuns` (D103.4); `null` until KL3.
+- For Custom HTML: `textRuns` (D103.4); `null` for an element not drawn or disabled.
 
 Every length is rounded to 0.01 px and every share and opacity to 0.0001,
 half away from zero, with `-0` written as `0`. A frame with more than
@@ -381,7 +411,7 @@ whether the pinned Chromium applies a CSS mask in its hit test; if it does,
   `getBoundingClientRect` within 0.02 px; a CSS mask in the hit test is
   recorded (D103.8).
 
-## Questions for the owner, with recommendations
+## Questions for the owner, with recommendations (all five accepted 2026-12-14)
 
 1. **Coverage by hit test or by pixels.** Recommendation: the hit test on a
    grid of 8 × 8, with the limits of D103.8 stated, and regions for pixels.

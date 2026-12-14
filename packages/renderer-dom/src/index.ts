@@ -16,7 +16,9 @@
  * picture and the luma plane of its alpha as their containers ask, the same
  * way in both hosts (D81, D99.4); `videoAlphaReasons` judges whether an alpha
  * asset fits its picture's asset, and `mergeVideoAlpha` writes the two decoded
- * frames as straight RGBA (D99.3, D99.4). None of them
+ * frames as straight RGBA (D99.3, D99.4). `NodeLayout` and the types beside
+ * it are the layout facts of a rendered frame that the page entry's
+ * `layoutFacts` reads after its capture (D103.1). None of them
  * reads a clock or keeps anything between calls: the host supplies the state,
  * the timer, the digest, and the font constructor, and the DOM is the only
  * memory. The
@@ -27,6 +29,8 @@ export type { AssetUrls } from './assets.js';
 export { fontFamily } from './css.js';
 export { RenderError } from './errors.js';
 export type { RenderErrorCode } from './errors.js';
+export { MAX_ELEMENT_TEXT_RUNS } from './layout-facts.js';
+export type { ElementTextRuns, LayoutRect, NodeCoverage, NodeLayout } from './layout-facts.js';
 export { mountComposition } from './mount.js';
 export type { CustomHtmlPolicy, MountOptions } from './policy.js';
 export { base64 } from './load.js';

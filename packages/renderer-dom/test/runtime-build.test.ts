@@ -242,10 +242,17 @@ function loadArtifact(): { window: DOMWindow; api: PageApi; globals: string[] } 
 }
 
 describe('the artifact as the page entry (D21.4)', () => {
-  it('defines one global, which exposes exactly load, mount, render, synchronize, and frame', () => {
+  it('defines one global, which exposes exactly load, mount, render, synchronize, frame, and layoutFacts', () => {
     const { api, globals } = loadArtifact();
     expect(globals).toEqual(['KadrionRuntime']);
-    expect(Object.keys(api).sort()).toEqual(['frame', 'load', 'mount', 'render', 'synchronize']);
+    expect(Object.keys(api).sort()).toEqual([
+      'frame',
+      'layoutFacts',
+      'load',
+      'mount',
+      'render',
+      'synchronize',
+    ]);
   });
 
   it('renders the golden timestamps from an unvalidated document while every clock throws', () => {

@@ -18,8 +18,9 @@
  *    `kadrion doctor` reports, `kadrion estimate` measures the job (D48.5),
  *    two `render-range` jobs, one `render-audio` job, and one `join` make the
  *    MP4, which must be byte for byte the MP4 of one `export` (D47), and
- *    `render-still` renders one frame. Every job's standard output is JSON
- *    lines ending in `done` (D48.1).
+ *    `render-still` renders one frame, and `layout-facts` reads the layout of
+ *    two frames with the statistics of one region (D103). Every job's
+ *    standard output is JSON lines ending in `done` (D48.1).
  *
  * The assets are the generated assets of the reference composition, written
  * into the clean project as the host's own files. Only the bytes of the
@@ -423,6 +424,17 @@ const still = job(['render-still', ...inputs, '--out', 'still', '--time-us', '10
 const png = still.find((line) => line.event === 'file' && line.file.endsWith('.png'));
 assert.ok(png !== undefined && existsSync(join('still', png.file)));
 assert.deepEqual([...readFileSync(join('still', png.file)).subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+
+// 5. Check the layout of two frames, with the pixel statistics of one region (D103).
+writeFileSync('regions.json', JSON.stringify([{ timeUs: 1000000, x: 0, y: 0, width: 64, height: 36 }]));
+job(['layout-facts', ...inputs, '--out', 'facts', '--times', '0,1000000', '--regions', 'regions.json'], ffmpeg);
+const facts = JSON.parse(readFileSync(join('facts', 'layout-facts.json'), 'utf8'));
+assert.equal(facts.factsVersion, 1);
+assert.deepEqual(facts.instants.map((instant) => instant.timeUs), [0, 1000000]);
+assert.ok(facts.instants[0].nodes.some((node) => node.id === 'node-title' && node.type === 'text'));
+assert.deepEqual(facts.instants[0].regions, []);
+assert.deepEqual(facts.instants[1].regions[0].rect, { x: 0, y: 0, width: 64, height: 36 });
+console.log('layout facts: ' + String(facts.instants[0].nodes.length) + ' nodes a frame');
 console.log('host flow passed');
 `;
 

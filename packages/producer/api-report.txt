@@ -96,6 +96,26 @@ export declare const DEVICE_SCALE_FACTOR = 1;
 ---- EXPORT_MANIFEST_VERSION
 export declare const EXPORT_MANIFEST_VERSION = 7;
 
+---- ElementTextRuns (type only)
+export interface ElementTextRuns {
+    readonly source: 'element';
+    readonly status: 'ok' | 'no-reply' | 'invalid-reply';
+    readonly runs: readonly {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+        readonly fontPx: number;
+        readonly color: readonly [
+            number,
+            number,
+            number,
+            number
+        ] | null;
+    }[];
+    readonly truncated: boolean;
+}
+
 ---- EnvironmentFacts (type only)
 export interface EnvironmentFacts {
     readonly image: string | undefined;
@@ -333,6 +353,9 @@ export interface JoinTarget {
     readonly limits?: JobLimits;
 }
 
+---- LAYOUT_FACTS_VERSION
+export declare const LAYOUT_FACTS_VERSION = 1;
+
 ---- LOCALE
 export declare const LOCALE = "en-US";
 
@@ -347,8 +370,68 @@ export interface LaunchedChromium {
     readonly reportedVersion: string;
 }
 
+---- LayoutInstant (type only)
+export interface LayoutInstant {
+    readonly timeUs: number;
+    readonly frame: number;
+    readonly frameSha256: string;
+    readonly nodes: readonly NodeLayout[];
+    readonly regions: readonly RegionStatistics[];
+}
+
+---- LayoutManifest (type only)
+export type LayoutManifest = Omit<RenderManifest, 'preset' | 'ffmpeg'>;
+
+---- LayoutRect (type only)
+export interface LayoutRect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+---- LayoutRegion (type only)
+export interface LayoutRegion {
+    readonly timeUs: number;
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+---- LayoutRequest (type only)
+export interface LayoutRequest extends RenderTimeouts, JobOptions {
+    readonly document: unknown;
+    readonly resolveAsset: ProducerAssetResolver;
+    readonly timesUs: readonly number[];
+    readonly chromium?: LaunchedChromium;
+    readonly runtime?: RuntimeBuild;
+    readonly ffmpeg?: FfmpegPaths;
+    readonly regions?: readonly LayoutRegion[];
+    readonly regionsDocument?: unknown;
+}
+
+---- LayoutResult (type only)
+export interface LayoutResult {
+    readonly factsVersion: typeof LAYOUT_FACTS_VERSION;
+    readonly manifest: LayoutManifest;
+    readonly instants: readonly LayoutInstant[];
+}
+
 ---- MANIFEST_VERSION
 export declare const MANIFEST_VERSION = 3;
+
+---- MAX_ELEMENT_TEXT_RUNS
+export declare const MAX_ELEMENT_TEXT_RUNS: number;
+
+---- MAX_LAYOUT_INSTANTS
+export declare const MAX_LAYOUT_INSTANTS = 64;
+
+---- MAX_LAYOUT_NODES
+export declare const MAX_LAYOUT_NODES = 512;
+
+---- MAX_LAYOUT_REGIONS
+export declare const MAX_LAYOUT_REGIONS = 256;
 
 ---- MAX_SEGMENT_FRAMES
 export declare const MAX_SEGMENT_FRAMES = 1000000;
@@ -496,6 +579,66 @@ export interface NetworkFacts {
     readonly loopbackOnly: boolean;
 }
 
+---- NodeCoverage (type only)
+export interface NodeCoverage {
+    readonly outsideFrame: number;
+    readonly cut: number;
+    readonly covered: number;
+    readonly visibleShare: number;
+    readonly coveredBy: readonly {
+        readonly id: string;
+        readonly path: readonly string[];
+        readonly share: number;
+    }[];
+}
+
+---- NodeLayout (type only)
+export interface NodeLayout {
+    readonly id: string;
+    readonly type: NodeState['type'];
+    readonly path: readonly string[];
+    readonly paintOrder: number;
+    readonly drawn: boolean;
+    readonly quad: readonly [
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        },
+        {
+            readonly x: number;
+            readonly y: number;
+        }
+    ] | null;
+    readonly box: LayoutRect | null;
+    readonly effectiveOpacity: number;
+    readonly masked: 'mask' | 'matte' | null;
+    readonly coverage: NodeCoverage | null;
+    readonly fontPx?: number | null;
+    readonly color?: readonly [
+        number,
+        number,
+        number,
+        number
+    ] | null;
+    readonly lines?: readonly LayoutRect[] | null;
+    readonly page?: number | null;
+    readonly spokenWord?: number | null;
+    readonly words?: readonly {
+        readonly index: number;
+        readonly rect: LayoutRect;
+    }[] | null;
+    readonly highlight?: LayoutRect | null;
+    readonly textRuns?: ElementTextRuns | null;
+}
+
 ---- PARTIAL_SUFFIX
 export declare const PARTIAL_SUFFIX = ".partial";
 
@@ -540,7 +683,7 @@ export interface ProducerErrorAsset {
 }
 
 ---- ProducerErrorCode (type only)
-export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'video-alpha-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
+export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'layout-request-invalid' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'video-alpha-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
 
 ---- ProgressEvent (type only)
 export type ProgressEvent = {
@@ -566,6 +709,19 @@ export type ProgressListener = (event: ProgressEvent) => void;
 export interface RangeRequest {
     readonly fromUs: number;
     readonly toUs: number;
+}
+
+---- RegionStatistics (type only)
+export interface RegionStatistics {
+    readonly rect: PixelRect;
+    readonly lumaP10: number;
+    readonly lumaP50: number;
+    readonly lumaP90: number;
+    readonly meanRgb: readonly [
+        number,
+        number,
+        number
+    ];
 }
 
 ---- RenderIdentity (type only)
@@ -639,6 +795,7 @@ export interface RenderSession {
     readonly runtime: RuntimeBuild;
     load(documentJson: string, assets: readonly ProducerAsset[]): Promise<void>;
     frame(index: number, timeUs: number, videoFrames?: readonly NodeVideoFrame[]): Promise<Uint8Array>;
+    layout(timeUs: number): Promise<readonly NodeLayout[]>;
     stats(): Promise<{
         loads: number;
         frames: number;
@@ -903,6 +1060,9 @@ export declare function gridSegments(grid: SegmentGrid): Segment[];
 
 ---- hostDocument
 export declare function hostDocument(runtimeScript: string, width: number, height: number, clear?: Clear): string;
+
+---- inspectLayout
+export declare function inspectLayout(request: LayoutRequest): Promise<LayoutResult>;
 
 ---- installedPlaywright
 export declare function installedPlaywright(): {
