@@ -3,14 +3,16 @@
  * the runtime build. Like the Player's, it is serialised with `String(fn)`, so it
  * must stay self-contained. Its transport is CDP evaluation, not `postMessage`:
  * it exposes `kadrionProducer.load`, `kadrionProducer.frame`,
- * `kadrionProducer.imageSize` (D62.3), and `kadrionProducer.mark` (D86.1),
+ * `kadrionProducer.imageSize` (D62.3), `kadrionProducer.mark` (D86.1), and
+ * `kadrionProducer.layoutFacts` (D103.2),
  * which the Producer calls through Playwright, and nothing else. It holds no
  * pixel logic beyond the colour of the mark:
  * it decodes the base64 of the asset bytes and of the video frames that CDP
  * carries, and calls
  * `KadrionRuntime.load`, with the policy `trusted` stated explicitly (D36, decision 5),
- * and `KadrionRuntime.frame` (D25.3, D27.1). The
- * `FontFace` and `Image` constructors and the timer are captured when it starts, so a page
+ * `KadrionRuntime.frame` (D25.3, D27.1), and `KadrionRuntime.layoutFacts`
+ * (D103.1), to which it lends the computed styles of its window. The
+ * `FontFace` and `Image` constructors, `getComputedStyle`, and the timer are captured when it starts, so a page
  * whose clocks are replaced later still gets them (§6.1).
  */
 export function producerAgent(): void {
@@ -33,6 +35,12 @@ export function producerAgent(): void {
       host: unknown,
       videoFrames: unknown,
     ): Promise<Result>;
+    layoutFacts(
+      root: Element,
+      document: unknown,
+      timeUs: number,
+      host: unknown,
+    ): Promise<Result & { nodes?: unknown }>;
   }
   interface Outcome {
     ok: boolean;
@@ -48,6 +56,8 @@ export function producerAgent(): void {
   const stopTimeout = window.clearTimeout.bind(window);
   const Face = (window as unknown as { FontFace?: typeof FontFace }).FontFace;
   const Picture = (window as unknown as { Image?: typeof Image }).Image;
+  const styleOf =
+    typeof window.getComputedStyle === 'function' ? window.getComputedStyle.bind(window) : null;
   const fontHost =
     Face === undefined
       ? {}
@@ -95,6 +105,25 @@ export function producerAgent(): void {
     return bytes.buffer;
   };
 
+  /** What the page lends the runtime for one call (D23.3): the messages of its window, a timer, and the request's number. */
+  const hostOf = (requestId: number, ackTimeoutMs: number) => ({
+    messageTarget: {
+      addEventListener: (type: 'message', listener: (event: MessageEvent) => void): void => {
+        window.addEventListener(type, listener);
+      },
+      removeEventListener: (type: 'message', listener: (event: MessageEvent) => void): void => {
+        window.removeEventListener(type, listener);
+      },
+    },
+    startTimer: (expire: () => void): (() => void) => {
+      const handle = startTimeout(expire, ackTimeoutMs);
+      return () => {
+        stopTimeout(handle);
+      };
+    },
+    requestId,
+  });
+
   const api = {
     load(documentJson: string, assets: { id: string; mediaType: string; base64: string }[]) {
       state.loads += 1;
@@ -126,23 +155,7 @@ export function producerAgent(): void {
         return Promise.resolve(failed({ code: 'page-error', message: 'No document is loaded.' }));
       }
       state.frames += 1;
-      const host = {
-        messageTarget: {
-          addEventListener: (type: 'message', listener: (event: MessageEvent) => void): void => {
-            window.addEventListener(type, listener);
-          },
-          removeEventListener: (type: 'message', listener: (event: MessageEvent) => void): void => {
-            window.removeEventListener(type, listener);
-          },
-        },
-        startTimer: (expire: () => void): (() => void) => {
-          const handle = startTimeout(expire, ackTimeoutMs);
-          return () => {
-            stopTimeout(handle);
-          };
-        },
-        requestId,
-      };
+      const host = hostOf(requestId, ackTimeoutMs);
       // The source frames of the active video nodes, decoded by the Producer (D50.4, D50.5).
       const frames = videoFrames.map(({ nodeId, mediaType, base64 }) => ({
         nodeId,
@@ -152,6 +165,31 @@ export function producerAgent(): void {
       return (runtime as Runtime)
         .frame(root as Element, JSON.parse(state.documentJson), timeUs, host, frames)
         .then(done, failed);
+    },
+    /**
+     * The layout facts of the frame the page shows (D103.2): called after
+     * `frame` captured it, with the document `frame` rendered and the host it
+     * lends `frame`, and the computed styles of this window. Writes nothing.
+     */
+    layoutFacts(timeUs: number, requestId: number, ackTimeoutMs: number) {
+      if (state.documentJson === null || styleOf === null) {
+        const message =
+          state.documentJson === null
+            ? 'No document is loaded.'
+            : 'The page has no computed styles.';
+        return Promise.resolve({ ...failed({ code: 'page-error', message }), nodes: null });
+      }
+      const style = styleOf;
+      const host = {
+        ...hostOf(requestId, ackTimeoutMs),
+        computedStyle: (element: Element) => style(element),
+      };
+      return (runtime as Runtime)
+        .layoutFacts(root as Element, JSON.parse(state.documentJson), timeUs, host)
+        .then(
+          (result) => ({ ...done(result), nodes: result.ok ? (result.nodes ?? null) : null }),
+          (reason: unknown) => ({ ...failed(reason), nodes: null }),
+        );
     },
     stats() {
       return { loads: state.loads, frames: state.frames };

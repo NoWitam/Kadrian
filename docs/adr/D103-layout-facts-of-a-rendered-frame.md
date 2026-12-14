@@ -18,7 +18,12 @@
   `data-kadrion-node` holds the whole path inside an instance (D76), not one
   ID twice as the Context says; a shape's path cuts nothing, since its box is
   hit-tested like every other (D103.8); D103.8: the pinned Chromium does not
-  apply a CSS mask in its hit test, so the paragraph stands
+  apply a CSS mask in its hit test, so the paragraph stands; and by PR-127
+  on 2026-12-14 (KL2): D103.3: `layout-request-invalid` joins with the
+  regions in KL4, since nothing else makes a request invalid; until then an
+  instant's `regions` is empty; `RenderSession.layout(timeUs)` reads the
+  instant `frame` captured last and passes its index as the request ID, and
+  any other time is `page-error`
 - Related: D05, D12, D19, D25, D26, D27, D29, D36, D45, D48, D60, D65, D75,
   D76, D82, D83, D86, D91, D95, D101, D102
 

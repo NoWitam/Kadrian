@@ -1438,9 +1438,14 @@ captions over another element, low contrast) from the frame Kadrion renders.
   It changes the runtime build and the Player's dist tree, so Q14 reopens and
   the parity records are produced again in the pinned container; no golden
   PNG changes.
-- **PR-127** (KL2): the agent's call, `RenderSession.layout`, `inspectLayout`
-  without regions, the limits, `layout-request-invalid`, and the job
-  `kadrion layout-facts`.
+- **PR-127** (KL2): the agent's call `kadrionProducer.layoutFacts` (the
+  computed styles of its window lent as the host's), `RenderSession.layout`
+  after the capture, `inspectLayout` without regions (each instant's
+  `frameSha256`, `regions` empty), the limits `layoutInstants` (64) and
+  `layoutNodes` (512, counted on the state without a browser), and the job
+  `kadrion layout-facts`, which writes `layout-facts.json` in canonical JSON.
+  `layout-request-invalid` moves to KL4: only a region can make a request
+  invalid. The runtime build does not change.
 - **PR-128** (KL3): the messages `kadrion:layout` and `kadrion:layout-reply`,
   the shell's listener, and the mapping of the runs; the runtime build changes
   again.

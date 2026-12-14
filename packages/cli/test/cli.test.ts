@@ -3,7 +3,8 @@
  * segmented render and stills (D47) with injected
  * Producer functions: arguments, the asset map and its relative paths, the
  * files written, where FFmpeg comes from, and the exit codes; `kadrion
- * check-custom-html` (D93) with an injected check and browser; and `kadrion
+ * check-custom-html` (D93) with an injected check and browser; `kadrion
+ * layout-facts` (D103.3) with an injected measurement; and `kadrion
  * inspect` (D79.6) with an injected verdict. That the default functions render
  * and encode, and inspect real files, is `tests/pinned`'s business.
  */
@@ -32,6 +33,8 @@ import {
   type ExportResult,
   type JoinRequest,
   type JoinResult,
+  type LayoutRequest,
+  type LayoutResult,
   type RenderRequest,
   type RenderResult,
   type SegmentKeysGrid,
@@ -60,6 +63,7 @@ import {
   EXIT_USAGE,
   frameFileName,
   JOB_COMMANDS,
+  LAYOUT_FACTS_NAME,
   parseAssetMap,
   parseTimes,
   runCli,
@@ -264,6 +268,77 @@ function fakeExport(seen: ExportRequest[]) {
 }
 
 const never = () => Promise.reject(new Error('must not run'));
+
+describe('kadrion layout-facts (D103.3)', () => {
+  /** The facts of one instant per time, as `inspectLayout` answers them. */
+  function fakeLayout(seen: LayoutRequest[]) {
+    return async (request: LayoutRequest): Promise<LayoutResult> => {
+      seen.push(request);
+      await request.resolveAsset({ id: 'asset-font', type: 'font', contentHash: 'sha256:x' });
+      request.onProgress?.({ event: 'start', frames: request.timesUs.length, segments: 0 });
+      const instants = request.timesUs.map((timeUs, done) => {
+        const frame = Math.round((timeUs * 30) / 1_000_000);
+        request.onProgress?.({
+          event: 'frame',
+          frame,
+          done: done + 1,
+          frames: request.timesUs.length,
+        });
+        return { timeUs, frame, frameSha256: `sha256:${String(frame)}`, nodes: [], regions: [] };
+      });
+      return {
+        factsVersion: 1,
+        manifest: {
+          runtime: { contentHash: 'sha256:runtime' },
+        } as unknown as LayoutResult['manifest'],
+        instants,
+      };
+    };
+  }
+
+  it('measures the times given and writes the facts in canonical JSON as its one file', async () => {
+    const { dir, args } = workspace();
+    const seen: LayoutRequest[] = [];
+    const { out, io: streams } = io();
+    const command = ['layout-facts', ...args.slice(1)];
+    await expect(runCli(command, streams, { inspectLayout: fakeLayout(seen) })).resolves.toBe(
+      EXIT_OK,
+    );
+    expect(seen[0]?.document).toEqual(referenceComposition);
+    expect(seen[0]?.timesUs).toEqual([0, 2_500_000]);
+    expect(readdirSync(join(dir, 'out'))).toEqual([LAYOUT_FACTS_NAME]);
+    const text = readFileSync(join(dir, 'out', LAYOUT_FACTS_NAME), 'utf8');
+    // Canonical: sorted keys, no whitespace (D103.3).
+    expect(
+      text.startsWith('{"factsVersion":1,"instants":[{"frame":0,"frameSha256":"sha256:0"'),
+    ).toBe(true);
+    expect(lines(out)).toEqual([
+      { event: 'start', frames: 2, segments: 0 },
+      { event: 'frame', frame: 0, done: 1, frames: 2 },
+      { event: 'frame', frame: 75, done: 2, frames: 2 },
+      file(LAYOUT_FACTS_NAME),
+      done(LAYOUT_FACTS_NAME),
+    ]);
+    expect(JOB_COMMANDS).toContain('layout-facts');
+    expect(USAGE).toContain('kadrion layout-facts --composition <file>');
+  });
+
+  it('refuses a call without --times, and ends with the code of a ProducerError', async () => {
+    const { args } = workspace();
+    const without = ['layout-facts', ...args.slice(1, -2)];
+    const usage = io();
+    await expect(runCli(without, usage.io, { inspectLayout: fakeLayout([]) })).resolves.toBe(
+      EXIT_USAGE,
+    );
+    const failing = io();
+    const refused = () =>
+      Promise.reject(new ProducerError('limit-exceeded', 'layoutNodes is 513, more than 512'));
+    await expect(
+      runCli(['layout-facts', ...args.slice(1)], failing.io, { inspectLayout: refused }),
+    ).resolves.toBe(EXIT_LIMIT_EXCEEDED);
+    expect(failing.err).toEqual(['error limit-exceeded: layoutNodes is 513, more than 512']);
+  });
+});
 
 describe('kadrion export (D29.10)', () => {
   it('passes the document, the preset, the output path, and the flags through, and writes the manifest', async () => {

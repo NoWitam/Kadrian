@@ -14,12 +14,17 @@
  * - whether the pinned Chromium applies a CSS mask in its hit test is recorded
  *   (D103.8), from the masked nodes of the compositing fixture.
  *
- * The job of KL2, its `frameSha256`, and the runs of text of Custom HTML (KL3)
- * are not part of KL1. The compositions have no video, so no FFmpeg is needed.
+ * KL2 adds `inspectLayout` (D103.3): its facts are the facts the page gives
+ * the harness above, and its `frameSha256` of every instant is the hash
+ * `renderFrames` records for that time. The runs of text of Custom HTML (KL3)
+ * are not part of it. The compositions have no video, so no FFmpeg is needed.
  */
 import {
+  inspectLayout,
   launchChromium,
+  LAYOUT_FACTS_VERSION,
   openRenderSession,
+  renderFrames,
   sha256,
   type LaunchedChromium,
 } from '@kadrion/producer';
@@ -400,4 +405,34 @@ describe('the layout facts of a rendered frame in pinned Chromium (D103.1)', () 
     // Chromium applies masks in its hit test, and D103.8 is corrected.
     expect(maskInHitTest).toBe(false);
   });
+});
+
+describe('inspectLayout in pinned Chromium (D103.3, KL2)', () => {
+  it('answers the facts of the harness, and the hash renderFrames records for each instant', async () => {
+    for (const fixture of FIXTURES.filter(({ name }) =>
+      ['reference', 'captions', 'nested'].includes(name),
+    )) {
+      const request = {
+        document: fixture.document,
+        resolveAsset: fixture.resolver,
+        timesUs: fixture.timesUs,
+        chromium,
+      };
+      const result = await inspectLayout(request);
+      const frames = await renderFrames(request);
+      const harness = await measured(fixture);
+      expect(result.factsVersion).toBe(LAYOUT_FACTS_VERSION);
+      expect(result.instants.map(({ timeUs }) => timeUs)).toEqual([...fixture.timesUs]);
+      expect(
+        result.instants.map(({ frameSha256 }) => frameSha256),
+        fixture.name,
+      ).toEqual(frames.manifest.frames.map(({ sha256: hash }) => hash));
+      expect(result.manifest.frames).toEqual(frames.manifest.frames);
+      expect(result.manifest.runtime).toEqual(frames.manifest.runtime);
+      expect(JSON.stringify(result.instants.map(({ nodes }) => nodes)), fixture.name).toBe(
+        JSON.stringify(harness.map(({ nodes }) => nodes)),
+      );
+      for (const instant of result.instants) expect(instant.regions).toEqual([]);
+    }
+  }, 600_000);
 });
