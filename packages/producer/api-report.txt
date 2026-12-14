@@ -376,7 +376,7 @@ export interface LayoutInstant {
     readonly frame: number;
     readonly frameSha256: string;
     readonly nodes: readonly NodeLayout[];
-    readonly regions: readonly never[];
+    readonly regions: readonly RegionStatistics[];
 }
 
 ---- LayoutManifest (type only)
@@ -384,6 +384,15 @@ export type LayoutManifest = Omit<RenderManifest, 'preset' | 'ffmpeg'>;
 
 ---- LayoutRect (type only)
 export interface LayoutRect {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+---- LayoutRegion (type only)
+export interface LayoutRegion {
+    readonly timeUs: number;
     readonly x: number;
     readonly y: number;
     readonly width: number;
@@ -398,6 +407,8 @@ export interface LayoutRequest extends RenderTimeouts, JobOptions {
     readonly chromium?: LaunchedChromium;
     readonly runtime?: RuntimeBuild;
     readonly ffmpeg?: FfmpegPaths;
+    readonly regions?: readonly LayoutRegion[];
+    readonly regionsDocument?: unknown;
 }
 
 ---- LayoutResult (type only)
@@ -672,7 +683,7 @@ export interface ProducerErrorAsset {
 }
 
 ---- ProducerErrorCode (type only)
-export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'video-alpha-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
+export type ProducerErrorCode = 'invalid-document' | 'frame-out-of-range' | 'asset-missing' | 'asset-hash-mismatch' | 'asset-invalid' | 'asset-changed' | 'runtime-hash-mismatch' | 'runtime-unsafe' | 'chromium-missing' | 'chromium-mismatch' | 'asset-url-missing' | 'asset-url-unknown' | 'asset-url-invalid' | 'font-load-failed' | 'asset-decode-failed' | 'readiness-unsupported' | 'image-invalid' | 'svg-refused' | 'image-size-mismatch' | 'custom-html-timeout' | 'custom-html-navigated' | 'custom-html-refused' | 'custom-html-too-large' | 'page-timeout' | 'presentation-timeout' | 'network-request' | 'ffmpeg-missing' | 'ffmpeg-mismatch' | 'encode-failed' | 'audio-invalid' | 'preset-unsupported' | 'segment-length-invalid' | 'range-invalid' | 'join-invalid' | 'still-format-unsupported' | 'layout-request-invalid' | 'limit-exceeded' | 'video-undecodable' | 'source-range-exceeded' | 'video-frames-invalid' | 'video-alpha-invalid' | 'cancelled' | 'font-metrics-missing' | 'font-invalid' | 'font-unmeasurable' | 'page-error';
 
 ---- ProgressEvent (type only)
 export type ProgressEvent = {
@@ -698,6 +709,19 @@ export type ProgressListener = (event: ProgressEvent) => void;
 export interface RangeRequest {
     readonly fromUs: number;
     readonly toUs: number;
+}
+
+---- RegionStatistics (type only)
+export interface RegionStatistics {
+    readonly rect: PixelRect;
+    readonly lumaP10: number;
+    readonly lumaP50: number;
+    readonly lumaP90: number;
+    readonly meanRgb: readonly [
+        number,
+        number,
+        number
+    ];
 }
 
 ---- RenderIdentity (type only)

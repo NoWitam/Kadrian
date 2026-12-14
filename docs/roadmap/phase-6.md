@@ -1454,8 +1454,12 @@ captions over another element, low contrast) from the frame Kadrion renders.
   The runtime build changes again, so the parity records, the golden
   manifests, and the hashes of the spike report are written again; no PNG
   changes.
-- **PR-129** (KL4): `png.ts`, the statistics of regions, `regionsDocument`,
-  `--regions`, and `--regions-composition`.
+- **PR-129** (KL4): `png.ts` (every PNG row filter undone; `firstPixel`
+  moves onto it), the statistics of regions (luma P10/P50/P90 by nearest
+  rank and the mean RGB, to 0.01), `layout-request-invalid`, the limit
+  `layoutRegions` (256), `regionsDocument` and the transparent clear measured
+  in a second render session over white, `--regions`, and
+  `--regions-composition`. The runtime build does not change.
 - **PR-130** (KL5): the host guide (a task "Check the layout of a frame"), the
   README, and every package at `0.21.0` for the release `v0.21.0`.
 

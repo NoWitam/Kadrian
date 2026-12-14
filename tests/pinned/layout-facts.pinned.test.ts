@@ -18,7 +18,11 @@
  * the harness above, and its `frameSha256` of every instant is the hash
  * `renderFrames` records for that time. KL3 adds the runs of text of Custom
  * HTML (D103.4): every drawn element answers `ok`, and the label of the
- * Custom HTML fixture gives runs inside the element's box at its 40 px. The compositions have no video, so no FFmpeg is needed.
+ * Custom HTML fixture gives runs inside the element's box at its 40 px. KL4
+ * adds regions (D103.5): on the captures of the facts they are the
+ * statistics of the PNG `renderFrames` writes; a transparent clear measures
+ * them over white; a `regionsDocument` measures them on its own frames, as
+ * that document's own facts pass would. The compositions have no video, so no FFmpeg is needed.
  */
 import {
   inspectLayout,
@@ -52,6 +56,8 @@ import {
   referenceComposition,
 } from '@kadrion/test-fixtures';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { decodePng, regionStatistics } from '../../packages/producer/dist/png.js';
 
 import { referenceResolver, writeReport } from './support.js';
 
@@ -467,4 +473,87 @@ describe('inspectLayout in pinned Chromium (D103.3, KL2)', () => {
       for (const instant of result.instants) expect(instant.regions).toEqual([]);
     }
   }, 600_000);
+});
+
+describe('regions in pinned Chromium (D103.5, KL4)', () => {
+  const REGIONS = [
+    { timeUs: 0, x: 0, y: 0, width: 1080, height: 1920 },
+    { timeUs: 2_500_000, x: 90, y: 1760, width: 900, height: 40 },
+    { timeUs: 0, x: 100, y: 200, width: 50, height: 60 },
+  ];
+  const TIMES = [0, 2_500_000];
+  const request = (document: unknown) => ({
+    document,
+    resolveAsset: referenceResolver,
+    timesUs: TIMES,
+    chromium,
+  });
+
+  it('measures the captures of the facts as the PNG renderFrames writes', async () => {
+    const result = await inspectLayout({ ...request(referenceComposition), regions: REGIONS });
+    const frames = await renderFrames(request(referenceComposition));
+    expect(result.instants.map(({ frameSha256 }) => frameSha256)).toEqual(
+      frames.manifest.frames.map(({ sha256: hash }) => hash),
+    );
+    const [first, second] = frames.frames.map(({ png }) => decodePng(png));
+    if (first === undefined || second === undefined) throw new Error('No frames.');
+    const [whole, label, box] = REGIONS;
+    if (whole === undefined || label === undefined || box === undefined)
+      throw new Error('No regions.');
+    expect(result.instants[0]?.regions).toEqual([
+      regionStatistics(first, whole),
+      regionStatistics(first, box),
+    ]);
+    expect(result.instants[1]?.regions).toEqual([regionStatistics(second, label)]);
+  }, 300_000);
+
+  it('measures a transparent clear over white, and keeps the hash of the transparent frame', async () => {
+    const transparent = structuredClone(referenceComposition) as {
+      clear: string;
+      scenes: { nodes: { type: string }[] }[];
+    };
+    transparent.clear = 'transparent';
+    for (const scene of transparent.scenes) {
+      scene.nodes = scene.nodes.filter(({ type }) => type !== 'background');
+    }
+    const corner = { timeUs: 0, x: 0, y: 0, width: 20, height: 20 };
+    const result = await inspectLayout({ ...request(transparent), regions: [corner] });
+    const frames = await renderFrames(request(transparent));
+    expect(result.instants[0]?.frameSha256).toBe(frames.manifest.frames[0]?.sha256);
+    // Nothing is drawn in the corner: white, as export encodes it (D89.2).
+    expect(result.instants[0]?.regions).toEqual([
+      {
+        rect: { x: 0, y: 0, width: 20, height: 20 },
+        lumaP10: 255,
+        lumaP50: 255,
+        lumaP90: 255,
+        meanRgb: [255, 255, 255],
+      },
+    ]);
+    expect(result.instants[1]?.regions).toEqual([]);
+  }, 300_000);
+
+  it('measures a regionsDocument on its own frames, and the facts on the document', async () => {
+    const withoutText = structuredClone(referenceComposition) as {
+      scenes: { nodes: { type: string }[] }[];
+    };
+    for (const scene of withoutText.scenes) {
+      scene.nodes = scene.nodes.filter(({ type }) => type !== 'text');
+    }
+    const derived = await inspectLayout({
+      ...request(referenceComposition),
+      regions: REGIONS,
+      regionsDocument: withoutText,
+    });
+    const own = await inspectLayout({ ...request(withoutText), regions: REGIONS });
+    const plain = await inspectLayout(request(referenceComposition));
+    expect(derived.instants.map(({ regions }) => regions)).toEqual(
+      own.instants.map(({ regions }) => regions),
+    );
+    expect(
+      JSON.stringify(derived.instants.map(({ nodes, frameSha256 }) => ({ nodes, frameSha256 }))),
+    ).toBe(
+      JSON.stringify(plain.instants.map(({ nodes, frameSha256 }) => ({ nodes, frameSha256 }))),
+    );
+  }, 300_000);
 });

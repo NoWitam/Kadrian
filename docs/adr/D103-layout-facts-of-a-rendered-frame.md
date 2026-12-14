@@ -32,7 +32,14 @@
   names another type, element, request, or time is ignored, as a stray
   acknowledgement is, and one that names them but breaks the rest is
   `invalid-reply`; the run limit is exported from the sandbox module, which
-  the layout module imports
+  the layout module imports; and by PR-129 on 2026-12-14 (KL4): D103.5:
+  the regions' own pass (a `regionsDocument`, or a transparent clear, which
+  is measured over white as `export` encodes it) renders only the instants
+  that have regions, in a second render session of the same browser rather
+  than the same page, since a session loads one document; its frames count
+  in `maxFrames` and its blocked requests join the manifest's; the alpha of
+  a capture is not read; D103.3: `--regions` is a JSON list of regions, and
+  a file that is not one is a usage error
 - Related: D05, D12, D19, D25, D26, D27, D29, D36, D45, D48, D60, D65, D75,
   D76, D82, D83, D86, D91, D95, D101, D102
 

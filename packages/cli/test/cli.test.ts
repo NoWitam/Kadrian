@@ -338,6 +338,36 @@ describe('kadrion layout-facts (D103.3)', () => {
     ).resolves.toBe(EXIT_LIMIT_EXCEEDED);
     expect(failing.err).toEqual(['error limit-exceeded: layoutNodes is 513, more than 512']);
   });
+
+  it('passes the regions and the regions composition through (D103.5)', async () => {
+    const { dir, args } = workspace();
+    const regions = [{ timeUs: 0, x: 1, y: 2, width: 3, height: 4 }];
+    writeFileSync(join(dir, 'regions.json'), JSON.stringify(regions));
+    const seen: LayoutRequest[] = [];
+    const command = [
+      'layout-facts',
+      ...args.slice(1),
+      '--regions',
+      join(dir, 'regions.json'),
+      '--regions-composition',
+      join(dir, 'composition.json'),
+    ];
+    await expect(runCli(command, io().io, { inspectLayout: fakeLayout(seen) })).resolves.toBe(
+      EXIT_OK,
+    );
+    expect(seen[0]?.regions).toEqual(regions);
+    expect(seen[0]?.regionsDocument).toEqual(referenceComposition);
+    expect(USAGE).toContain('[--regions <file>] [--regions-composition <file>]');
+  });
+
+  it('refuses regions that are no JSON list, as a usage error', async () => {
+    const { dir, args } = workspace();
+    writeFileSync(join(dir, 'regions.json'), JSON.stringify({ timeUs: 0 }));
+    const command = ['layout-facts', ...args.slice(1), '--regions', join(dir, 'regions.json')];
+    await expect(runCli(command, io().io, { inspectLayout: fakeLayout([]) })).resolves.toBe(
+      EXIT_USAGE,
+    );
+  });
 });
 
 describe('kadrion export (D29.10)', () => {

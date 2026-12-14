@@ -169,7 +169,14 @@ export {
   MAX_LAYOUT_NODES,
   MAX_LAYOUT_REGIONS,
 } from './layout.js';
-export type { LayoutInstant, LayoutManifest, LayoutRequest, LayoutResult } from './layout.js';
+export type {
+  LayoutInstant,
+  LayoutManifest,
+  LayoutRegion,
+  LayoutRequest,
+  LayoutResult,
+  RegionStatistics,
+} from './layout.js';
 /** The facts of a node (D103.1), from `@kadrion/renderer-dom`: a host imports them from the Producer alone. */
 export { MAX_ELEMENT_TEXT_RUNS } from '@kadrion/renderer-dom';
 export type { ElementTextRuns, LayoutRect, NodeCoverage, NodeLayout } from '@kadrion/renderer-dom';

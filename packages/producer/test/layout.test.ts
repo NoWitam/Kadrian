@@ -2,7 +2,8 @@
  * `inspectLayout` before a page opens (D103.3, KL2 of D103.7): the limits of
  * the facts, `layoutInstants` checked before anything is read and
  * `layoutNodes` on the state the runtime evaluates without a browser, the
- * times on the grid, and the count of the nodes of a state at any depth. That
+ * times on the grid, the regions and their document (KL4,
+ * `layout-request-invalid`), and the count of the nodes of a state at any depth. That
  * it renders and reads the facts in the pinned Chromium is `tests/pinned`'s
  * business.
  */
@@ -21,6 +22,7 @@ import {
   LAYOUT_FACTS_VERSION,
   MAX_LAYOUT_INSTANTS,
   MAX_LAYOUT_NODES,
+  MAX_LAYOUT_REGIONS,
   stateNodeCount,
   type LayoutRequest,
 } from '../src/layout.js';
@@ -133,5 +135,63 @@ describe('inspectLayout before a page opens (D103.3)', () => {
     const nestedState = evaluateComposition(nested.composition, 800_000);
     const nodes = nestedState.scenes.flatMap((scene) => scene.nodes);
     expect(stateNodeCount(nodes)).toBeGreaterThan(nodes.length);
+  });
+});
+
+describe('the regions of inspectLayout before a page opens (D103.3, D103.5, KL4)', () => {
+  const region = { timeUs: 0, x: 0, y: 0, width: 10, height: 10 };
+
+  it('refuses more regions than the limit, naming layoutRegions, before it reads the document', async () => {
+    const result = await refusal({
+      document: { not: 'a composition' },
+      regions: Array.from({ length: MAX_LAYOUT_REGIONS + 1 }, () => region),
+    });
+    expect(result.code).toBe('limit-exceeded');
+    expect(result.message).toContain('layoutRegions is 257, more than the limit of 256');
+  });
+
+  it.each([
+    ['not whole pixels', { x: 0.5 }, 'not in whole pixels'],
+    ['of no area', { width: 0 }, 'has no area'],
+    ['outside the canvas', { x: 1080 - 5 }, 'not inside the canvas of 1080 × 1920'],
+    ['above the canvas', { y: -1 }, 'not inside the canvas'],
+    ['at a time not measured', { timeUs: 100_000 }, 'not one of timesUs'],
+  ])('refuses a region %s with layout-request-invalid', async (_, change, words) => {
+    const result = await refusal({ regions: [region, { ...region, ...change }] });
+    expect(result.code).toBe('layout-request-invalid');
+    expect(result.message).toContain('Region 1');
+    expect(result.message).toContain(words);
+  });
+
+  it.each([
+    ['canvas', { width: 720 }],
+    ['frame rate', { fps: 25 }],
+    ['duration', { durationUs: 20_000_000 }],
+  ])('refuses a regionsDocument of another %s', async (_, change) => {
+    const document = structuredClone(REFERENCE) as unknown as Record<string, unknown> & {
+      scenes: { durationUs: number }[];
+    };
+    const derived = { ...document, ...change };
+    // A longer film: its one scene lasts as long.
+    if ('durationUs' in change)
+      derived.scenes = [{ ...document.scenes[0], durationUs: 20_000_000 }];
+    const result = await refusal({ regions: [region], regionsDocument: derived });
+    expect(result.code).toBe('layout-request-invalid');
+    expect(result.message).toContain('regionsDocument');
+  });
+
+  it('refuses an invalid regionsDocument as an invalid document', async () => {
+    const result = await refusal({ regions: [region], regionsDocument: { nope: true } });
+    expect(result.code).toBe('invalid-document');
+  });
+
+  it("counts the frames of the regions' own pass in maxFrames", async () => {
+    const result = await refusal({
+      document: { ...REFERENCE, clear: 'transparent' },
+      timesUs: [0, 100_000],
+      regions: [region],
+      limits: { maxFrames: 2 },
+    });
+    expect(result.code).toBe('limit-exceeded');
   });
 });

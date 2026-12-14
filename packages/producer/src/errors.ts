@@ -72,6 +72,12 @@ export type ProducerErrorCode =
   | 'join-invalid'
   /** A still frame was asked for in a format other than png, jpeg, or webp (D47.7). */
   | 'still-format-unsupported'
+  /**
+   * A region of `inspectLayout` is not whole pixels inside the canvas, has no
+   * area, or names a time it does not measure; or its `regionsDocument` has
+   * another canvas, frame rate, or duration than the document (D103.3).
+   */
+  | 'layout-request-invalid'
   /** A limit the host gave the job is exceeded: document, duration, frames, assets, or wall time (D48.4). */
   | 'limit-exceeded'
   /**
