@@ -1,6 +1,6 @@
 # D103 — Layout facts of a rendered frame
 
-- Status: Proposed
+- Status: Accepted (the owner, 2026-12-14, with the five recommendations of the questions below)
 - Date: 2026-12-13
 - Supersedes: —
 - Extends, on acceptance, each with an `Amended by` line written in the pull
@@ -381,7 +381,7 @@ whether the pinned Chromium applies a CSS mask in its hit test; if it does,
   `getBoundingClientRect` within 0.02 px; a CSS mask in the hit test is
   recorded (D103.8).
 
-## Questions for the owner, with recommendations
+## Questions for the owner, with recommendations (all five accepted 2026-12-14)
 
 1. **Coverage by hit test or by pixels.** Recommendation: the hit test on a
    grid of 8 × 8, with the limits of D103.8 stated, and regions for pixels.
