@@ -109,6 +109,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D100](D100-a-word-that-grows-keeps-the-spaces-beside-it.md)    | A word that grows keeps the spaces beside it                                                 | Accepted          |
 | [D101](D101-a-film-frame-at-its-exact-source-time.md)           | A film frame shows the source frame at its exact time                                        | Proposed          |
 | [D102](D102-a-word-of-captions-can-start-a-page.md)             | A word of captions can start a page                                                          | Proposed          |
+| [D103](D103-layout-facts-of-a-rendered-frame.md)                | Layout facts of a rendered frame                                                             | Proposed          |
 
 ## Provenance of D01–D10
 
