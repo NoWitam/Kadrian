@@ -58,7 +58,11 @@ interface Element {
 }
 
 /** A window that runs the clock of `custom` as the shell does, then `author`. */
-function element(custom: CustomHtmlNode, author = ''): Element {
+function element(
+  custom: CustomHtmlNode,
+  author = '',
+  prepare: (window: DOMWindow) => void = () => undefined,
+): Element {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     runScripts: 'outside-only',
   });
@@ -68,6 +72,7 @@ function element(custom: CustomHtmlNode, author = ''): Element {
   window.parent.postMessage = (message: unknown): void => {
     acks.push(message);
   };
+  prepare(window);
   window.eval(clockScript(shellHead(custom, {})));
   if (author !== '') window.eval(author);
   window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
@@ -243,5 +248,192 @@ describe('the managed clock (D78)', () => {
     expect(kadrion.instanceId).toBe('html-node');
     expect(kadrion.parameters).toEqual({ label: 'Kadrion' });
     expect(Object.isFrozen(kadrion.parameters)).toBe(true);
+  });
+});
+
+// --- the runs of text (D103.4) ----------------------------------------------
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A rectangle of the browser, its values behind getters of the prototype as in Chromium. */
+class RectStub {
+  private readonly box: Box;
+  constructor(box: Box) {
+    this.box = box;
+  }
+  get x(): number {
+    return this.box.x;
+  }
+  get y(): number {
+    return this.box.y;
+  }
+  get width(): number {
+    return this.box.width;
+  }
+  get height(): number {
+    return this.box.height;
+  }
+}
+
+class RectListStub {
+  private readonly rects: readonly RectStub[];
+  constructor(rects: readonly RectStub[]) {
+    this.rects = rects;
+  }
+  get length(): number {
+    return this.rects.length;
+  }
+  item(index: number): RectStub | null {
+    return this.rects[index] ?? null;
+  }
+}
+
+/** The geometry jsdom lacks: each text node's rectangles from `boxes`, by its text. */
+function geometry(boxes: (text: string) => readonly Box[]) {
+  return (window: DOMWindow): void => {
+    const target = window as unknown as Record<string, unknown>;
+    target.DOMRectReadOnly = RectStub;
+    target.DOMRectList = RectListStub;
+    window.Range.prototype.getClientRects = function (this: Range) {
+      const text = this.startContainer.textContent ?? '';
+      return new RectListStub(
+        boxes(text).map((box) => new RectStub(box)),
+      ) as unknown as DOMRectList;
+    };
+  };
+}
+
+function askLayout(custom: Element, data: Record<string, unknown> = {}): void {
+  custom.window.dispatchEvent(
+    new custom.window.MessageEvent('message', {
+      source: custom.window as unknown as Window,
+      data: {
+        type: 'kadrion:layout',
+        version: 1,
+        instanceId: 'html-node',
+        requestId: 4,
+        timeUs: 2_000_000,
+        ...data,
+      },
+    }),
+  );
+}
+
+const PAGE = [
+  'document.body.innerHTML=\'<div id="outer" style="transform: matrix(2, 0, 0, 2, 0, 0)">',
+  '<p style="font-size: 20px; color: rgb(10, 20, 30)">Hello</p>',
+  '<p style="font-size: 10px; color: oklch(0.5 0.1 200)">World</p>',
+  '<p style="font-size: 10px; color: rgb(0, 0, 0)">   </p></div>\';',
+].join('');
+
+describe('the shell answers kadrion:layout (D103.4)', () => {
+  it('answers at once with a run per line box, clipped to the viewport, and no text', () => {
+    const custom = element(
+      node(),
+      PAGE,
+      geometry((text) =>
+        text === 'Hello'
+          ? [
+              { x: -10, y: 5, width: 60, height: 20 },
+              { x: 0, y: 30, width: 0, height: 20 },
+              { x: 1000, y: 700, width: 100, height: 100 },
+            ]
+          : [{ x: 4, y: 50, width: 30, height: 10 }],
+      ),
+    );
+    askLayout(custom);
+    expect(custom.acks).toEqual([
+      {
+        type: 'kadrion:layout-reply',
+        version: 1,
+        instanceId: 'html-node',
+        requestId: 4,
+        timeUs: 2_000_000,
+        runs: [
+          // Clipped at the left edge; the empty line box is left out.
+          { x: 0, y: 5, width: 50, height: 20, fontPx: 40, color: [10, 20, 30, 1] },
+          // Clipped at the bottom right of the 1024 × 768 viewport.
+          { x: 1000, y: 700, width: 24, height: 68, fontPx: 40, color: [10, 20, 30, 1] },
+          // A colour in another form than rgb() is null; white space has no run.
+          { x: 4, y: 50, width: 30, height: 10, fontPx: 20, color: null },
+        ],
+        truncated: false,
+      },
+    ]);
+    expect(JSON.stringify(custom.acks)).not.toContain('Hello');
+  });
+
+  it('stops the message before any listener of the author, and leaves kadrion:time alone', async () => {
+    const custom = element(
+      node(),
+      'window.heard=[];addEventListener("message",function(event){window.heard.push(event.data.type)})',
+      geometry(() => []),
+    );
+    askLayout(custom);
+    await custom.push(2_500_000, 75);
+    expect((custom.window as unknown as { heard: string[] }).heard).toEqual(['kadrion:time']);
+    expect(custom.acks).toHaveLength(1);
+  });
+
+  it('reports the first 200 runs, and that there were more', () => {
+    const many = Array.from({ length: 201 }, (_, index) => ({
+      x: 0,
+      y: index,
+      width: 10,
+      height: 1,
+    }));
+    const custom = element(
+      node(),
+      PAGE,
+      geometry((text) => (text === 'Hello' ? many : [])),
+    );
+    askLayout(custom);
+    const [reply] = custom.acks as { runs: unknown[]; truncated: boolean }[];
+    expect(reply?.runs).toHaveLength(200);
+    expect(reply?.truncated).toBe(true);
+  });
+
+  it('gives no runs, and still answers, when the browser lacks what it reads', () => {
+    const custom = element(node(), PAGE);
+    askLayout(custom);
+    expect(custom.acks).toEqual([
+      expect.objectContaining({ type: 'kadrion:layout-reply', runs: [], truncated: false }),
+    ]);
+  });
+
+  it.each([
+    ['another source', { source: null }],
+    ['another instance', { instanceId: 'other' }],
+    ['another version', { version: 2 }],
+    ['an extra key', { runs: [] }],
+    ['a negative request', { requestId: -1 }],
+  ])('ignores a message with %s', (_, change) => {
+    const custom = element(
+      node(),
+      PAGE,
+      geometry(() => []),
+    );
+    if ('source' in change) {
+      custom.window.dispatchEvent(
+        new custom.window.MessageEvent('message', {
+          source: null,
+          data: {
+            type: 'kadrion:layout',
+            version: 1,
+            instanceId: 'html-node',
+            requestId: 4,
+            timeUs: 1,
+          },
+        }),
+      );
+    } else {
+      askLayout(custom, change);
+    }
+    expect(custom.acks).toEqual([]);
   });
 });

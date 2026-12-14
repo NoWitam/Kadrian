@@ -77,7 +77,7 @@ const DISABLED_ATTRIBUTES = [CUSTOM_HTML_ATTRIBUTE, NODE_ATTRIBUTE, 'style'].sor
  * Whether the tree was mounted with Custom HTML disabled (D36): the stage says
  * so, and only in exactly one way. `mountedNodes` has checked the stage already.
  */
-function mountedDisabled(root: Element): boolean {
+export function mountedDisabled(root: Element): boolean {
   const stage = root.firstElementChild;
   if (stage?.hasAttribute(CUSTOM_HTML_ATTRIBUTE) !== true) return false;
   if (stage.getAttribute(CUSTOM_HTML_ATTRIBUTE) !== CUSTOM_HTML_DISABLED) {
@@ -111,7 +111,7 @@ function checkPlaceholder(placeholder: HTMLElement, nodeId: string, disabled: bo
 }
 
 /** The mounted frame of a Custom HTML placeholder, exactly as `mountComposition` built it. */
-function frameOf(placeholder: HTMLElement, nodeId: string): HTMLIFrameElement {
+export function frameOf(placeholder: HTMLElement, nodeId: string): HTMLIFrameElement {
   const frame = placeholder.firstElementChild;
   // Before the attribute check: the mark is an attribute too, and deserves its own code.
   if (frame?.localName === 'iframe' && frame.hasAttribute(NAVIGATED_ATTRIBUTE)) {
@@ -134,7 +134,7 @@ function frameOf(placeholder: HTMLElement, nodeId: string): HTMLIFrameElement {
 }
 
 /** An own data property, read without running a getter. */
-function ownValue(data: object, key: string): unknown {
+export function ownValue(data: object, key: string): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(data, key);
   return descriptor !== undefined && 'value' in descriptor ? descriptor.value : undefined;
 }

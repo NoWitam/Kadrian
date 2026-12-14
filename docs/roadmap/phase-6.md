@@ -1447,8 +1447,13 @@ captions over another element, low contrast) from the frame Kadrion renders.
   `layout-request-invalid` moves to KL4: only a region can make a request
   invalid. The runtime build does not change.
 - **PR-128** (KL3): the messages `kadrion:layout` and `kadrion:layout-reply`,
-  the shell's listener, and the mapping of the runs; the runtime build changes
-  again.
+  the shell's listener (after the capability lock, before the author's), and
+  the mapping of the runs through the frame's accumulated transform;
+  `layoutFacts` resolves once every drawn element answered or the host's
+  timer expired (`no-reply`). A colour in another form than `rgb()` is `null`.
+  The runtime build changes again, so the parity records, the golden
+  manifests, and the hashes of the spike report are written again; no PNG
+  changes.
 - **PR-129** (KL4): `png.ts`, the statistics of regions, `regionsDocument`,
   `--regions`, and `--regions-composition`.
 - **PR-130** (KL5): the host guide (a task "Check the layout of a frame"), the

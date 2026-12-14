@@ -23,7 +23,16 @@
   regions in KL4, since nothing else makes a request invalid; until then an
   instant's `regions` is empty; `RenderSession.layout(timeUs)` reads the
   instant `frame` captured last and passes its index as the request ID, and
-  any other time is `page-error`
+  any other time is `page-error`; and by PR-128 on 2026-12-14 (KL3):
+  D103.4: a run's `color` is `null` when the computed colour is in another
+  form than `rgb()` or `rgba()` (as `oklch()`), so that its text still counts;
+  `textRuns` is `null` for an element that is not drawn and in a tree mounted
+  with Custom HTML disabled (D36), and no message is posted then; a refused
+  element (D95.3) does not answer, so its runs are `no-reply`; a reply that
+  names another type, element, request, or time is ignored, as a stray
+  acknowledgement is, and one that names them but breaks the rest is
+  `invalid-reply`; the run limit is exported from the sandbox module, which
+  the layout module imports
 - Related: D05, D12, D19, D25, D26, D27, D29, D36, D45, D48, D60, D65, D75,
   D76, D82, D83, D86, D91, D95, D101, D102
 
@@ -147,7 +156,7 @@ never drawn by itself, D75), it answers one `NodeLayout`:
   `page` and `spokenWord` from the state (D57.4), `words` (`{index, rect}` of
   every word of the page shown), and `highlight`, the rectangle of the box of
   the spoken word when it is painted, else `null`.
-- For Custom HTML: `textRuns` (D103.4); `null` until KL3.
+- For Custom HTML: `textRuns` (D103.4); `null` for an element not drawn or disabled.
 
 Every length is rounded to 0.01 px and every share and opacity to 0.0001,
 half away from zero, with `-0` written as `0`. A frame with more than

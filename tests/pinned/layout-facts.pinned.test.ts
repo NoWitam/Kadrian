@@ -16,8 +16,9 @@
  *
  * KL2 adds `inspectLayout` (D103.3): its facts are the facts the page gives
  * the harness above, and its `frameSha256` of every instant is the hash
- * `renderFrames` records for that time. The runs of text of Custom HTML (KL3)
- * are not part of it. The compositions have no video, so no FFmpeg is needed.
+ * `renderFrames` records for that time. KL3 adds the runs of text of Custom
+ * HTML (D103.4): every drawn element answers `ok`, and the label of the
+ * Custom HTML fixture gives runs inside the element's box at its 40 px. The compositions have no video, so no FFmpeg is needed.
  */
 import {
   inspectLayout,
@@ -338,7 +339,10 @@ describe('the layout facts of a rendered frame in pinned Chromium (D103.1)', () 
         const { outsideFrame, cut, covered, visibleShare } = node.coverage;
         expect(Math.abs(outsideFrame + cut + covered + visibleShare - 1)).toBeLessThan(0.001);
       }
-      if (node.type === 'custom-html') expect(node.textRuns).toBeNull();
+      if (node.type === 'custom-html') {
+        if (node.drawn) expect(node.textRuns?.status).toBe('ok');
+        else expect(node.textRuns).toBeNull();
+      }
     }
     // A drawn text has its size in pixels and its lines; drawn captions with a page shown their words.
     const texts = all.filter(({ node }) => node.type === 'text' && node.drawn);
@@ -405,6 +409,34 @@ describe('the layout facts of a rendered frame in pinned Chromium (D103.1)', () 
     // Chromium applies masks in its hit test, and D103.8 is corrected.
     expect(maskInHitTest).toBe(false);
   });
+});
+
+describe('text inside Custom HTML in pinned Chromium (D103.4, KL3)', () => {
+  it('reports the runs the element draws, inside its box, with their size and colour', async () => {
+    const fixture = FIXTURES.find(({ name }) => name === 'custom-html');
+    if (fixture === undefined) throw new Error('No fixture.');
+    const instants = await measured(fixture);
+    const labels = instants.flatMap(({ nodes }) =>
+      nodes.filter(({ id, drawn }) => id === 'html-script' && drawn),
+    );
+    expect(labels.length).toBeGreaterThan(0);
+    const runs = labels.flatMap((node) =>
+      (node.textRuns?.runs ?? []).map((one) => ({ one, box: node.box })),
+    );
+    expect(runs.length).toBeGreaterThan(0);
+    for (const { one, box } of runs) {
+      if (box === null) throw new Error('A drawn element without a box.');
+      expect(one.x).toBeGreaterThanOrEqual(box.x - 0.01);
+      expect(one.y).toBeGreaterThanOrEqual(box.y - 0.01);
+      expect(one.x + one.width).toBeLessThanOrEqual(box.x + box.width + 0.01);
+      expect(one.y + one.height).toBeLessThanOrEqual(box.y + box.height + 0.01);
+      // The label of the fixture: 40 px of the asset font, its colour a parameter.
+      expect(one.fontPx).toBe(40);
+      expect(one.color).toHaveLength(4);
+    }
+    // The reply carries no text.
+    expect(JSON.stringify(labels)).not.toMatch(/dance/);
+  }, 120_000);
 });
 
 describe('inspectLayout in pinned Chromium (D103.3, KL2)', () => {

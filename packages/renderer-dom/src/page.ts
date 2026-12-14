@@ -18,7 +18,12 @@ import { validateComposition, type Clear, type ValidationError } from '@kadrion/
 
 import { checkAssetUrls, type AssetUrls } from './assets.js';
 import { measureFonts, readFontMetrics } from './fonts.js';
-import { measureLayout, type LayoutHost, type NodeLayout } from './layout-facts.js';
+import {
+  measureLayout,
+  readElementText,
+  type LayoutHost,
+  type NodeLayout,
+} from './layout-facts.js';
 import { pageAssets, registerFonts, type FontHost } from './load.js';
 import { mountComposition, mountMeasured } from './mount.js';
 import { mountOptions } from './policy.js';
@@ -175,7 +180,9 @@ export type LayoutFactsResult =
  * (`LayoutHost`). It writes nothing. Resolves with every node of the state but
  * a matte, in the order of paint; an invalid document yields its errors, and a
  * tree that is not the state's, or a time outside the composition, rejects.
- * The runs of text of Custom HTML are `null` (KL1 of D103.7).
+ * Then it asks every drawn Custom HTML element for its runs of text with the
+ * host's timer (D103.4); an element that does not answer in time, or answers
+ * against the protocol, fails nothing.
  */
 export function layoutFacts(
   root: Element,
@@ -184,13 +191,16 @@ export function layoutFacts(
   host: LayoutHost,
 ): Promise<LayoutFactsResult> {
   // The executor runs synchronously; a check that throws in it rejects the promise.
-  return new Promise<LayoutFactsResult>((resolve) => {
+  return new Promise<LayoutFactsResult>((resolve, reject) => {
     const result = validateComposition(document);
     if (!result.ok) {
       resolve({ ok: false, errors: result.errors });
       return;
     }
     const state = evaluateComposition(result.composition, timeUs, readFontMetrics(root));
-    resolve({ ok: true, nodes: measureLayout(root, state, host) });
+    const nodes = measureLayout(root, state, host);
+    readElementText(root, state, host, nodes).then((read) => {
+      resolve({ ok: true, nodes: read });
+    }, reject);
   });
 }

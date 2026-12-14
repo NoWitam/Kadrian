@@ -45,7 +45,7 @@ export interface ElementTextRuns {
             number,
             number,
             number
-        ];
+        ] | null;
     }[];
     readonly truncated: boolean;
 }

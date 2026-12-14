@@ -28,10 +28,11 @@ import {
   TEXT_LINE_ATTRIBUTE,
 } from './mount.js';
 import { mountedNodes } from './render.js';
-import type { CustomHtmlHost } from './synchronize.js';
+import { LAYOUT_MESSAGE, LAYOUT_REPLY_MESSAGE, MAX_ELEMENT_TEXT_RUNS } from './sandbox.js';
+import { frameOf, mountedDisabled, ownValue, type CustomHtmlHost } from './synchronize.js';
 
-/** The most runs of text a Custom HTML element reports (D103.4, from KL3). */
-export const MAX_ELEMENT_TEXT_RUNS: number = 200;
+export { MAX_ELEMENT_TEXT_RUNS };
+
 /** The points of the coverage grid along each side of a node's box (D103.1): 8 × 8. */
 export const COVERAGE_GRID = 8;
 /** The most covering nodes `coveredBy` lists (D103.1). */
@@ -67,7 +68,7 @@ export interface NodeCoverage {
 /**
  * The runs of text a Custom HTML element's shell reports (D103.4). They are
  * the author's word: a host never relies on them for safety or isolation.
- * KL1 answers `null` in their place.
+ * `no-reply` (the host's timer expired) and `invalid-reply` have no runs.
  */
 export interface ElementTextRuns {
   readonly source: 'element';
@@ -78,7 +79,8 @@ export interface ElementTextRuns {
     readonly width: number;
     readonly height: number;
     readonly fontPx: number;
-    readonly color: readonly [number, number, number, number];
+    /** `null` when the computed colour is in another form than `rgb()` or `rgba()`. */
+    readonly color: readonly [number, number, number, number] | null;
   }[];
   readonly truncated: boolean;
 }
@@ -128,7 +130,10 @@ export interface NodeLayout {
   readonly words?: readonly { readonly index: number; readonly rect: LayoutRect }[] | null;
   /** Captions: the box of the spoken word when it is painted (shown, and of some area). */
   readonly highlight?: LayoutRect | null;
-  /** Custom HTML: the runs its shell reports (D103.4); `null` until KL3. */
+  /**
+   * Custom HTML: the runs its shell reports (D103.4); `null` when the element
+   * is not drawn or the tree was mounted with Custom HTML disabled (D36).
+   */
   readonly textRuns?: ElementTextRuns | null;
 }
 
@@ -759,4 +764,224 @@ function factsOf(
     words,
     highlight,
   };
+}
+
+// --- text inside Custom HTML (D103.4) ----------------------------------------
+
+/** The keys of a reply, sorted. */
+const REPLY_KEYS = 'instanceId,requestId,runs,timeUs,truncated,type,version';
+/** The keys of a run, sorted. */
+const RUN_KEYS = 'color,fontPx,height,width,x,y';
+/** The largest magnitude of a number in a run (D103.4). */
+const RUN_LIMIT = 100_000;
+
+type ElementRun = ElementTextRuns['runs'][number];
+
+interface Asked {
+  readonly index: number;
+  readonly instanceId: string;
+  readonly frame: HTMLIFrameElement;
+  readonly timeUs: number;
+  readonly matrix: PlaneMatrix;
+}
+
+function plainObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function keysOf(value: object): string {
+  return Object.keys(value).sort().join(',');
+}
+
+function bounded(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= RUN_LIMIT;
+}
+
+function runColor(value: unknown): readonly [number, number, number, number] | null | undefined {
+  if (value === null) return null;
+  if (!Array.isArray(value) || value.length !== 4) return undefined;
+  const [r, g, b, a] = value as unknown[];
+  const channel = (part: unknown): part is number =>
+    typeof part === 'number' && Number.isFinite(part) && part >= 0 && part <= 255;
+  if (!channel(r) || !channel(g) || !channel(b)) return undefined;
+  if (typeof a !== 'number' || !Number.isFinite(a) || a < 0 || a > 1) return undefined;
+  return [r, g, b, a];
+}
+
+/** One run of a reply, in the element's own pixels; `undefined` when it breaks D103.4. */
+function runOf(value: unknown): ElementRun | undefined {
+  if (!plainObject(value) || keysOf(value) !== RUN_KEYS) return undefined;
+  const [x, y, width, height, fontPx] = ['x', 'y', 'width', 'height', 'fontPx'].map((key) =>
+    ownValue(value, key),
+  );
+  if (!bounded(x) || !bounded(y) || !bounded(width) || !bounded(height) || !bounded(fontPx)) {
+    return undefined;
+  }
+  if (width < 0 || height < 0 || fontPx < 0) return undefined;
+  const color = runColor(ownValue(value, 'color'));
+  if (color === undefined) return undefined;
+  return { x, y, width, height, fontPx, color };
+}
+
+/**
+ * A reply to `asked`: `null` when it is not one (another type, element,
+ * request, or time: it is ignored, as a stray acknowledgement is), `invalid`
+ * when it is one but breaks D103.4, or its runs.
+ */
+export function readLayoutReply(
+  data: unknown,
+  asked: { readonly instanceId: string; readonly requestId: number; readonly timeUs: number },
+): { runs: ElementRun[]; truncated: boolean } | 'invalid' | null {
+  if (!plainObject(data)) return null;
+  if (
+    ownValue(data, 'type') !== LAYOUT_REPLY_MESSAGE ||
+    ownValue(data, 'instanceId') !== asked.instanceId ||
+    ownValue(data, 'requestId') !== asked.requestId ||
+    ownValue(data, 'timeUs') !== asked.timeUs
+  ) {
+    return null;
+  }
+  if (keysOf(data) !== REPLY_KEYS || ownValue(data, 'version') !== 1) return 'invalid';
+  const runs = ownValue(data, 'runs');
+  const truncated = ownValue(data, 'truncated');
+  if (
+    !Array.isArray(runs) ||
+    runs.length > MAX_ELEMENT_TEXT_RUNS ||
+    typeof truncated !== 'boolean'
+  ) {
+    return 'invalid';
+  }
+  const read: ElementRun[] = [];
+  for (const run of runs as unknown[]) {
+    const one = runOf(run);
+    if (one === undefined) return 'invalid';
+    read.push(one);
+  }
+  return { runs: read, truncated };
+}
+
+/** A run of the element's own pixels, mapped to frame pixels by its frame's transform (D103.4). */
+function mappedRun(matrix: PlaneMatrix, run: ElementRun): ElementRun {
+  const corners = [
+    mapPoint(matrix, run.x, run.y),
+    mapPoint(matrix, run.x + run.width, run.y),
+    mapPoint(matrix, run.x + run.width, run.y + run.height),
+    mapPoint(matrix, run.x, run.y + run.height),
+  ];
+  const rect = layoutRect({
+    x0: Math.min(...corners.map(({ x }) => x)),
+    y0: Math.min(...corners.map(({ y }) => y)),
+    x1: Math.max(...corners.map(({ x }) => x)),
+    y1: Math.max(...corners.map(({ y }) => y)),
+  });
+  const scale = scaleAt(matrix, run.x + run.width / 2, run.y + run.height / 2);
+  const color =
+    run.color === null
+      ? null
+      : ([px(run.color[0]), px(run.color[1]), px(run.color[2]), share(run.color[3])] as const);
+  return { ...rect, fontPx: px(run.fontPx * scale), color };
+}
+
+/**
+ * The runs of text of every drawn Custom HTML element of `nodes` (D103.4):
+ * posts `kadrion:layout` to each element's frame, as `kadrion:time` is posted
+ * (D23.3), and waits for the replies with the timer the host lends. A reply is
+ * taken only from that element's window, with the origin `null`. When every
+ * element answered, or the timer expired (`no-reply` for the rest), it
+ * resolves with `nodes`, `textRuns` filled in. Nothing fails the call: an
+ * element answers for itself. `nodes` is what `measureLayout` returned for the
+ * same `root`, `state`, and host.
+ */
+export function readElementText(
+  root: Element,
+  state: CompositionState,
+  host: LayoutHost,
+  nodes: readonly NodeLayout[],
+): Promise<NodeLayout[]> {
+  return new Promise<NodeLayout[]>((resolve) => {
+    const out = [...nodes];
+    const mounted = mountedNodes(root, state).filter(
+      ({ element }) => !element.hasAttribute(MATTE_ATTRIBUTE),
+    );
+    if (mountedDisabled(root)) {
+      resolve(out);
+      return;
+    }
+    const measure = measurer(root, host);
+    const asked: Asked[] = [];
+    mounted.forEach(({ element, state: node, sceneTimeUs }, index) => {
+      if (node.type !== 'custom-html' || out[index]?.drawn !== true) return;
+      const frame = frameOf(element, node.id);
+      asked.push({
+        index,
+        instanceId: node.id,
+        frame,
+        timeUs: sceneTimeUs,
+        matrix: accumulated(frame, measure).matrix,
+      });
+    });
+    if (asked.length === 0) {
+      resolve(out);
+      return;
+    }
+    const waiting = new Set(asked);
+    const answer = (entry: Asked, textRuns: ElementTextRuns): void => {
+      const facts = out[entry.index];
+      if (facts !== undefined) out[entry.index] = { ...facts, textRuns };
+      waiting.delete(entry);
+    };
+    const run = { settled: false, cancelTimer: (): void => undefined };
+    const settle = (): void => {
+      run.settled = true;
+      host.messageTarget.removeEventListener('message', onMessage);
+      run.cancelTimer();
+      resolve(out);
+    };
+    function onMessage(event: MessageEvent): void {
+      if (run.settled || event.origin !== 'null') return;
+      const entry = [...waiting].find(({ frame }) => frame.contentWindow === event.source);
+      if (entry === undefined) return;
+      const reply = readLayoutReply(event.data, { ...entry, requestId: host.requestId });
+      if (reply === null) return;
+      answer(
+        entry,
+        reply === 'invalid'
+          ? { source: 'element', status: 'invalid-reply', runs: [], truncated: false }
+          : {
+              source: 'element',
+              status: 'ok',
+              runs: reply.runs.map((one) => mappedRun(entry.matrix, one)),
+              truncated: reply.truncated,
+            },
+      );
+      if (waiting.size === 0) settle();
+    }
+    const expire = (): void => {
+      if (run.settled) return;
+      for (const entry of [...waiting]) {
+        answer(entry, { source: 'element', status: 'no-reply', runs: [], truncated: false });
+      }
+      settle();
+    };
+    host.messageTarget.addEventListener('message', onMessage);
+    const cancel = host.startTimer(expire);
+    if (run.settled) {
+      cancel();
+      return;
+    }
+    run.cancelTimer = cancel;
+    for (const entry of asked) {
+      // Directly to this frame's window, never broadcast: its origin is opaque (D23.3).
+      entry.frame.contentWindow?.postMessage(
+        {
+          type: LAYOUT_MESSAGE,
+          version: 1,
+          instanceId: entry.instanceId,
+          requestId: host.requestId,
+          timeUs: entry.timeUs,
+        },
+        '*',
+      );
+    }
+  });
 }

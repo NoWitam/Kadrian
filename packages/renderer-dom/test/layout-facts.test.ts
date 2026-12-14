@@ -13,7 +13,7 @@
 import { evaluateComposition } from '@kadrion/runtime';
 import type { ValidatedComposition } from '@kadrion/schema';
 import { compositingComposition, nestedComposition } from '@kadrion/test-fixtures';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   elementMatrix,
@@ -23,6 +23,7 @@ import {
   multiply,
   parseColor,
   parseTransform,
+  readLayoutReply,
   roundTo,
   scaleAt,
   type ComputedStyle,
@@ -33,7 +34,19 @@ import {
 import { mountComposition } from '../src/mount.js';
 import { layoutFacts } from '../src/page.js';
 import { renderState } from '../src/render.js';
-import { createRoot, derived, DISABLED, validated, type DraftNode } from './support.js';
+import { frameFor, hostDouble } from './elements.js';
+import { installMessaging, loadSrcdoc, type Messaging } from './messaging.js';
+import {
+  createRoot,
+  createWindow,
+  derived,
+  DISABLED,
+  reference,
+  referenceUrls,
+  TRUSTED,
+  validated,
+  type DraftNode,
+} from './support.js';
 
 /** A URL for every picture and font of a document; the stubbed browser loads none of them. */
 function urlsOf(composition: ValidatedComposition): Record<string, string> {
@@ -502,5 +515,178 @@ describe('the numbers (D103.1)', () => {
     );
     expect(mapPoint(projective, 100, 0)).toEqual({ x: 50, y: 0 });
     expect(scaleAt(projective, 100, 0)).toBeCloseTo(Math.sqrt(1 / 8), 12);
+  });
+});
+
+// --- the runs of text inside Custom HTML (D103.4) ----------------------------
+
+const ELEMENT = 'node-custom-html';
+
+/** The reference with its element holding one paragraph of `fontSize`. */
+function paragraph(fontSize: string): ValidatedComposition {
+  return derived((draft) => {
+    const node = draft.scenes[0]?.nodes.find((candidate) => candidate.id === ELEMENT);
+    if (node?.type !== 'custom-html') throw new Error('no element');
+    node.html = `<p style="margin: 0; font-size: ${fontSize}; color: rgb(1, 2, 3)">Hi</p>`;
+  });
+}
+
+let messaging: Messaging | undefined;
+afterEach(() => {
+  messaging?.restore();
+  messaging = undefined;
+});
+
+/**
+ * The element mounted trusted in a window that runs it, its frame given the
+ * rectangles jsdom lacks before its shell starts: one line box over the whole
+ * element. `load: false` leaves the frame without its shell.
+ */
+function trusted(composition: ValidatedComposition, load = true) {
+  const window = createWindow('dangerously');
+  const root = createRoot(window);
+  mountComposition(root, composition, referenceUrls, TRUSTED);
+  const frame = frameFor(root, ELEMENT);
+  const view = frame.contentWindow;
+  if (view === null) throw new Error('detached frame');
+  class Rect {
+    get x(): number {
+      return 0;
+    }
+    get y(): number {
+      return 0;
+    }
+    get width(): number {
+      return 900;
+    }
+    get height(): number {
+      return 40;
+    }
+  }
+  class Rects {
+    get length(): number {
+      return 1;
+    }
+    item(): Rect {
+      return new Rect();
+    }
+  }
+  const target = view as unknown as Record<string, unknown>;
+  target.DOMRectReadOnly = Rect;
+  target.DOMRectList = Rects;
+  (view as unknown as { Range: typeof Range }).Range.prototype.getClientRects = () =>
+    new Rects() as unknown as DOMRectList;
+  if (load) loadSrcdoc(frame);
+  messaging = installMessaging(window, [view]);
+  const state = evaluateComposition(composition, 0);
+  renderState(root, state);
+  return { window, root, state };
+}
+
+describe('the runs of text inside Custom HTML (D103.4)', () => {
+  it('maps each run of the element to frame pixels, with its font size scaled', async () => {
+    const { window, root } = trusted(paragraph('10px'));
+    const host = hostDouble(window);
+    const result = await layoutFacts(root, JSON.parse(JSON.stringify(paragraph('10px'))), 0, {
+      ...stubbed(root),
+      ...host.host,
+    });
+    if (!result.ok) throw new Error('invalid');
+    const facts = byId(result.nodes, ELEMENT);
+    expect(facts.textRuns).toEqual({
+      source: 'element',
+      status: 'ok',
+      runs: [{ ...facts.box, fontPx: 10, color: [1, 2, 3, 1] }],
+      truncated: false,
+    });
+    expect(host.listeners()).toBe(0);
+    expect(host.timersCancelled()).toBe(1);
+  });
+
+  it('answers no-reply for an element that did not answer in time, and fails nothing', async () => {
+    const { window, root } = trusted(paragraph('10px'), false);
+    const host = hostDouble(window, { expireAtStart: true });
+    const result = await layoutFacts(root, JSON.parse(JSON.stringify(paragraph('10px'))), 0, {
+      ...stubbed(root),
+      ...host.host,
+    });
+    if (!result.ok) throw new Error('invalid');
+    expect(byId(result.nodes, ELEMENT).textRuns).toEqual({
+      source: 'element',
+      status: 'no-reply',
+      runs: [],
+      truncated: false,
+    });
+    expect(host.listeners()).toBe(0);
+  });
+
+  it('answers invalid-reply for a reply against the protocol: a font past 100 000 px', async () => {
+    const { window, root } = trusted(paragraph('200000px'));
+    const host = hostDouble(window);
+    const result = await layoutFacts(root, JSON.parse(JSON.stringify(paragraph('200000px'))), 0, {
+      ...stubbed(root),
+      ...host.host,
+    });
+    if (!result.ok) throw new Error('invalid');
+    expect(byId(result.nodes, ELEMENT).textRuns).toMatchObject({
+      status: 'invalid-reply',
+      runs: [],
+    });
+  });
+
+  it('asks nothing of a tree mounted with Custom HTML disabled', async () => {
+    const { root, host } = rendered(reference, 0);
+    const result = await layoutFacts(root, JSON.parse(JSON.stringify(reference)), 0, host);
+    if (!result.ok) throw new Error('invalid');
+    expect(byId(result.nodes, ELEMENT).textRuns).toBeNull();
+  });
+});
+
+describe('readLayoutReply (D103.4)', () => {
+  const asked = { instanceId: 'html', requestId: 3, timeUs: 5 };
+  const run = { x: 1, y: 2, width: 3, height: 4, fontPx: 5, color: [1, 2, 3, 0.5] };
+  const valid = {
+    type: 'kadrion:layout-reply',
+    version: 1,
+    instanceId: 'html',
+    requestId: 3,
+    timeUs: 5,
+    runs: [run],
+    truncated: false,
+  };
+
+  it('takes a valid reply, a colour of null too', () => {
+    expect(readLayoutReply(valid, asked)).toEqual({ runs: [run], truncated: false });
+    expect(readLayoutReply({ ...valid, runs: [{ ...run, color: null }] }, asked)).toEqual({
+      runs: [{ ...run, color: null }],
+      truncated: false,
+    });
+  });
+
+  it.each([
+    ['another type', { type: 'kadrion:time-ack' }],
+    ['another element', { instanceId: 'other' }],
+    ['another request', { requestId: 4 }],
+    ['another time', { timeUs: 6 }],
+  ])('ignores a message of %s', (_, change) => {
+    expect(readLayoutReply({ ...valid, ...change }, asked)).toBeNull();
+    expect(readLayoutReply([valid], asked)).toBeNull();
+  });
+
+  it.each([
+    ['another version', { version: 2 }],
+    ['an extra key', { text: 'Hi' }],
+    ['runs that are no list', { runs: {} }],
+    ['201 runs', { runs: Array.from({ length: 201 }, () => run) }],
+    ['truncated that is no boolean', { truncated: 1 }],
+    ['a run with an extra key', { runs: [{ ...run, text: 'Hi' }] }],
+    ['a run past 100 000', { runs: [{ ...run, x: 100_001 }] }],
+    ['a negative width', { runs: [{ ...run, width: -1 }] }],
+    ['a number that is not finite', { runs: [{ ...run, y: Number.NaN }] }],
+    ['a channel past 255', { runs: [{ ...run, color: [256, 0, 0, 1] }] }],
+    ['an alpha past 1', { runs: [{ ...run, color: [0, 0, 0, 2] }] }],
+    ['three channels', { runs: [{ ...run, color: [0, 0, 0] }] }],
+  ])('refuses a reply with %s', (_, change) => {
+    expect(readLayoutReply({ ...valid, ...change }, asked)).toBe('invalid');
   });
 });

@@ -78,7 +78,8 @@ PR-124 releases it as `v0.20.0`. PR-126 starts the layout facts of a rendered
 frame (D103, KL1): the runtime build reads, after a frame's capture, where each
 node lies, what cuts or covers it, and the lines of its text; PR-127 (KL2)
 reads them in the Producer after each capture, `inspectLayout`, and its job,
-`kadrion layout-facts`.
+`kadrion layout-facts`; PR-128 (KL3) adds the runs of text a Custom HTML
+element draws, which its shell reports on `kadrion:layout`.
 Schema `0.37` with its forward migrations from `0.1` to `0.36`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
