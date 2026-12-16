@@ -12,6 +12,7 @@
 - Amended by: PR-104 (D94) on 2026-11-28: 23.2: the policy of an element admits `img-src data:` when it lists an image or SVG asset and `data:` in `script-src` when it lists a script asset, and the shell gives it `kadrion.assets`, `kadrion.data`, and one script element per script asset after the managed clock (D94.3)
 - Amended by: PR-128 (D103) on 2026-12-14: 23.3: a second pair of messages of protocol version 1, `kadrion:layout` from the host and `kadrion:layout-reply` from the shell, with the runs of text an element draws; `kadrion:time` and its acknowledgement do not change (D103.4)
 - Amended by: PR-106 (D95) on 2026-11-29: 23.2: the shell's script begins with the capability lock, which removes the WebRTC and network globals, observes the tree for nested documents, and runs before the managed clock; the mount refuses html that declares a shadow root; 23.3: an element refused by its shell answers `kadrion:refused` in the shape of the acknowledgement, and the host rejects with `custom-html-refused` (D95.1–D95.3)
+- Amended by: PR-136 (D104) on 2026-12-16: 23.2 and 23.3: the instance ID of an element (its `kadrion-instance` meta, `kadrion.instanceId`, and the `instanceId` of every message) is its path, which adds `/` to the characters of 23.2; in a scene the path is the node ID, so the shell of every element of a scene keeps its bytes (D104.4)
 - Related: D05, D14, D16, D19, D20, D21, D22,
   [specification](../spike/vertical-spike.md) §5 P1–P2, §7, and open questions
   Q13 and Q16

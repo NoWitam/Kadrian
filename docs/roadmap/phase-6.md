@@ -1602,6 +1602,19 @@ out (D104.10).
   `layout-facts` of it twice gives the same file. Acceptance: every existing
   element keeps its bytes (a path in a scene is its node ID); each placement
   renders the pixels of the element placed directly.
+  Status: done in this branch. Schema `0.40` with the step from `0.39`, the
+  frozen `v0-39`, a compatibility corpus of `0.40` with an entry for every
+  saved document of `0.39`, and `placed-html` (one chart element placed
+  twice) with 4 golden frames and `tests/pinned/placed-html.pinned.test.ts`,
+  so `REQUIRED_PINNED_FILES` and the Q14 artifact list grow by it. In the
+  pinned container every existing golden PNG file keeps its bytes, the 28
+  golden manifests change in the three fields of D42 alone, each placement
+  is 0 differing pixels from the element placed directly at 7 times, the
+  frames are named by their paths, `layout-facts` of it twice gives the same
+  file, the Player's sought frames are the Producer's, and parity is 0
+  differing pixels in the reference, video, alpha, and comparison records;
+  the runtime build is `sha256:50fc6c07…` and the Player's dist tree
+  `sha256:a2387b03…`. The details are in the implementation notes of D104.
 - **PR-137** (E6, D104.6): the checks of the bus on a value (asset type,
   media facts, sampled range, the duration of an alpha pair), the bound of
   placements in the bus, `binding-in-use` on a bound slot, parameter, or cue,

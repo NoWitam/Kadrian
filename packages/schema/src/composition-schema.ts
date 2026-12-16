@@ -80,8 +80,11 @@
  * which writes an asset input into an asset reference of a definition, and cue,
  * which moves a node of a definition to a time input (D104.1, D104.2); 0.39 is
  * 0.38 plus the video node in a definition, which every instance places as a
- * video of its own, named by its path (D104.3). The schemas of 0.1 to 0.38 are
- * kept as data in `v0-1` to `v0-38` (D35.4).
+ * video of its own, named by its path (D104.3); 0.40 is 0.39 plus the Custom
+ * HTML node in a definition, which every instance places as a frame of its own,
+ * named by its path, and the asset parameter of a Custom HTML element, the ID of
+ * an image, SVG, or data asset of the document (D104.4, D104.5). The schemas of
+ * 0.1 to 0.39 are kept as data in `v0-1` to `v0-39` (D35.4).
  */
 import {
   closedObject,
@@ -94,7 +97,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.39';
+export const SCHEMA_VERSION = '0.40';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -2494,11 +2497,23 @@ export const customHtmlParameterSchema = {
         },
       },
     ),
+    closedObject(
+      'An asset parameter: the ID of an image, SVG, or data asset of the document, which joins the assets of the element as if assetIds listed it; kadrion.parameters.<key> is the ID. No CSS property (D104.5).',
+      {
+        key: parameterKey,
+        type: parameterType('asset'),
+        value: {
+          ...assetReference,
+          description:
+            'The ID of an image, SVG, or data asset of the document; never a content hash or a URL (D104.5).',
+        },
+      },
+    ),
   ],
 } as const satisfies UnionSchema;
 
 export const customHtmlNodeSchema = closedObject(
-  'Isolated, capability-limited HTML element (D05, D23): its html runs in a sandbox with no network, on a clock the host drives from the time of its scene (D78).',
+  'Isolated, capability-limited HTML element (D05, D23): its html runs in a sandbox with no network, on a clock the host drives from the time of its scene, or of its instance in a definition, where it is a frame of its own named by its path (D78, D104.4).',
   {
     id,
     type: { type: 'string', const: 'custom-html' },
@@ -2896,8 +2911,9 @@ export const sceneNodeSchema = {
 } as const satisfies UnionSchema;
 
 /**
- * A node of a definition: every node of a scene except Custom HTML (D76); a video
- * since 0.39, which each instance places as a video of its own (D104.3).
+ * A node of a definition: every node of a scene (D76); a video since 0.39, which
+ * each instance places as a video of its own (D104.3), and Custom HTML since
+ * 0.40, which each instance places as a frame of its own (D104.4).
  */
 export const definitionNodeSchema = {
   oneOf: [
@@ -2905,6 +2921,7 @@ export const definitionNodeSchema = {
     groupNodeSchema,
     imageNodeSchema,
     textNodeSchema,
+    customHtmlNodeSchema,
     videoNodeSchema,
     captionsNodeSchema,
     shapeNodeSchema,
@@ -3381,7 +3398,7 @@ export const wordsBindingSchema = closedObject(
 
 /** A binding of a parameter of a Custom HTML element (D78). */
 export const parameterBindingSchema = closedObject(
-  'The parameter of the Custom HTML element holds the value of the input, whose type is the type of the parameter (D78).',
+  'The parameter of the Custom HTML element holds the value of the input, whose type is the type of the parameter (D78); an asset parameter takes an asset input of an image, SVG, or data asset, a number parameter a time input as a time of the element, and a list parameter a list input whose time fields become numbers in the time of the element (D104.5).',
   {
     id,
     kind: { type: 'string', const: 'parameter' },
@@ -3577,7 +3594,7 @@ export const definitionSchema = closedObject(
     nodes: {
       type: 'array',
       description:
-        'Array order is the z-order; the first node is at the bottom. A definition holds no Custom HTML (D76); a video of it is a video of its own in every instance, named by its path (D104.3).',
+        'Array order is the z-order; the first node is at the bottom. A video or a Custom HTML element of a definition is a video or a frame of its own in every instance, named by its path (D104.3, D104.4).',
       items: definitionNodeSchema,
     },
     clips: {

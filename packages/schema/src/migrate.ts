@@ -54,6 +54,7 @@ import { step035To036 } from './migration/step-0-35-to-0-36.js';
 import { step036To037 } from './migration/step-0-36-to-0-37.js';
 import { step037To038 } from './migration/step-0-37-to-0-38.js';
 import { step038To039 } from './migration/step-0-38-to-0-39.js';
+import { step039To040 } from './migration/step-0-39-to-0-40.js';
 import { parseThrough, type ParseOutcome } from './migration/text.js';
 import {
   compositionSchemaV01,
@@ -245,6 +246,11 @@ import {
   SCHEMA_VERSION_V038,
   type CompositionV038,
 } from './v0-38/composition-schema.js';
+import {
+  compositionSchemaV039,
+  SCHEMA_VERSION_V039,
+  type CompositionV039,
+} from './v0-39/composition-schema.js';
 import { validateSemantics } from './validate-semantics.js';
 import { validateStructure } from './validate-structure.js';
 import { validateComposition } from './validate.js';
@@ -289,7 +295,8 @@ export type SchemaVersion =
   | '0.36'
   | '0.37'
   | '0.38'
-  | '0.39';
+  | '0.39'
+  | '0.40';
 
 /** What `migrateComposition` returns (D42.8). */
 export type MigrationResult = MigrationOutcome<SchemaVersion>;
@@ -531,6 +538,13 @@ function errorsOfV032(input: unknown): readonly ValidationError[] {
   return validateSemantics(input as CompositionV032);
 }
 
+/** The validation a document of 0.39 had (D35.4, D104), as for 0.1. */
+function errorsOfV039(input: unknown): readonly ValidationError[] {
+  const structural = validateStructure(compositionSchemaV039, input);
+  if (structural.length > 0) return structural;
+  return validateSemantics(input as CompositionV039);
+}
+
 /** The validation a document of 0.38 had (D35.4, D104), as for 0.1. */
 function errorsOfV038(input: unknown): readonly ValidationError[] {
   const structural = validateStructure(compositionSchemaV038, input);
@@ -770,7 +784,12 @@ const VERSIONS: readonly VersionEntry<SchemaVersion>[] = Object.freeze([
     errors: errorsOfV038,
     next: (document: unknown) => step038To039(document as CompositionV038),
   }),
-  Object.freeze({ version: '0.39', errors: errorsOfCurrent }),
+  Object.freeze({
+    version: SCHEMA_VERSION_V039,
+    errors: errorsOfV039,
+    next: (document: unknown) => step039To040(document as CompositionV039),
+  }),
+  Object.freeze({ version: '0.40', errors: errorsOfCurrent }),
 ]);
 
 /**
@@ -795,7 +814,7 @@ export const SUPPORTED_SCHEMA_VERSIONS: readonly SchemaVersion[] = Object.freeze
  *    document of 0.1 is validated as 0.2 before the step to 0.3 reads it;
  * 3. the result is validated in full under the current version, always;
  * 4. `versions` reports the versions it went through: `['0.1', '0.2', '0.3',
- *    '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37', '0.38', '0.39']` for a document of 0.1, `['0.39']` for a document that was
+ *    '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37', '0.38', '0.39', '0.40']` for a document of 0.1, `['0.40']` for a document that was
  *    current already.
  *
  * A document without an own `schemaVersion` that is a known string gets one

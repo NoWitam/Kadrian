@@ -194,6 +194,18 @@ export declare const NUMERAL_FONT_FAMILY_NAME = "Kadrion Fixture Numerals";
 ---- NUMERAL_FONT_GLYPHS
 export declare const NUMERAL_FONT_GLYPHS: Readonly<Record<string, readonly string[]>>;
 
+---- PLACED_SERIES
+export declare const PLACED_SERIES: Readonly<{
+    'asset-series-a': Readonly<{
+        title: "Kadrion";
+        bars: readonly number[];
+    }>;
+    'asset-series-b': Readonly<{
+        title: "Domain";
+        bars: readonly number[];
+    }>;
+}>;
+
 ---- PROPORTIONAL_FONT_ADVANCES
 export declare const PROPORTIONAL_FONT_ADVANCES: Readonly<Record<string, number>>;
 
@@ -396,6 +408,9 @@ export declare function generateNumeralFont(): Uint8Array;
 ---- generateNumeralFontAsset
 export declare function generateNumeralFontAsset(): FixtureAsset;
 
+---- generatePlacedHtmlAssets
+export declare function generatePlacedHtmlAssets(): readonly FixtureAsset[];
+
 ---- generateProportionalFont
 export declare function generateProportionalFont(cmap?: FixtureFontCmap): Uint8Array;
 
@@ -525,6 +540,9 @@ export declare const invalidCompositionCasesV037: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV038
 export declare const invalidCompositionCasesV038: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV039
+export declare const invalidCompositionCasesV039: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -642,6 +660,9 @@ export declare const migrationPair037To038: MigrationPair;
 ---- migrationPair038To039
 export declare const migrationPair038To039: MigrationPair;
 
+---- migrationPair039To040
+export declare const migrationPair039To040: MigrationPair;
+
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
 
@@ -686,6 +707,12 @@ export declare const numberComposition: unknown;
 
 ---- numberGoldenTimestamps
 export declare const numberGoldenTimestamps: readonly GoldenTimestamp[];
+
+---- placedHtmlComposition
+export declare const placedHtmlComposition: unknown;
+
+---- placedHtmlGoldenTimestamps
+export declare const placedHtmlGoldenTimestamps: readonly GoldenTimestamp[];
 
 ---- referenceComposition
 export declare const referenceComposition: unknown;
@@ -785,6 +812,9 @@ export declare const referenceCompositionV037: unknown;
 
 ---- referenceCompositionV038
 export declare const referenceCompositionV038: unknown;
+
+---- referenceCompositionV039
+export declare const referenceCompositionV039: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

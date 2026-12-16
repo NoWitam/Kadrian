@@ -14,6 +14,7 @@
 - Amended by: PR-55b (D77) on 2026-11-10: 76.6: a definition may carry a template of its own, an element; 76.8: `ExpandInstance` refuses an element (D77.1, D77.5)
 - Amended by: PR-91 (D89) on 2026-11-22: 76.1: a definition's sides go up to 4224, as the composition's do; a video job refuses a definition with a side above 1920, placed or not (D89.1)
 - Amended by: PR-134 (D104) on 2026-12-16: 76.1: a definition may hold a video node, in its nodes and in its groups, each a video of its own in every instance that shows it, named by its path; the Player refuses such a document until PR-135; 76.10: the item "Video and Custom HTML inside a definition" keeps Custom HTML alone, for PR-136 (D104.3)
+- Amended by: PR-136 (D104) on 2026-12-16: 76.1: a definition may hold a Custom HTML node, in its nodes and in its groups, each a frame of its own in every instance that shows it, named by its path; 76.10: the item "Video and Custom HTML inside a definition" leaves the list (D104.4)
 
 ## Context
 

@@ -48,8 +48,10 @@ import type { VideoInspection } from '@kadrion/player';
 import {
   cornersComposition,
   customHtmlComposition,
+  generatePlacedHtmlAssets,
   generateProportionalFontAsset,
   generateReferenceAssets,
+  placedHtmlComposition,
   referenceComposition,
 } from '@kadrion/test-fixtures';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -1582,7 +1584,7 @@ describe('kadrion inspect (D79.6, D91.1)', () => {
     expect(code).toBe(EXIT_OK);
     expect(err).toEqual([]);
     expect(out).toEqual([
-      `${path}: a composition of schema 0.39, 1 warning`,
+      `${path}: a composition of schema 0.40, 1 warning`,
       '  corners-not-convex corners-animated at 566666 µs: The corners of "corners-animated" do not form a convex quadrilateral at 566666 µs (scene time 566666 µs): it draws nothing then (D91.1).',
     ]);
     const json = io();
@@ -1606,12 +1608,12 @@ describe('kadrion inspect (D79.6, D91.1)', () => {
     const path = compositionFile(referenceComposition);
     const { out, io: streams } = io();
     await expect(runCli(['inspect', path], streams, {})).resolves.toBe(EXIT_OK);
-    expect(out).toEqual([`${path}: a composition of schema 0.39, 0 warnings`]);
+    expect(out).toEqual([`${path}: a composition of schema 0.40, 0 warnings`]);
   });
 
   it.each([
     ['no JSON', '{', /^error invalid-json: /],
-    ['no valid composition', '{"schemaVersion":"0.39"}', /^error invalid-document: /],
+    ['no valid composition', '{"schemaVersion":"0.40"}', /^error invalid-document: /],
   ])('exits 1 for a composition that is %s', async (_, text, first) => {
     const path = compositionFile(null, text);
     const { out, err, io: streams } = io();
@@ -1705,6 +1707,42 @@ describe('kadrion check-custom-html (D93)', () => {
   const never = (): never => {
     throw new Error('not reached');
   };
+
+  it('reads the assets of every placement of an element in a definition before the browser opens (D104.4)', async () => {
+    const dir = scratchDirectory('kadrion-cli-check-placed-');
+    writeFileSync(join(dir, 'composition.json'), JSON.stringify(placedHtmlComposition));
+    const map: Record<string, { path: string; mediaType: string }> = {};
+    for (const asset of [...generateReferenceAssets(), ...generatePlacedHtmlAssets()]) {
+      writeFileSync(join(dir, `${asset.id}.bin`), asset.bytes);
+      map[asset.id] = { path: `${asset.id}.bin`, mediaType: asset.mediaType };
+    }
+    writeFileSync(join(dir, 'assets.json'), JSON.stringify(map));
+    const seen: CustomHtmlCheckRequest[] = [];
+    const fake = fakeBrowser();
+    const { out, err, io: streams } = io();
+    const code = await runCli(
+      [
+        'check-custom-html',
+        '--composition',
+        join(dir, 'composition.json'),
+        '--assets',
+        join(dir, 'assets.json'),
+        '--node-id',
+        'card-chart',
+      ],
+      streams,
+      { checkCustomHtml: fakeCheck(seen), launchChromium: fake.launchChromium },
+    );
+    expect(code).toBe(EXIT_OK);
+    expect(err).toEqual([]);
+    expect(lines(out).at(-1)).toEqual(done(null));
+    expect(seen.map(({ nodeId }) => nodeId)).toEqual(['card-chart']);
+    // The series of both placements, each the asset its instance names (D104.5).
+    for (const id of ['asset-font', 'asset-series-a', 'asset-series-b']) {
+      const resolved = await seen[0]?.resolveAsset({ id, type: 'data', contentHash: 'sha256:x' });
+      expect(resolved, id).not.toBeNull();
+    }
+  });
 
   it('prints the findings, the render check, and ok in one line before its done', async () => {
     const dir = checkWorkspace();

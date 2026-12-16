@@ -105,6 +105,8 @@ import {
   checkCustomHtml,
   cornersWarnings,
   CUSTOM_HTML_CHECK_SAMPLES,
+  customHtmlAssetIds,
+  customHtmlPlacements,
   DEFAULT_ESTIMATE_SAMPLES,
   estimatePlan,
   exportMp4,
@@ -130,6 +132,7 @@ import {
   type CornersWarning,
   type CustomHtmlCheck,
   type CustomHtmlCheckRequest,
+  type CustomHtmlPlacement,
   type ExportRequest,
   type ExportResult,
   type FfmpegPaths,
@@ -1148,55 +1151,26 @@ async function segmentKeysCommand(args: readonly string[], job: Job): Promise<nu
   return EXIT_OK;
 }
 
-type CheckNode =
-  | ValidatedComposition['scenes'][number]['nodes'][number]
-  | Extract<
-      ValidatedComposition['scenes'][number]['nodes'][number],
-      { type: 'group' }
-    >['children'][number];
-
-/** The node `nodeId` among `nodes` and the children of their groups, or `null`. */
-function findCheckNode(nodes: readonly CheckNode[], nodeId: string): CheckNode | null {
-  for (const node of nodes) {
-    if (node.id === nodeId) return node;
-    if (node.type === 'group') {
-      const found = findCheckNode(node.children, nodeId);
-      if (found !== null) return found;
-    }
-  }
-  return null;
-}
-
 /**
- * The validated document and its Custom HTML node `nodeId`, of a scene, a
- * group, or a definition; an invalid document, no such node, or a node of
- * another type is `invalid-document`, as `checkCustomHtml` refuses them (D93.1).
+ * The validated document and the frames of its Custom HTML node `nodeId`, of a
+ * scene, a group, or a definition, once per placement where definitions place
+ * it (D104.4); an invalid document, no such node, or a node of another type is
+ * `invalid-document`, as `checkCustomHtml` refuses them (D93.1).
  */
 function customHtmlNodeOf(
   document: unknown,
   nodeId: string,
-): { readonly composition: ValidatedComposition; readonly node: CustomHtmlNode } {
+): {
+  readonly composition: ValidatedComposition;
+  readonly placements: readonly CustomHtmlPlacement[];
+} {
   const result = validateComposition(document);
   if (!result.ok) {
     const details = result.errors.map(({ path, message }) => `${path}: ${message}`).join('; ');
     throw new ProducerError(INVALID_DOCUMENT, `The document is not valid: ${details}`);
   }
   const { composition } = result;
-  for (const nodes of [
-    ...composition.scenes.map((scene) => scene.nodes),
-    ...composition.definitions.map((definition) => definition.nodes),
-  ]) {
-    const node = findCheckNode(nodes, nodeId);
-    if (node === null) continue;
-    if (node.type !== 'custom-html') {
-      throw new ProducerError(
-        INVALID_DOCUMENT,
-        `Node "${nodeId}" is a ${node.type} node, not Custom HTML.`,
-      );
-    }
-    return { composition, node };
-  }
-  throw new ProducerError(INVALID_DOCUMENT, `No Custom HTML node has the ID "${nodeId}".`);
+  return { composition, placements: customHtmlPlacements(composition, nodeId) };
 }
 
 /** Refuses `value` over the limit `name`, in the words of the Producer's limits (D48.4). */
@@ -1270,11 +1244,11 @@ function checkLimits(
  */
 async function elementAssets(
   composition: ValidatedComposition,
-  node: CustomHtmlNode,
+  nodes: readonly CustomHtmlNode[],
   resolveAsset: RenderRequest['resolveAsset'],
 ): Promise<ReadonlyMap<string, { readonly bytes: Uint8Array; readonly mediaType: string }>> {
   const fonts = new Map<string, { readonly bytes: Uint8Array; readonly mediaType: string }>();
-  for (const id of [...node.fontAssetIds, ...node.assetIds]) {
+  for (const id of nodes.flatMap(customHtmlAssetIds)) {
     const asset = composition.assets.find((candidate) => candidate.id === id);
     if (asset === undefined || fonts.has(id)) continue;
     const kind = asset.type === 'font' ? 'font' : `${asset.type} asset`;
@@ -1339,15 +1313,22 @@ async function checkCustomHtmlCommand(args: readonly string[], job: Job): Promis
   const limits = limitsOf(values);
   const inputs = await readInputs(composition, assets);
   const checked = customHtmlNodeOf(inputs.document, nodeId);
-  const sampled = Math.min(samples, frameCount(checked.node.durationUs, checked.composition.fps));
-  const fonts = await elementAssets(checked.composition, checked.node, inputs.resolveAsset);
+  const nodes = checked.placements.map(({ node }) => node);
+  // Each placement is rendered twice at its sampled times (D104.4).
+  const frames = nodes.reduce(
+    (total, node) =>
+      total + 2 * Math.min(samples, frameCount(node.durationUs, checked.composition.fps)),
+    0,
+  );
+  const fonts = await elementAssets(checked.composition, nodes, inputs.resolveAsset);
   checkLimits(
     limits,
     checked.composition,
-    2 * sampled,
+    frames,
     [...fonts].map(([id, font]) => ({ id, bytes: font.bytes.byteLength })),
   );
-  const findings = checkCustomHtmlSource(checked.node.html);
+  // The html of an element is its definition's, the same in every placement (D104.5).
+  const findings = checkCustomHtmlSource(nodes[0]?.html ?? '');
   throwIfAborted(job.signal);
   const chromium = await job.hosts.launchChromium();
   // The check turns a failed render into a problem of the element, so a job

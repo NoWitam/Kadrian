@@ -138,9 +138,8 @@ export interface DocumentDescription {
   readonly template: { readonly inputs: readonly unknown[]; readonly bindings: readonly unknown[] };
 }
 
-type SceneNode =
-  | Composition['scenes'][number]['nodes'][number]
-  | Composition['definitions'][number]['nodes'][number];
+/** A node of a scene; a definition holds the same types from 0.40 (D104.4). */
+type SceneNode = Composition['scenes'][number]['nodes'][number];
 type ChildNode = Extract<SceneNode, { type: 'group' }>['children'][number];
 
 /** The fields a description states on its own, or leaves out (D46.3). */

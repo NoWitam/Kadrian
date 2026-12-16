@@ -43,7 +43,7 @@ import {
   cssTranslucent,
   fontFamily,
 } from './css.js';
-import { unsupportedNode } from './errors.js';
+import { RenderError, unsupportedNode } from './errors.js';
 import { FONT_METRICS_ATTRIBUTE, keptFontMetrics, type FontMetricsMap } from './fonts.js';
 import {
   CUSTOM_HTML_ATTRIBUTE,
@@ -61,7 +61,8 @@ import {
   matteId,
   matteIds,
 } from './masks.js';
-import { sandboxFrame } from './sandbox.js';
+import { siblingLists } from './nested.js';
+import { elementAssetBytes, MAX_CUSTOM_HTML_PAGE_BYTES, sandboxFrame } from './sandbox.js';
 import { shapeContent } from './shapes.js';
 import { effectFilters, isSvgEffect } from './svg-filters.js';
 
@@ -1129,5 +1130,31 @@ export function mountMeasured(
   // The masks and mattes, after the filters (D75).
   const masks = maskDefinitions(document, composition, urls);
   if (masks !== null) stage.append(masks);
+  // Every frame was built, so every element is within its own limits; then the page (D104.4).
+  if (customHtml.mode === 'trusted') checkPageBytes(composition, urls);
   root.replaceChildren(stage);
+}
+
+/**
+ * The bound of the assets of every Custom HTML frame of a page (D104.4): the
+ * elements of the scenes and those that instances place, at any depth, each
+ * counted as D94.3 counts an element's, at most `MAX_CUSTOM_HTML_PAGE_BYTES`
+ * together (`custom-html-too-large`). Fonts count toward nothing (D78).
+ */
+function checkPageBytes(composition: ValidatedComposition, urls: AssetUrls): void {
+  let total = 0;
+  let frames = 0;
+  for (const { nodes } of siblingLists(composition)) {
+    for (const node of nodes) {
+      if (node.type !== 'custom-html') continue;
+      total += elementAssetBytes(node, urls, composition.assets);
+      frames += 1;
+    }
+  }
+  if (total > MAX_CUSTOM_HTML_PAGE_BYTES) {
+    throw new RenderError(
+      'custom-html-too-large',
+      `The assets of the ${String(frames)} Custom HTML frames of the page have ${String(total)} bytes; a page has at most ${String(MAX_CUSTOM_HTML_PAGE_BYTES)} (D104.4).`,
+    );
+  }
 }

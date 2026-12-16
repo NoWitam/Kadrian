@@ -26,8 +26,19 @@ import { compositionSchema, SCHEMA_VERSION } from './composition-schema.js';
 import { hasCorners, isConvexQuadrilateral, movedCorners } from './corners.js';
 import { MAX_INSTANCE_DEPTH } from './definitions.js';
 import { pointer, type ValidationError } from './errors.js';
-import { MAX_PLACED_VIDEOS, placedVideosOf } from './scenes.js';
-import { instantiateDefinition, MAX_REPEAT_IDS, valuesOf } from './template-fill.js';
+import {
+  MAX_PLACED_CUSTOM_HTML,
+  MAX_PLACED_VIDEOS,
+  placedCustomHtmlOf,
+  placedVideosOf,
+} from './scenes.js';
+import {
+  elementTimeItems,
+  elementTimeUs,
+  instantiateDefinition,
+  MAX_REPEAT_IDS,
+  valuesOf,
+} from './template-fill.js';
 import { speedProblem, type Speed } from './time-map.js';
 import { templateStructure } from './template-structure.js';
 import {
@@ -102,6 +113,7 @@ import type { CompositionV035 } from './v0-35/composition-schema.js';
 import type { CompositionV036 } from './v0-36/composition-schema.js';
 import type { CompositionV037 } from './v0-37/composition-schema.js';
 import type { CompositionV038 } from './v0-38/composition-schema.js';
+import type { CompositionV039 } from './v0-39/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -141,6 +153,7 @@ type SceneNodeV035 = CompositionV035['scenes'][number]['nodes'][number];
 type SceneNodeV036 = CompositionV036['scenes'][number]['nodes'][number];
 type SceneNodeV037 = CompositionV037['scenes'][number]['nodes'][number];
 type SceneNodeV038 = CompositionV038['scenes'][number]['nodes'][number];
+type SceneNodeV039 = CompositionV039['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -765,7 +778,8 @@ export function validateSemantics(
     | CompositionV035
     | CompositionV036
     | CompositionV037
-    | CompositionV038,
+    | CompositionV038
+    | CompositionV039,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -837,6 +851,7 @@ export function validateSemantics(
       | SceneNodeV036
       | SceneNodeV037
       | SceneNodeV038
+      | SceneNodeV039
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -1066,6 +1081,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.39' ||
     composition.schemaVersion === '0.38' ||
     composition.schemaVersion === '0.37' ||
     composition.schemaVersion === '0.36' ||
@@ -1090,10 +1106,10 @@ export function validateSemantics(
   // definitions and the values of the instances hold (D104.3).
   if (
     options.instanceValues &&
-    composition.schemaVersion === SCHEMA_VERSION &&
+    (composition.schemaVersion === SCHEMA_VERSION || composition.schemaVersion === '0.39') &&
     definitionErrors.length === 0
   ) {
-    const placed = placedVideosOf(composition).filter(
+    const placed = placedVideosOf(composition as Composition).filter(
       ({ instances }) => instances.length > 0,
     ).length;
     if (placed > MAX_PLACED_VIDEOS) {
@@ -1102,6 +1118,19 @@ export function validateSemantics(
         path: '/scenes',
         message: `The definitions of the document place ${String(placed)} videos, more than ${String(MAX_PLACED_VIDEOS)} (D104.3).`,
       });
+    }
+    // And the Custom HTML elements that those of 0.40 place, counted alike (D104.4).
+    if (composition.schemaVersion === SCHEMA_VERSION) {
+      const elements = placedCustomHtmlOf(composition).filter(
+        ({ instances }) => instances.length > 0,
+      ).length;
+      if (elements > MAX_PLACED_CUSTOM_HTML) {
+        definitionErrors.push({
+          code: 'placements-exceeded',
+          path: '/scenes',
+          message: `The definitions of the document place ${String(elements)} Custom HTML elements, more than ${String(MAX_PLACED_CUSTOM_HTML)} (D104.4).`,
+        });
+      }
     }
   }
 
@@ -1152,7 +1181,8 @@ function checkDefinitions(
     | CompositionV035
     | CompositionV036
     | CompositionV037
-    | CompositionV038,
+    | CompositionV038
+    | CompositionV039,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1539,6 +1569,12 @@ function checkCustomHtml(
     }
     listed.add(assetId);
   });
+  // An asset parameter of 0.40: an image, SVG, or data asset of the document (D104.5).
+  node.parameters.forEach((parameter, index) => {
+    if (parameter.type !== 'asset') return;
+    const at = pointer(pointer(pointer(path, 'parameters'), index), 'value');
+    checkReference(parameter.value, ['image', 'svg', 'data'], at);
+  });
   // A list parameter of 0.33: every item has the fields of the first, each key once (D94.4).
   node.parameters.forEach((parameter, index) => {
     if (parameter.type !== 'list') return;
@@ -1624,7 +1660,8 @@ function checkElements(
     | CompositionV035
     | CompositionV036
     | CompositionV037
-    | CompositionV038,
+    | CompositionV038
+    | CompositionV039,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1678,7 +1715,8 @@ function checkElements(
       });
     }
     const holder = definitionHolder(composition, definition, [], template);
-    for (const error of checkTemplate(holder, true)) {
+    // The time and asset inputs of a Custom HTML parameter are those of 0.40 (D104.5).
+    for (const error of checkTemplate(holder, true, document.schemaVersion === SCHEMA_VERSION)) {
       errors.push({ ...error, path: heldPath(error.path, base) });
     }
   });
@@ -2139,6 +2177,7 @@ function checkTemplate(
     | CompositionV036
     | CompositionV037
     | CompositionV038
+    | CompositionV039
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2146,6 +2185,7 @@ function checkTemplate(
     | CompositionV09
     | CompositionV08,
   element = false,
+  media = true,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const { inputs, bindings } = composition.template;
@@ -2527,31 +2567,54 @@ function checkTemplate(
         );
         return;
       }
-      if (input.type !== parameter.type) {
+      // An element of 0.40 binds a time input into a number parameter, as a time of the
+      // element (D104.5).
+      const timed = element && media && input.type === 'time' && parameter.type === 'number';
+      if (input.type !== parameter.type && !timed) {
         push(
           'binding-type-mismatch',
           pointer(path, 'inputId'),
-          `The parameter "${parameter.key}" is of type ${parameter.type} and takes an input of its type, not ${input.type}.`,
+          `The parameter "${parameter.key}" is of type ${parameter.type} and takes an input of its type${parameter.type === 'number' ? ' or a time input of an element' : ''}, not ${input.type}.`,
         );
         return;
       }
-      // A list parameter takes a list input of text, number, boolean, and colour fields (D94.4).
-      if (
-        input.type === 'list' &&
-        input.fields.some((field) => !['text', 'number', 'boolean', 'color'].includes(field.type))
-      ) {
+      // An asset parameter takes an asset input of an image, SVG, or data asset (D104.5).
+      if (input.type === 'asset' && !['image', 'svg', 'data'].includes(input.assetType)) {
         push(
           'binding-type-mismatch',
           pointer(path, 'inputId'),
-          `The list parameter "${parameter.key}" takes text, number, boolean, and colour fields, and "${input.id}" has a field of another type.`,
+          `The asset parameter "${parameter.key}" takes an image, SVG, or data asset, and "${input.id}" is an input of ${input.assetType} assets.`,
+        );
+        return;
+      }
+      // A list parameter takes a list input of text, number, boolean, and colour fields (D94.4),
+      // and in an element of 0.40 time fields too, each a number in the element's time (D104.5).
+      const fieldTypes = [
+        'text',
+        'number',
+        'boolean',
+        'color',
+        ...(element && media ? ['time'] : []),
+      ];
+      if (input.type === 'list' && input.fields.some((field) => !fieldTypes.includes(field.type))) {
+        push(
+          'binding-type-mismatch',
+          pointer(path, 'inputId'),
+          `The list parameter "${parameter.key}" takes text, number, boolean, and colour fields${element && media ? ', and time fields' : ''}, and "${input.id}" has a field of another type.`,
         );
         return;
       }
       if (!claim(`node:${node.id}/parameters/${parameter.key}`)) return;
+      const startUs = 'startUs' in node ? node.startUs : 0;
       const holds =
         parameter.type === 'list'
-          ? JSON.stringify(parameter.value) === JSON.stringify(input.default)
-          : parameter.value === input.default;
+          ? JSON.stringify(parameter.value) ===
+            JSON.stringify(
+              input.type === 'list' ? elementTimeItems(input.default, startUs) : input.default,
+            )
+          : timed
+            ? parameter.value === elementTimeUs(input.default, startUs)
+            : parameter.value === input.default;
       if (!holds) {
         push(
           'binding-value-mismatch',
@@ -2787,6 +2850,7 @@ function subtreeOf(
     | CompositionV036
     | CompositionV037
     | CompositionV038
+    | CompositionV039
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2895,7 +2959,9 @@ interface Located {
     | SceneNodeV037
     | Extract<SceneNodeV037, { type: 'group' }>['children'][number]
     | SceneNodeV038
-    | Extract<SceneNodeV038, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV038, { type: 'group' }>['children'][number]
+    | SceneNodeV039
+    | Extract<SceneNodeV039, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2942,7 +3008,8 @@ function checkTransitions(
     | CompositionV035
     | CompositionV036
     | CompositionV037
-    | CompositionV038,
+    | CompositionV038
+    | CompositionV039,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

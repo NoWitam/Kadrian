@@ -35,6 +35,7 @@ import type { CompositionV035 } from './v0-35/composition-schema.js';
 import type { CompositionV036 } from './v0-36/composition-schema.js';
 import type { CompositionV037 } from './v0-37/composition-schema.js';
 import type { CompositionV038 } from './v0-38/composition-schema.js';
+import type { CompositionV039 } from './v0-39/composition-schema.js';
 
 /** A scene, or a node with the scene and the group it lies in. */
 export interface TemplateElement {
@@ -204,6 +205,11 @@ type AnyNode =
   | Extract<
       CompositionV038['scenes'][number]['nodes'][number],
       { type: 'group' }
+    >['children'][number]
+  | CompositionV039['scenes'][number]['nodes'][number]
+  | Extract<
+      CompositionV039['scenes'][number]['nodes'][number],
+      { type: 'group' }
     >['children'][number];
 
 /**
@@ -248,6 +254,7 @@ export function templateStructure(
     | CompositionV036
     | CompositionV037
     | CompositionV038
+    | CompositionV039
     | CompositionV015
     | CompositionV014
     | CompositionV013

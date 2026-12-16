@@ -48,11 +48,17 @@ export type {
   NetworkFacts,
   LaunchOptions,
 } from './environment.js';
-export { checkCustomHtml, CUSTOM_HTML_CHECK_SAMPLES } from './custom-html-check.js';
+export {
+  checkCustomHtml,
+  CUSTOM_HTML_CHECK_SAMPLES,
+  customHtmlAssetIds,
+  customHtmlPlacements,
+} from './custom-html-check.js';
 export type {
   CustomHtmlCheck,
   CustomHtmlCheckProblem,
   CustomHtmlCheckRequest,
+  CustomHtmlPlacement,
 } from './custom-html-check.js';
 export { ProducerError } from './errors.js';
 /**

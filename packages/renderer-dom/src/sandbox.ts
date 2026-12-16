@@ -59,10 +59,19 @@ export const MAX_CUSTOM_HTML_ELEMENT_BYTES = 1024 * 1024;
 export const INSTANCE_META = 'kadrion-instance';
 
 /**
+ * The most bytes of the assets of every Custom HTML frame of a page, the
+ * elements of the scenes and those that definitions place together, counted as
+ * an element's are (D94.3: the decoded bytes, fonts excluded): 32 frames of
+ * 1 MiB, measured by E1 (the Implementation notes of PR-132 in D104).
+ */
+export const MAX_CUSTOM_HTML_PAGE_BYTES = 32 * 1024 * 1024;
+
+/**
  * The fixed start of every element's document: the policy, then the instance
- * (D23.2). The instance ID is the node's ID, which the schema restricts to
- * `[A-Za-z0-9_-]`, so it needs no escaping. It is no secret: the window a
- * message comes from, not this ID, authenticates it (D23.3).
+ * (D23.2). The instance ID is the node's path (D104.4): its ID in a scene, which
+ * the schema restricts to `[A-Za-z0-9_-]`, and `instance/node` inside an
+ * instance, which adds only `/`, so it needs no escaping. It is no secret: the
+ * window a message comes from, not this ID, authenticates it (D23.3).
  */
 export function sandboxShell(nodeId: string, policy: string = CONTENT_SECURITY_POLICY): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="${INSTANCE_META}" content="${nodeId}">`;
@@ -267,7 +276,9 @@ function layoutReply(): string {
  * every clock the element can read, so that its animations begin when it
  * appears. On a valid `kadrion:time`, before any listener of the element, it
  * sets the clock and restarts the random source from the node's seed and that
- * time; after the
+ * time, the seed a hash of the node's document ID, the last segment of its
+ * path, so that every placement of an element draws the same numbers (D104.4);
+ * after the
  * listeners of the element, it runs the callbacks of `requestAnimationFrame`
  * once with that time, sets the current time of every animation of
  * `document.getAnimations()` to it, and answers once the element's fonts are
@@ -276,6 +287,7 @@ function layoutReply(): string {
  */
 function managedClock(
   instanceId: string,
+  seedId: string,
   startUs: number,
   parameters: string,
   fonts: string,
@@ -291,7 +303,9 @@ function managedClock(
     'var listen=EventTarget.prototype.addEventListener;',
     'var clock={timeUs:0,seed:0,state:0,frames:[],next:1,answers:true,held:[],saved:new Map()};',
     'function hash(text,h){for(var i=0;i<text.length;i+=1){h=Math.imul(h^text.charCodeAt(i),16777619)>>>0}return h}',
-    'clock.seed=hash(INSTANCE,2166136261);clock.state=clock.seed;',
+    // The seed of a placed element is its document ID; in a scene that is its instance ID,
+    // and the shell keeps the bytes it had before (D104.4).
+    `clock.seed=hash(${seedId === instanceId ? 'INSTANCE' : `"${seedId}"`},2166136261);clock.state=clock.seed;`,
     'function now(){return clock.timeUs/1000}',
     'function random(){clock.state=(clock.state+1831565813)>>>0;var t=clock.state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}',
     'function ManagedDate(){var args=Array.prototype.slice.call(arguments);if(!new.target)return new RealDate(Math.floor(now())).toString();return Reflect.construct(RealDate,args.length===0?[Math.floor(now())]:args,new.target)}',
@@ -336,6 +350,21 @@ interface ElementAssets {
   readonly scripts: readonly string[];
   /** The types of its assets, in the order of `assetIds`. */
   readonly types: readonly Asset['type'][];
+  /** The bytes of its assets, fonts excluded (D94.3). */
+  readonly bytes: number;
+}
+
+/**
+ * The assets of an element (D94.3): those of `assetIds`, then the asset of
+ * every asset parameter that `assetIds` does not list, in the order of the
+ * parameters, each once (D104.5).
+ */
+export function elementAssetIds(node: CustomHtmlNode): string[] {
+  const ids = [...node.assetIds];
+  for (const parameter of node.parameters) {
+    if (parameter.type === 'asset' && !ids.includes(parameter.value)) ids.push(parameter.value);
+  }
+  return ids;
 }
 
 /** The media type that the `data:` URL of an asset of an element must state (D94.3). */
@@ -357,7 +386,8 @@ function fitsUrl(type: Asset['type'], mediaType: string): boolean {
 /**
  * Reads the fonts and assets of an element from their URLs: each must be a
  * `data:` URL of base64 bytes of its asset's kind (`asset-url-invalid`, D78.2,
- * D94.3); one asset of `assetIds` at most `MAX_CUSTOM_HTML_ASSET_BYTES` and
+ * D94.3); one asset of `assetIds` or of an asset parameter (D104.5) at most
+ * `MAX_CUSTOM_HTML_ASSET_BYTES` and
  * all of them together at most `MAX_CUSTOM_HTML_ELEMENT_BYTES`
  * (`custom-html-too-large`). Fonts count toward neither (D78).
  */
@@ -399,7 +429,7 @@ function elementAssets(
   const data: Record<string, string> = {};
   const scripts: string[] = [];
   const types: Asset['type'][] = [];
-  for (const assetId of node.assetIds) {
+  for (const assetId of elementAssetIds(node)) {
     const type = typeOf.get(assetId);
     const url = read(assetId, type === undefined ? 'asset' : `${type} asset`, type);
     if (type === 'data') data[assetId] = url;
@@ -413,7 +443,19 @@ function elementAssets(
       `The assets of the Custom HTML element "${node.id}" have ${String(total)} bytes; an element has at most ${String(MAX_CUSTOM_HTML_ELEMENT_BYTES)} (D94.3).`,
     );
   }
-  return { faces, images, data, scripts, types };
+  return { faces, images, data, scripts, types, bytes: total };
+}
+
+/**
+ * The bytes of the assets of an element as D94.3 counts them, for the bound of
+ * a page (D104.4); its URLs are read and refused as `shellHead` reads them.
+ */
+export function elementAssetBytes(
+  node: CustomHtmlNode,
+  assetUrls: AssetUrls,
+  assets: readonly Pick<Asset, 'id' | 'type'>[] = [],
+): number {
+  return elementAssets(node, assetUrls, assets).bytes;
 }
 
 /**
@@ -440,7 +482,8 @@ function parameterValues(node: CustomHtmlNode): Record<string, unknown> {
  * element, named by its asset ID, from its `data:` URL; the number and colour
  * parameters as custom properties of the root; the managed clock with the
  * parameters as `kadrion.parameters` (a list as a frozen array of frozen
- * objects), the image and SVG assets as `kadrion.assets`, and the data assets
+ * objects, an asset parameter as its asset's ID), the image and SVG assets as
+ * `kadrion.assets`, and the data assets
  * as `kadrion.data`, parsed in the frame and frozen to their leaves; and then
  * one script element per script asset, in the order of `assetIds`. A URL that
  * is no `data:` URL of base64 bytes of its kind is refused with
@@ -464,6 +507,8 @@ function elementHead(node: CustomHtmlNode, read: ElementAssets): string {
   ];
   const script = managedClock(
     node.id,
+    // The document ID, the last segment of the path, which no ID of a node contains (D104.4).
+    node.id.slice(node.id.lastIndexOf('/') + 1),
     node.startUs,
     scriptJson(parameterValues(node)),
     scriptJson(node.fontAssetIds),

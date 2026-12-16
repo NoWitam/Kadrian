@@ -151,12 +151,12 @@ describe('the validation of definitions and instances (D76)', () => {
     expect(codes(chain(MAX_INSTANCE_DEPTH + 1))).toContain('definition-too-deep /definitions/2');
   });
 
-  it('refuses Custom HTML inside a definition, where a video is one of its own from 0.39 (D104.3)', () => {
+  it('takes Custom HTML inside a definition from 0.40 and checks its fields as in a scene (D104.4)', () => {
     const document = draft();
     const card = document.definitions[0];
     if (card === undefined) throw new Error('No card.');
     card.nodes.push({ id: 'card-html', type: 'custom-html' });
-    expect(codes(document)[0]).toMatch(/^invalid-value \/definitions\/0\/nodes\/6\/type$/);
+    expect(codes(document)[0]).toBe('missing-field /definitions/0/nodes/6/startUs');
   });
 });
 

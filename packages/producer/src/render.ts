@@ -19,6 +19,7 @@ import {
 import {
   frameCount,
   frameToTimeUs,
+  instanceDefinition,
   isTemplate,
   readSvg,
   timeUsToFrame,
@@ -620,23 +621,22 @@ export interface PreparedRender {
   readonly videos?: VideoLibrary | null;
 }
 
-/** How many Custom HTML nodes a composition has, groups included (D29.7). */
+/**
+ * How many Custom HTML frames the page of a composition holds (D29.7): its
+ * elements, groups included, and those of the definitions its instances place,
+ * at any depth, each a frame of its own (D104.4), as the mount builds them.
+ */
 export function customHtmlNodes(composition: ValidatedComposition): number {
-  const count = (
-    nodes: readonly { readonly type: string; readonly children?: readonly unknown[] }[],
-  ): number =>
-    nodes.reduce(
-      (total, node) =>
-        total +
-        (node.type === 'custom-html' ? 1 : 0) +
-        count(
-          (node.children ?? []) as readonly {
-            readonly type: string;
-            readonly children?: readonly unknown[];
-          }[],
-        ),
-      0,
-    );
+  type Held = ValidatedComposition['scenes'][number]['nodes'][number];
+  const count = (nodes: readonly Held[]): number =>
+    nodes.reduce((total, node) => {
+      if (node.type === 'custom-html') return total + 1;
+      if (node.type === 'group') return total + count(node.children);
+      if (node.type === 'instance') {
+        return total + count(instanceDefinition(composition, node)?.nodes ?? []);
+      }
+      return total;
+    }, 0);
   return composition.scenes.reduce((total, scene) => total + count(scene.nodes), 0);
 }
 

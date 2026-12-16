@@ -339,7 +339,7 @@ describe('ConvertToDefinition and ExpandInstance (D76)', () => {
     roundTrip(inside, { type: 'ExpandInstance', instanceId: 'card-face-instance' });
   });
 
-  it('refuses a child of a group, a run that is no run, and nodes a definition cannot hold', () => {
+  it('refuses a child of a group and a run that is no run, and takes Custom HTML along from 0.40 (D104.4)', () => {
     const document = reference();
     const convert = (fromNodeId: string, toNodeId: string): string =>
       codeOf(() =>
@@ -356,7 +356,7 @@ describe('ConvertToDefinition and ExpandInstance (D76)', () => {
     expect(convert('node-title', 'node-group')).toBe('unsupported-node');
     expect(convert('node-group', 'node-image')).toBe('unsupported-node');
     expect(convert('node-none', 'node-group')).toBe('unknown-node');
-    expect(convert('node-title', 'node-custom-html')).toBe('invalid-result');
+    expect(convert('node-title', 'node-custom-html')).toBe('did not throw');
     expect(convert('node-title', 'node-title')).toBe('did not throw');
   });
 

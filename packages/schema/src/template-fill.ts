@@ -350,6 +350,36 @@ export function holderToDefinitionUs(
 }
 
 /**
+ * A definition time as a time of a Custom HTML element that starts at
+ * `startUs` (D104.5): `timeUs − startUs`, exact, which may be negative; `null`
+ * past the safe integers.
+ */
+export function elementTimeUs(timeUs: number, startUs: number): number | null {
+  const result = BigInt(timeUs) - BigInt(startUs);
+  return result >= BigInt(Number.MIN_SAFE_INTEGER) && result <= BigInt(Number.MAX_SAFE_INTEGER)
+    ? Number(result)
+    : null;
+}
+
+/**
+ * The items of a list as a list parameter of an element that starts at
+ * `startUs` holds them (D94.4, D104.5): every `time` field a `number` field of
+ * the element's time; every other field as it is.
+ */
+export function elementTimeItems(
+  items: readonly (readonly TemplateFieldValue[])[],
+  startUs: number,
+): unknown[] {
+  return items.map((item) =>
+    item.map((entry) =>
+      entry.type === 'time'
+        ? { key: entry.key, type: 'number', value: elementTimeUs(entry.value, startUs) }
+        : entry,
+    ),
+  );
+}
+
+/**
  * The values an instance gives, as a host gives them to `instantiateTemplate`
  * (D58.4, D77), every time of a `time` input or a `time` field of a list
  * converted from a time of the instance's holder into definition time by the
@@ -475,6 +505,8 @@ export function fillTemplate(
   for (const scene of result.scenes) {
     for (const clip of scene.clips as unknown as Mutable[]) clips.set(clip['id'] as string, clip);
   }
+  // The parameters that read a time of their element, written after every binding (D104.5).
+  const timed: (() => void)[] = [];
   for (const binding of bindings) {
     if (binding.kind === 'asset-id') {
       // The ID of an asset of the document into one asset reference (D104.1).
@@ -513,15 +545,32 @@ export function fillTemplate(
       const parameters = node?.['parameters'] as Mutable[] | undefined;
       const parameter = parameters?.find((item) => item['key'] === binding.key);
       const input = result.template.inputs.find((candidate) => candidate.id === binding.inputId);
+      // A time is one of the element, read once every cue has moved it (D104.5).
+      const elementStartUs = (): number =>
+        typeof node?.['startUs'] === 'number' ? node['startUs'] : 0;
       if (parameter !== undefined && input?.type === 'list') {
-        // A list parameter stores each item as its fields, in the order of the input's (D94.4).
-        parameter['value'] = itemsOf(binding.inputId).map((item) =>
-          input.fields.map((field) => ({
-            key: field.key,
-            type: field.type,
-            value: item[field.key],
-          })),
-        );
+        // A list parameter stores each item as its fields, in the order of the input's (D94.4);
+        // a time field as a number field in the element's time (D104.5).
+        const items = itemsOf(binding.inputId);
+        timed.push(() => {
+          const startUs = elementStartUs();
+          parameter['value'] = items.map((item) =>
+            input.fields.map((field) =>
+              field.type === 'time'
+                ? {
+                    key: field.key,
+                    type: 'number',
+                    value: elementTimeUs(item[field.key] as number, startUs),
+                  }
+                : { key: field.key, type: field.type, value: item[field.key] },
+            ),
+          );
+        });
+      } else if (parameter !== undefined && input?.type === 'time') {
+        const value = resolved.get(binding.inputId) as number;
+        timed.push(() => {
+          parameter['value'] = elementTimeUs(value, elementStartUs());
+        });
       } else if (parameter !== undefined) {
         parameter['value'] = resolved.get(binding.inputId);
       }
@@ -539,6 +588,7 @@ export function fillTemplate(
       }
     }
   }
+  for (const write of timed) write();
 
   // Conditions (D59.1): an element is kept only while every one of its conditions holds.
   const removed = new Set<string>();

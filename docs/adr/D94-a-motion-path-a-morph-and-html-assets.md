@@ -19,6 +19,7 @@
     the check reports their size (PR-104).
   - D14: the asset types `data` and `script` (PR-104).
   - D35: the steps from `0.31` to `0.33`. D46: four tools (PR-103 to PR-105).
+- Amended by: PR-136 (D104) on 2026-12-16: 94.3: the asset of an asset parameter is one of the element's assets, once, whichever lists it, and the limits hold for each placed element after instantiation, a refusal named by its path; the assets of all Custom HTML frames of a page are at most 32 MiB together (D104.4, D104.5)
 - Related: D04, D05, D15, D16, D18, D19, D24, D25, D30, D31, D36, D41, D58,
   D76, D77, D91, D92, D93
 

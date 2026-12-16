@@ -25,7 +25,7 @@ import { sampledSourceRange, type SourceRange } from './source-frame.js';
 import { clipSourceRangeWithin } from './time-map.js';
 import type {
   Composition,
-  DefinitionNode,
+  CustomHtmlNode,
   SceneNode,
   ValidatedComposition,
   VideoNode,
@@ -156,6 +156,15 @@ export function sceneTransitionAt(
  */
 export const MAX_PLACED_VIDEOS = 16;
 
+/**
+ * How many Custom HTML elements the definitions of a document may place,
+ * counted as videos are (D104.3, D104.4): each is a frame of its own, with its
+ * shell and its assets. Only an element that a definition places counts; an
+ * element of a scene itself does not. The value is that of the measurement of
+ * E1 (the Implementation notes of PR-132 in D104).
+ */
+export const MAX_PLACED_CUSTOM_HTML = 32;
+
 /** An instance around a placed video, with the times that place its definition (D65.4, D76). */
 export interface PlacingInstance {
   /** Its path (D76.3): its ID in a scene, `outer/inner` inside another instance. */
@@ -194,15 +203,43 @@ export interface PlacedVideo {
   readonly shown: { readonly fromUs: number; readonly toUs: number };
 }
 
-/** The node types a placed video lies in: a scene's or a definition's, a group, or an instance. */
-type HeldNode = SceneNode | DefinitionNode | VideoNode;
+/**
+ * A Custom HTML element with the scene it belongs to (D104.4): an element of
+ * the scene itself, or one of a definition that an instance of the scene
+ * places, at any depth, a frame of its own. Its fields are those of a
+ * `PlacedVideo`.
+ */
+export interface PlacedCustomHtml {
+  /**
+   * The Custom HTML node. For a placed one, its node of the instance's
+   * instantiated definition (D77), every ID in it its path (D76.3), so its `id`
+   * names the frame (`kadrion.instanceId`, D104.4).
+   */
+  readonly node: CustomHtmlNode;
+  readonly scene: ScenePlacement;
+  /** The instances that place it, outermost first; none for an element of the scene itself. */
+  readonly instances: readonly PlacingInstance[];
+  /** The integer offset from scene time to the time of its holder (D104.3); 0 in a scene. */
+  readonly offsetUs: number;
+  /** The part of its holder's time that the scene shows, `[fromUs, toUs)` (D104.3). */
+  readonly shown: { readonly fromUs: number; readonly toUs: number };
+}
+
+/** The node types a placed node lies in: a scene's or a definition's, a group, or an instance. */
+type HeldNode = SceneNode | VideoNode;
+
+/** The types of node that an instance places as one of its own, named by its path (D104.3, D104.4). */
+type PlacedType = 'video' | 'custom-html';
 
 /**
- * Whether a definition holds a video node, itself or through the definitions
- * its instances place; each definition is judged once, and a cycle, which
- * validation refuses (D76), holds none.
+ * Whether a definition holds a node of `type`, itself, in a group, or through
+ * the definitions its instances place; each definition is judged once, and a
+ * cycle, which validation refuses (D76), holds none.
  */
-function videoHolders(composition: Pick<Composition, 'definitions'>): ReadonlySet<string> {
+function holdersOf(
+  composition: Pick<Composition, 'definitions'>,
+  type: PlacedType,
+): ReadonlySet<string> {
   const byId = new Map(composition.definitions.map((definition) => [definition.id, definition]));
   const holds = new Map<string, boolean>();
   const visiting = new Set<string>();
@@ -214,9 +251,12 @@ function videoHolders(composition: Pick<Composition, 'definitions'>): ReadonlySe
     visiting.add(id);
     let found = false;
     for (const node of definition.nodes as readonly HeldNode[]) {
-      if (node.type === 'video') found = true;
-      else if (node.type === 'group') found ||= node.children.some(({ type }) => type === 'video');
-      else if (node.type === 'instance') found = judge(node.definitionId) || found;
+      if (node.type === type) found = true;
+      else if (node.type === 'group') {
+        found ||= (node.children as readonly { type: string }[]).some(
+          (child) => child.type === type,
+        );
+      } else if (node.type === 'instance') found = judge(node.definitionId) || found;
     }
     visiting.delete(id);
     holds.set(id, found);
@@ -225,29 +265,27 @@ function videoHolders(composition: Pick<Composition, 'definitions'>): ReadonlySe
   return new Set(composition.definitions.map(({ id }) => id).filter(judge));
 }
 
-/**
- * Every video of a composition in document order, with its scene: the video
- * nodes of each scene and of its groups, and, where an instance stands, the
- * videos of the definition it places, instantiated with its values (D77) and
- * named by their paths, at any depth (D104.3). Only the instances of a
- * definition that holds a video are instantiated, so a document without a
- * video in a definition gives what it gave before 0.39. The Producer, the
- * Player, and the audio plan read this one function.
- */
-export function placedVideos(composition: ValidatedComposition): PlacedVideo[] {
-  return placedVideosOf(composition);
+/** A node of `type` with its scene, the instances around it, and the time that places it. */
+interface Placed<N> {
+  readonly node: N;
+  readonly scene: ScenePlacement;
+  readonly instances: readonly PlacingInstance[];
+  readonly offsetUs: number;
+  readonly shown: { readonly fromUs: number; readonly toUs: number };
 }
 
 /**
- * `placedVideos` of a document whose definitions and instance values validation
- * has checked already, before it is a `ValidatedComposition`: what the bound of
- * `MAX_PLACED_VIDEOS` counts during validation (D104.3). Not exported from the
- * package.
+ * Every node of `type` of a composition in document order, with its scene: the
+ * nodes of each scene and of its groups, and, where an instance stands, those
+ * of the definition it places, instantiated with its values (D77) and named by
+ * their paths, at any depth (D104.3, D104.4). Only the instances of a
+ * definition that holds a node of the type are instantiated, and an instance
+ * that its holder never shows places nothing.
  */
-export function placedVideosOf(composition: Composition): PlacedVideo[] {
+function placedOf<N>(composition: Composition, type: PlacedType): Placed<N>[] {
   const placements = scenePlacements(composition);
-  const holders = videoHolders(composition);
-  const found: PlacedVideo[] = [];
+  const holders = holdersOf(composition, type);
+  const found: Placed<N>[] = [];
   composition.scenes.forEach((scene, index) => {
     const placement = placements[index];
     if (placement === undefined) return;
@@ -255,10 +293,10 @@ export function placedVideosOf(composition: Composition): PlacedVideo[] {
       node: HeldNode,
       instances: readonly PlacingInstance[],
       offsetUs: number,
-      shown: PlacedVideo['shown'],
+      shown: Placed<N>['shown'],
     ): void => {
-      if (node.type === 'video') {
-        found.push({ node, scene: placement, instances, offsetUs, shown });
+      if (node.type === type) {
+        found.push({ node: node as N, scene: placement, instances, offsetUs, shown });
       } else if (node.type === 'group') {
         for (const child of node.children) visit(child, instances, offsetUs, shown);
       } else if (node.type === 'instance' && holders.has(node.definitionId)) {
@@ -292,6 +330,46 @@ export function placedVideosOf(composition: Composition): PlacedVideo[] {
     for (const node of scene.nodes) visit(node, [], 0, { fromUs: 0, toUs: scene.durationUs });
   });
   return found;
+}
+
+/**
+ * Every video of a composition in document order, with its scene: the video
+ * nodes of each scene and of its groups, and, where an instance stands, the
+ * videos of the definition it places, instantiated with its values (D77) and
+ * named by their paths, at any depth (D104.3). Only the instances of a
+ * definition that holds a video are instantiated, so a document without a
+ * video in a definition gives what it gave before 0.39. The Producer, the
+ * Player, and the audio plan read this one function.
+ */
+export function placedVideos(composition: ValidatedComposition): PlacedVideo[] {
+  return placedVideosOf(composition);
+}
+
+/**
+ * `placedVideos` of a document whose definitions and instance values validation
+ * has checked already, before it is a `ValidatedComposition`: what the bound of
+ * `MAX_PLACED_VIDEOS` counts during validation (D104.3). Not exported from the
+ * package.
+ */
+export function placedVideosOf(composition: Composition): PlacedVideo[] {
+  return placedOf<VideoNode>(composition, 'video');
+}
+
+/**
+ * Every Custom HTML element of a composition in document order, with its scene,
+ * as `placedVideos` finds videos (D104.4): the elements of each scene, and those
+ * of the definitions its instances place, instantiated with the instances'
+ * values and named by their paths, at any depth, each a frame of its own. An
+ * instance that its scene never shows places none. The bound, the Producer's
+ * count of frames, and `check-custom-html` read this one function.
+ */
+export function placedCustomHtml(composition: ValidatedComposition): PlacedCustomHtml[] {
+  return placedCustomHtmlOf(composition);
+}
+
+/** `placedCustomHtml` during validation, as `placedVideosOf` (D104.4). Not exported from the package. */
+export function placedCustomHtmlOf(composition: Composition): PlacedCustomHtml[] {
+  return placedOf<CustomHtmlNode>(composition, 'custom-html');
 }
 
 /**

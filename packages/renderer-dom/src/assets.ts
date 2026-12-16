@@ -6,6 +6,7 @@
 import { instanceDefinition, type SceneNode, type ValidatedComposition } from '@kadrion/schema';
 
 import { RenderError, unsupportedNode, type RenderErrorCode } from './errors.js';
+import { elementAssetIds } from './sandbox.js';
 
 /** Asset ID to URL. Only own properties count, so IDs such as `constructor` are safe. */
 export type AssetUrls = Readonly<Record<string, string>>;
@@ -58,7 +59,8 @@ export function usedAssetIds(composition: ValidatedComposition): Set<string> {
       case 'custom-html':
         // The fonts and assets of an element enter its sandbox as `data:` URLs (D78, D94.3).
         node.fontAssetIds.forEach((assetId) => used.add(assetId));
-        node.assetIds.forEach((assetId) => used.add(assetId));
+        // An asset parameter's asset joins them (D104.5).
+        elementAssetIds(node).forEach((assetId) => used.add(assetId));
         break;
       case 'background':
       case 'video':
