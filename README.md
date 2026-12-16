@@ -103,6 +103,12 @@ parameter of the type `asset` names an image, SVG, or data asset, a binding
 field of a list) becomes a number in the element's own time; the definitions
 of a document place at most 32 Custom HTML elements (`placements-exceeded`),
 and the assets of all Custom HTML frames of a page are at most 32 MiB.
+PR-137 gives the bus its checks of these values (D104, E6): the asset of a
+value, the media facts, sampled range, and alpha of every placed video by its
+path, `placements-exceeded` for a command, `binding-in-use` for a bound slot,
+and the definition time of each cue in `describe_document`. PR-138 (E7) adds
+the task "Put the host's media in an element" to the host guide, the
+showcase `placed-media`, and releases the series as `v0.22.0`.
 Schema `0.40` with its forward migrations from `0.1` to `0.39`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -124,7 +130,7 @@ are those of the spike and may still change.
 
 - [`AGENTS.md`](AGENTS.md) — binding project instructions: decisions, invariants,
   package boundaries, workflow
-- [`docs/adr`](docs/adr/README.md) — decision log (D01–D103, with no D98 in the log; all accepted except D10, superseded by
+- [`docs/adr`](docs/adr/README.md) — decision log (D01–D104, with no D98 in the log; all accepted except D10, superseded by
   D37, and D79, D81, D97, D101 and D102, proposed)
 - [`docs/spike/vertical-spike.md`](docs/spike/vertical-spike.md) — what the
   vertical spike has to prove, acceptance criteria, open questions, PR sequence
@@ -216,7 +222,9 @@ It serves http://127.0.0.1:4520/ (set `PORT` to change it). The page offers:
   compositions and Elements, and Custom HTML on the managed clock (D32.11);
   and the features of phase six: clips at another speed, a freeze frame, and a
   reverse, picture and sound, and texts in frames in every alignment, with
-  captions broken by width (D32.12). Each shows the JSON it
+  captions broken by width (D32.12), and an element placed twice with a video,
+  a cue on a spoken word, and Custom HTML of its own in each placement
+  (D32.16). Each shows the JSON it
   loads and where that file lives; `http://127.0.0.1:4520/#<id>` opens one
   directly. The sources are `apps/playground/src/showcases/*.json`, listed in
   `apps/playground/src/showcases.ts`; `tests/repo/showcases.test.ts` keeps them
@@ -1666,12 +1674,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.22.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.22.0.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.21.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.21.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.22.0.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.22.0.tgz"
   }
 }
 ```

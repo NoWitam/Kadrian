@@ -13,6 +13,9 @@ import { executeTool, TOOL_CATALOGUE } from '@kadrion/ai-sdk';
 import { createCommandBus, type MediaFacts } from '@kadrion/editor-sdk';
 import { cornersWarnings } from '@kadrion/runtime';
 import {
+  placedCustomHtml,
+  placedVideoSourceRange,
+  placedVideos,
   sampledSourceRange,
   validateComposition,
   type ValidatedComposition,
@@ -618,6 +621,74 @@ describe('the features of phase six the showcases show (D32.12)', () => {
     expect(
       (call?.toolCall.arguments as { alpha?: { kind?: string } } | undefined)?.alpha?.kind,
     ).toBe('video');
+  });
+
+  it('include an element placed twice with a video of its own, a cue on a spoken word, and an envelope in Custom HTML (D104)', () => {
+    const placing = SHOWCASES.map((showcase) => validated(sourceOf(showcase.sourceFile))).filter(
+      (composition) => placedVideos(composition).some((video) => video.instances.length > 0),
+    );
+    expect(placing.length).toBeGreaterThanOrEqual(1);
+    for (const composition of placing) {
+      // Every placement is a video of its own, named by its path, read inside its source (D104.3).
+      const videos = placedVideos(composition).filter((video) => video.instances.length > 0);
+      expect(new Set(videos.map((video) => video.node.assetId)).size).toBeGreaterThanOrEqual(2);
+      for (const video of videos) {
+        expect(video.node.id, video.node.id).toContain('/');
+        const range = placedVideoSourceRange(video);
+        const length = SOURCE_US[video.node.assetId];
+        expect(length, video.node.id).toBeDefined();
+        if (range !== null) {
+          expect(range.startUs + range.durationUs, video.node.id).toBeLessThanOrEqual(length ?? 0);
+        }
+      }
+      // A Custom HTML element of each placement takes a list with a time field (D104.5, D104.7).
+      const elements = placedCustomHtml(composition).filter(
+        (element) => element.instances.length > 0,
+      );
+      expect(elements.length).toBeGreaterThanOrEqual(2);
+      const document = composition as unknown as {
+        definitions: readonly {
+          template: {
+            inputs: readonly { id: string; type: string; fields?: readonly { type: string }[] }[];
+            bindings: readonly { kind: string; inputId: string }[];
+          };
+        }[];
+        scenes: readonly { nodes: readonly Node[] }[];
+      };
+      const template = document.definitions.find((definition) =>
+        definition.template.bindings.some((binding) => binding.kind === 'cue'),
+      )?.template;
+      expect(template?.bindings.map((binding) => binding.kind)).toEqual(
+        expect.arrayContaining(['asset-id', 'cue', 'parameter']),
+      );
+      const envelope = template?.inputs.find(
+        (input) =>
+          input.type === 'list' && (input.fields ?? []).some((field) => field.type === 'time'),
+      );
+      expect(envelope).toBeDefined();
+      // Each cue is the start of a spoken word of its scene, a time of the holder (D104.2).
+      for (const scene of document.scenes) {
+        const wordStarts = new Set(
+          scene.nodes.flatMap((node) =>
+            ((node.words ?? []) as readonly { startUs?: number }[]).map((word) => word.startUs),
+          ),
+        );
+        for (const node of scene.nodes.filter((other) => other.type === 'instance')) {
+          const { inputs } = node as unknown as {
+            inputs: readonly { type: string; value: unknown }[];
+          };
+          const cues = inputs.filter((input) => input.type === 'time');
+          for (const cue of cues) expect(wordStarts.has(cue.value as number), node.id).toBe(true);
+        }
+      }
+    }
+    // Its tool call moves a cue, which the bus converts into definition time (D104.6).
+    const call = SHOWCASES.find(
+      (showcase) =>
+        showcase.toolCall.name === 'set_instance_input' &&
+        (showcase.toolCall.arguments as { input?: { type?: string } }).input?.type === 'time',
+    );
+    expect(call).toBeDefined();
   });
 
   it('call the tool of a speed, the tool of a text frame, and the tool of a number', () => {

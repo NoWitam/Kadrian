@@ -14,7 +14,9 @@
   104.4 and 104.5 into force in schema `0.40` in the Producer and the Player
   (Implementation notes of PR-136). PR-137 brings 104.6 into force in the
   bus, the session, and the tools, with no change of schema or runtime build
-  (Implementation notes of PR-137)
+  (Implementation notes of PR-137). PR-138 ends the series with the host
+  guide, the showcase `placed-media`, and every package at `0.22.0` for the
+  release `v0.22.0` (Implementation notes of PR-138)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -1001,6 +1003,39 @@ The runtime build is unchanged,
 (632 398 bytes), and no package the Player bundles changed, so Q14 does not
 reopen, no golden frame or parity record changes, and the pinned container
 was not run.
+
+## Implementation notes (PR-138)
+
+PR-138 is E7. It changes no schema, runtime build, renderer, or Player dist
+tree; every package is `0.22.0`, which no hash reads.
+
+- **The host guide.** A task of its own, section 11, "Put the host's media in
+  an element", after the templates of section 10, since an element's inputs
+  are a template's: the two input types and the field type, the three
+  bindings, the time of the holder and its conversion, a cue on a spoken
+  word, the move that a cue does not survive and the transaction that sets
+  the new value with it, video and Custom HTML in a definition named by their
+  paths, an envelope of loudness as a list or a `data` asset, the refusals of
+  validation, the bus, the Player, and the Producer, and the bounds with the
+  costs of PR-132. Section 2 has the step from `v0.21.0` and section 6 the
+  values of `set_instance_input`; the sections after 10 move by one, and
+  the references to them follow, two of which still named the jobs of
+  section 16 that PR-130 had made 17. The host flow does not run the task:
+  it changes no call of the flow, whose document has no element, and the
+  guide's test counts 18 tasks.
+- **The showcase.** `placed-media` (D32.16): the element `media-card`, a
+  video bound by `asset-id`, a title cued by a `time` input, and a Custom
+  HTML bar bound to an envelope (a list with a `time` field), placed twice,
+  the right placement 0.5 s later with the matte of the alpha fixture as its
+  video, each cue at the start of a word of the scene's captions. Its tool
+  call moves the right cue to another word. `tests/repo/showcases.test.ts`
+  checks the placements, their source ranges by path, the bindings, and that
+  every cue is the start of a spoken word; the pinned showcases test plays it
+  with no change of a pinned file.
+
+The runtime build is unchanged,
+`sha256:50fc6c0748eda15573e8c4764e2d2cec3a20f22f211a3c42c9a8309e3e3f23b4`
+(632 398 bytes), so Q14 does not reopen and the pinned container was not run.
 
 ## Questions for the owner, with recommendations
 

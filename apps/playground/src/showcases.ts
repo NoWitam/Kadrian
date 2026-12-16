@@ -475,4 +475,22 @@ export const SHOWCASES: readonly Showcase[] = [
     },
     templateValues: null,
   },
+  {
+    id: 'placed-media',
+    title: "The host's media in an element",
+    description:
+      'One element placed twice, each placement with media of its own: a video chosen by an asset input (the fixture at the left, its grey matte at the right), a title that a time input starts on a spoken word of the captions (show at the left, now at the right, which starts 0.5 s later and keeps its cue on the word), and a Custom HTML bar that follows an envelope of loudness the host computed, a list of times and levels. Each placement is a video and a frame of its own, named by its path. The tool call moves the right title to the word the, and undo puts it back (D104).',
+    features: ['D57', 'D76', 'D77', 'D104'],
+    url: '/app/showcases/placed-media.json',
+    sourceFile: 'apps/playground/src/showcases/placed-media.json',
+    dragNodeId: 'card-left',
+    toolCall: {
+      name: 'set_instance_input',
+      arguments: {
+        instanceId: 'card-right',
+        input: { inputId: 'cue', type: 'time', value: 1_200_000 },
+      },
+    },
+    templateValues: null,
+  },
 ];
