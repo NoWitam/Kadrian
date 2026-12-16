@@ -2,9 +2,9 @@
  * `migrateComposition` and the steps 0.1 → 0.2, 0.2 → 0.3, 0.3 → 0.4,
  * 0.4 → 0.5, 0.5 → 0.6, 0.6 → 0.7, 0.7 → 0.8, 0.8 → 0.9, 0.9 → 0.10,
  * 0.10 → 0.11, 0.11 → 0.12, 0.12 → 0.13, 0.13 → 0.14, 0.14 → 0.15,
- * 0.15 → 0.16, 0.16 → 0.17, 0.17 → 0.18, 0.18 → 0.19, 0.19 → 0.20, 0.20 → 0.21, 0.21 → 0.22, 0.22 → 0.23, 0.23 → 0.24, 0.24 → 0.25, 0.25 → 0.26, 0.26 → 0.27, 0.27 → 0.28, 0.28 → 0.29, 0.29 → 0.30, 0.30 → 0.31, 0.31 → 0.32, 0.32 → 0.33, 0.33 → 0.34, 0.34 → 0.35, 0.35 → 0.36, and 0.36 → 0.37 (D35.2–D35.5, D42.7,
+ * 0.15 → 0.16, 0.16 → 0.17, 0.17 → 0.18, 0.18 → 0.19, 0.19 → 0.20, 0.20 → 0.21, 0.21 → 0.22, 0.22 → 0.23, 0.23 → 0.24, 0.24 → 0.25, 0.25 → 0.26, 0.26 → 0.27, 0.27 → 0.28, 0.28 → 0.29, 0.29 → 0.30, 0.30 → 0.31, 0.31 → 0.32, 0.32 → 0.33, 0.33 → 0.34, 0.34 → 0.35, 0.35 → 0.36, 0.36 → 0.37, 0.37 → 0.38, and 0.38 → 0.39 (D35.2–D35.5, D42.7,
  * D42.8, D50.7, D52.6, D54.4, D56.4, D57, D58.5, D59.5, D63, D66, D67, D68, D69,
- * D70, D71, D72, D73, D74, D82, D83, D85, D89, D91, D94, D96, D99, D102).
+ * D70, D71, D72, D73, D74, D82, D83, D85, D89, D91, D94, D96, D99, D102, D104).
  *
  * Every expected document here was written by hand and none by a step: the
  * pairs of `@kadrion/test-fixtures`, and the reference composition of 0.35 beside
@@ -112,6 +112,8 @@ import {
   migrationPair034To035,
   migrationPair035To036,
   migrationPair036To037,
+  migrationPair037To038,
+  migrationPair038To039,
   referenceComposition,
   referenceCompositionV01,
   referenceCompositionV02,
@@ -149,6 +151,8 @@ import {
   referenceCompositionV034,
   referenceCompositionV035,
   referenceCompositionV036,
+  referenceCompositionV037,
+  referenceCompositionV038,
   invalidCompositionCasesV07,
   invalidCompositionCasesV08,
   invalidCompositionCasesV09,
@@ -179,6 +183,8 @@ import {
   invalidCompositionCasesV034,
   invalidCompositionCasesV035,
   invalidCompositionCasesV036,
+  invalidCompositionCasesV037,
+  invalidCompositionCasesV038,
 } from '@kadrion/test-fixtures';
 import { compatibilityCorpus } from '@kadrion/test-fixtures/compatibility';
 import { describe, expect, it, vi } from 'vitest';
@@ -222,6 +228,8 @@ import { step033To034 } from '../src/migration/step-0-33-to-0-34.js';
 import { step034To035 } from '../src/migration/step-0-34-to-0-35.js';
 import { step035To036 } from '../src/migration/step-0-35-to-0-36.js';
 import { step036To037 } from '../src/migration/step-0-36-to-0-37.js';
+import { step037To038 } from '../src/migration/step-0-37-to-0-38.js';
+import { step038To039 } from '../src/migration/step-0-38-to-0-39.js';
 import type { CompositionV01 } from '../src/v0-1/composition-schema.js';
 import type { CompositionV02 } from '../src/v0-2/composition-schema.js';
 import type { CompositionV03 } from '../src/v0-3/composition-schema.js';
@@ -258,6 +266,8 @@ import type { CompositionV033 } from '../src/v0-33/composition-schema.js';
 import type { CompositionV034 } from '../src/v0-34/composition-schema.js';
 import type { CompositionV035 } from '../src/v0-35/composition-schema.js';
 import type { CompositionV036 } from '../src/v0-36/composition-schema.js';
+import type { CompositionV037 } from '../src/v0-37/composition-schema.js';
+import type { CompositionV038 } from '../src/v0-38/composition-schema.js';
 import { applyPatch } from './apply-patch.js';
 
 /** `render.compositionHash` of the golden manifest while the reference was a 0.1 document. */
@@ -663,7 +673,7 @@ function assetted(node: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * A document of 0.3 without videos and clips as 0.37: the step to 0.24 gives
+ * A document of 0.3 without videos and clips as 0.38: the step to 0.24 gives
  * it no time map (D82.8), so it changes its version alone, the step to 0.25
  * gives its texts no frame and the alignment left and top (D83.9), the step
  * to 0.26 gives it no fade and no volume curve (D85.7), so it changes its
@@ -676,16 +686,17 @@ function assetted(node: Record<string, unknown>): Record<string, unknown> {
  * elements no assets (D94.3), the steps to 0.34 and 0.35 change its
  * version alone, since it has no shape (D96.1, D96.3), and so does the step
  * to 0.36, since it has no video (D99.1), and the step to 0.37, since it has
- * no captions (D102).
+ * no captions (D102), and the steps to 0.38 and 0.39, which change every
+ * document's version alone (D104).
  */
-function as37(document: unknown): unknown {
+function as39(document: unknown): unknown {
   const source = document as {
     durationUs: number;
     scenes: { id: string; nodes: Record<string, unknown>[] }[];
   };
   return {
     ...withClear(withSafeArea(source)),
-    schemaVersion: '0.37',
+    schemaVersion: '0.39',
     scenes: source.scenes.map((scene) => {
       expect(Object.keys(scene)).toEqual(['id', 'nodes']);
       return {
@@ -787,6 +798,22 @@ const PAIR_AFTER_V037: unknown = as037(
     schemaVersion: '0.35',
   }),
 );
+
+/** A document of 0.37 as 0.38, by hand: its version alone, since 0.38 only adds (D104). */
+function as038(document: unknown): unknown {
+  return { ...(document as object), schemaVersion: '0.38' };
+}
+
+/** The document the pair of 0.32 → 0.33 ends with, as 0.38: as 0.37, with its version (D104). */
+const PAIR_AFTER_V038: unknown = as038(PAIR_AFTER_V037);
+
+/** A document of 0.38 as 0.39, by hand: its version alone, since 0.39 only adds (D104.3). */
+function as039(document: unknown): unknown {
+  return { ...(document as object), schemaVersion: '0.39' };
+}
+
+/** The document the pair of 0.32 → 0.33 ends with, as 0.39: as 0.38, with its version (D104.3). */
+const PAIR_AFTER_V039: unknown = as039(PAIR_AFTER_V038);
 
 /**
  * A hand-written document of 0.5 as 0.6 (D56.4): its version, an empty list of
@@ -953,7 +980,7 @@ describe('the evidence of the step, written before it (D35.5)', () => {
   });
 
   it('holds documents the validators tell apart', () => {
-    for (const current of [referenceComposition, migrationPair036To037.after]) {
+    for (const current of [referenceComposition, migrationPair038To039.after]) {
       expect(validateComposition(current).ok).toBe(true);
     }
     for (const older of [
@@ -1017,6 +1044,12 @@ describe('the evidence of the step, written before it (D35.5)', () => {
       referenceCompositionV036,
       migrationPair035To036.after,
       migrationPair036To037.before,
+      referenceCompositionV037,
+      migrationPair036To037.after,
+      migrationPair037To038.before,
+      referenceCompositionV038,
+      migrationPair037To038.after,
+      migrationPair038To039.before,
     ]) {
       const result = validateComposition(older);
       expect(result.ok ? [] : result.errors.map(({ code }) => code)).toEqual([
@@ -1039,9 +1072,9 @@ describe('the step 0.1 → 0.2 (D42.7)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair01To02.before, as37(migrationPair02To03.after)],
+    ['the hand-written pair', migrationPair01To02.before, as39(migrationPair02To03.after)],
     ['the reference composition', referenceCompositionV01, referenceComposition],
-  ])('carries %s through every step to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s through every step to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1082,6 +1115,8 @@ describe('the step 0.1 → 0.2 (D42.7)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
     expect(validateComposition(result.composition).ok).toBe(true);
   });
@@ -1178,9 +1213,9 @@ describe('the step 0.2 → 0.3 (D50.7)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair02To03.before, as37(migrationPair02To03.after)],
+    ['the hand-written pair', migrationPair02To03.before, as39(migrationPair02To03.after)],
     ['the reference composition', referenceCompositionV02, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1220,6 +1255,8 @@ describe('the step 0.2 → 0.3 (D50.7)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1279,9 +1316,9 @@ describe('the step 0.3 → 0.4 (D52.6)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair03To04.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair03To04.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV03, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1320,6 +1357,8 @@ describe('the step 0.3 → 0.4 (D52.6)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1396,9 +1435,9 @@ describe('the step 0.4 → 0.5 (D54.4)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair04To05.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair04To05.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV04, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1436,6 +1475,8 @@ describe('the step 0.4 → 0.5 (D54.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1500,9 +1541,9 @@ describe('the step 0.5 → 0.6 (D56.4)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair05To06.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair05To06.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV05, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1539,6 +1580,8 @@ describe('the step 0.5 → 0.6 (D56.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1592,9 +1635,9 @@ describe('the step 0.6 → 0.7 (D57)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair06To07.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair06To07.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV06, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1630,6 +1673,8 @@ describe('the step 0.6 → 0.7 (D57)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1662,9 +1707,9 @@ describe('the step 0.7 → 0.8 (D58.5)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair07To08.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair07To08.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV07, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1699,6 +1744,8 @@ describe('the step 0.7 → 0.8 (D58.5)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1735,9 +1782,9 @@ describe('the step 0.8 → 0.9 (D59.5)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair08To09.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair08To09.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV08, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1771,6 +1818,8 @@ describe('the step 0.8 → 0.9 (D59.5)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1819,9 +1868,9 @@ describe('the step 0.9 → 0.10 (D63)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair09To10.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair09To10.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV09, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1854,6 +1903,8 @@ describe('the step 0.9 → 0.10 (D63)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1909,9 +1960,9 @@ describe('the step 0.10 → 0.11 (D66)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair010To011.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair010To011.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV010, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -1943,6 +1994,8 @@ describe('the step 0.10 → 0.11 (D66)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -1975,9 +2028,9 @@ describe('the step 0.11 → 0.12 (D67)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair011To012.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair011To012.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV011, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2008,6 +2061,8 @@ describe('the step 0.11 → 0.12 (D67)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2049,9 +2104,9 @@ describe('the step 0.12 → 0.13 (D68)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair012To013.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair012To013.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV012, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2081,6 +2136,8 @@ describe('the step 0.12 → 0.13 (D68)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2142,9 +2199,9 @@ describe('the step 0.13 → 0.14 (D69)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair013To014.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair013To014.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV013, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2173,6 +2230,8 @@ describe('the step 0.13 → 0.14 (D69)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2224,9 +2283,9 @@ describe('the step 0.14 → 0.15 (D70)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair014To015.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair014To015.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV014, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2254,6 +2313,8 @@ describe('the step 0.14 → 0.15 (D70)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2335,9 +2396,9 @@ describe('the step 0.15 → 0.16 (D71)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair015To016.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair015To016.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV015, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2364,6 +2425,8 @@ describe('the step 0.15 → 0.16 (D71)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2416,9 +2479,9 @@ describe('the step 0.16 → 0.17 (D72)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair016To017.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair016To017.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV016, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2444,6 +2507,8 @@ describe('the step 0.16 → 0.17 (D72)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2484,9 +2549,9 @@ describe('the step 0.17 → 0.18 (D73)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair017To018.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair017To018.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV017, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2511,6 +2576,8 @@ describe('the step 0.17 → 0.18 (D73)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2554,9 +2621,9 @@ describe('the step 0.18 → 0.19 (D74)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair018To019.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair018To019.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV018, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2580,6 +2647,8 @@ describe('the step 0.18 → 0.19 (D74)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
   it.each([
@@ -2623,9 +2692,9 @@ describe('the step 0.19 → 0.20 (D75)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair019To020.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair019To020.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV019, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2648,6 +2717,8 @@ describe('the step 0.19 → 0.20 (D75)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2696,9 +2767,9 @@ describe('the step 0.20 → 0.21 (D76)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair020To021.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair020To021.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV020, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2720,6 +2791,8 @@ describe('the step 0.20 → 0.21 (D76)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2775,9 +2848,9 @@ describe('the step 0.21 → 0.22 (D77)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair021To022.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair021To022.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV021, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2798,6 +2871,8 @@ describe('the step 0.21 → 0.22 (D77)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -2873,9 +2948,9 @@ describe('the step 0.22 → 0.23 (D78)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair022To023.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair022To023.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV022, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -2895,6 +2970,8 @@ describe('the step 0.22 → 0.23 (D78)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3032,9 +3109,21 @@ function to37(document: unknown): unknown {
   return step036To037(document as CompositionV036);
 }
 
-/** The steps to 0.25 to 0.37 on a document the steps before them made, for the corpus of 0.37. */
+/** The step to 0.38 on a document the steps before it made. */
+function to38(document: unknown): unknown {
+  return step037To038(document as CompositionV037);
+}
+
+/** The step to 0.39 on a document the steps before it made. */
+function to39(document: unknown): unknown {
+  return step038To039(document as CompositionV038);
+}
+
+/** The steps to 0.25 to 0.39 on a document the steps before them made, for the corpus of 0.39. */
 function toCurrent(document: unknown): unknown {
-  return to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(to26(to25(document)))))))))))));
+  return to39(
+    to38(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(to26(to25(document)))))))))))))),
+  );
 }
 
 describe('the step 0.23 → 0.24 (D82.8)', () => {
@@ -3049,9 +3138,9 @@ describe('the step 0.23 → 0.24 (D82.8)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair023To024.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair023To024.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV023, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3070,6 +3159,8 @@ describe('the step 0.23 → 0.24 (D82.8)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3118,7 +3209,7 @@ describe('the step 0.23 → 0.24 (D82.8)', () => {
     expect(entry).toBeDefined();
     const result = success(migrateComposition(entry?.input));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(entry?.expected));
-    expect(result.versions.at(-1)).toBe('0.37');
+    expect(result.versions.at(-1)).toBe('0.39');
   });
 
   it('never writes its input, and shares no object with it at any depth', () => {
@@ -3178,9 +3269,9 @@ describe('the step 0.24 → 0.25 (D83.9)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair024To025.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair024To025.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV024, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3198,6 +3289,8 @@ describe('the step 0.24 → 0.25 (D83.9)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3220,7 +3313,9 @@ describe('the step 0.24 → 0.25 (D83.9)', () => {
         const result = step024To025(entry.input as CompositionV024);
         expect(
           JSON.stringify(
-            to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(to26(result)))))))))))),
+            to39(
+              to38(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(to26(result))))))))))))),
+            ),
           ),
           entry.id,
         ).toBe(JSON.stringify(entry.expected));
@@ -3302,9 +3397,9 @@ describe('the step 0.25 → 0.26 (D85.7)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair025To026.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair025To026.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV025, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3321,6 +3416,8 @@ describe('the step 0.25 → 0.26 (D85.7)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3342,7 +3439,9 @@ describe('the step 0.25 → 0.26 (D85.7)', () => {
       ...inputs.map((entry) => {
         const result = step025To026(entry.input as CompositionV025);
         expect(
-          JSON.stringify(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(result)))))))))))),
+          JSON.stringify(
+            to39(to38(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(to27(result))))))))))))),
+          ),
           entry.id,
         ).toBe(JSON.stringify(entry.expected));
         return result;
@@ -3425,9 +3524,9 @@ describe('the step 0.26 → 0.27 (D89.3)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair026To027.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair026To027.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV026, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3443,6 +3542,8 @@ describe('the step 0.26 → 0.27 (D89.3)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3501,7 +3602,9 @@ describe('the step 0.26 → 0.27 (D89.3)', () => {
       ...inputs.map((entry) => {
         const result = step026To027(entry.input as CompositionV026);
         expect(
-          JSON.stringify(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(result))))))))))),
+          JSON.stringify(
+            to39(to38(to37(to36(to35(to34(to33(to32(to31(to30(to29(to28(result)))))))))))),
+          ),
           entry.id,
         ).toBe(JSON.stringify(entry.expected));
         return result;
@@ -3630,6 +3733,8 @@ describe('the step 0.26 → 0.27 (D89.3)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
     const group = result.composition.definitions
       .flatMap((definition) => definition.nodes)
@@ -3682,9 +3787,9 @@ describe('the step 0.27 → 0.28 (D89.2)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair027To028.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair027To028.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV027, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3699,6 +3804,8 @@ describe('the step 0.27 → 0.28 (D89.2)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3720,7 +3827,7 @@ describe('the step 0.27 → 0.28 (D89.2)', () => {
       ...inputs.map((entry) => {
         const result = step027To028(entry.input as CompositionV027);
         expect(
-          JSON.stringify(to37(to36(to35(to34(to33(to32(to31(to30(to29(result)))))))))),
+          JSON.stringify(to39(to38(to37(to36(to35(to34(to33(to32(to31(to30(to29(result)))))))))))),
           entry.id,
         ).toBe(JSON.stringify(entry.expected));
         return result;
@@ -3783,9 +3890,9 @@ describe('the step 0.28 → 0.29 (D89.1)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair028To029.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair028To029.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV028, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3799,6 +3906,8 @@ describe('the step 0.28 → 0.29 (D89.1)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3822,9 +3931,10 @@ describe('the step 0.28 → 0.29 (D89.1)', () => {
   it('changes the version and nothing else, key for key, for every document of the corpus', () => {
     for (const entry of compatibilityCorpus.filter((each) => each.schemaVersion === '0.28')) {
       const result = step028To029(entry.input as CompositionV028);
-      expect(JSON.stringify(to37(to36(to35(to34(to33(to32(to31(to30(result))))))))), entry.id).toBe(
-        JSON.stringify(entry.expected),
-      );
+      expect(
+        JSON.stringify(to39(to38(to37(to36(to35(to34(to33(to32(to31(to30(result))))))))))),
+        entry.id,
+      ).toBe(JSON.stringify(entry.expected));
     }
     for (const before of inputs()) {
       const result = step028To029(before as CompositionV028);
@@ -3860,9 +3970,9 @@ describe('the step 0.29 → 0.30 (D91.1)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair029To030.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair029To030.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV029, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -3875,6 +3985,8 @@ describe('the step 0.29 → 0.30 (D91.1)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -3895,9 +4007,10 @@ describe('the step 0.29 → 0.30 (D91.1)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step029To030(entry.input as CompositionV029);
-        expect(JSON.stringify(to37(to36(to35(to34(to33(to32(to31(result)))))))), entry.id).toBe(
-          JSON.stringify(entry.expected),
-        );
+        expect(
+          JSON.stringify(to39(to38(to37(to36(to35(to34(to33(to32(to31(result)))))))))),
+          entry.id,
+        ).toBe(JSON.stringify(entry.expected));
         return result;
       }),
       step029To030(migrationPair029To030.before as CompositionV029),
@@ -4035,9 +4148,9 @@ describe('the step 0.30 → 0.31 (D91.2)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair030To031.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair030To031.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV030, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
     expect(result.versions).toEqual([
@@ -4049,6 +4162,8 @@ describe('the step 0.30 → 0.31 (D91.2)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
   });
 
@@ -4069,9 +4184,10 @@ describe('the step 0.30 → 0.31 (D91.2)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step030To031(entry.input as CompositionV030);
-        expect(JSON.stringify(to37(to36(to35(to34(to33(to32(result))))))), entry.id).toBe(
-          JSON.stringify(entry.expected),
-        );
+        expect(
+          JSON.stringify(to39(to38(to37(to36(to35(to34(to33(to32(result))))))))),
+          entry.id,
+        ).toBe(JSON.stringify(entry.expected));
         return result;
       }),
       step030To031(migrationPair030To031.before as CompositionV030),
@@ -4205,12 +4321,22 @@ describe('the step 0.31 → 0.32 (D94.1)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair031To032.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair031To032.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV031, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-    expect(result.versions).toEqual(['0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37']);
+    expect(result.versions).toEqual([
+      '0.31',
+      '0.32',
+      '0.33',
+      '0.34',
+      '0.35',
+      '0.36',
+      '0.37',
+      '0.38',
+      '0.39',
+    ]);
   });
 
   it('starts the pair of 0.31 → 0.32 where the pair of 0.30 → 0.31 ends', () => {
@@ -4230,7 +4356,7 @@ describe('the step 0.31 → 0.32 (D94.1)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step031To032(entry.input as CompositionV031);
-        expect(JSON.stringify(to37(to36(to35(to34(to33(result)))))), entry.id).toBe(
+        expect(JSON.stringify(to39(to38(to37(to36(to35(to34(to33(result)))))))), entry.id).toBe(
           JSON.stringify(entry.expected),
         );
         return result;
@@ -4375,12 +4501,21 @@ describe('the step 0.32 → 0.33 (D94.3)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair032To033.before, PAIR_AFTER_V037],
+    ['the hand-written pair', migrationPair032To033.before, PAIR_AFTER_V039],
     ['the reference composition', referenceCompositionV032, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-    expect(result.versions).toEqual(['0.32', '0.33', '0.34', '0.35', '0.36', '0.37']);
+    expect(result.versions).toEqual([
+      '0.32',
+      '0.33',
+      '0.34',
+      '0.35',
+      '0.36',
+      '0.37',
+      '0.38',
+      '0.39',
+    ]);
   });
 
   it('starts the pair of 0.32 → 0.33 where the pair of 0.31 → 0.32 ends', () => {
@@ -4400,7 +4535,7 @@ describe('the step 0.32 → 0.33 (D94.3)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step032To033(entry.input as CompositionV032);
-        expect(JSON.stringify(to37(to36(to35(to34(result))))), entry.id).toBe(
+        expect(JSON.stringify(to39(to38(to37(to36(to35(to34(result))))))), entry.id).toBe(
           JSON.stringify(entry.expected),
         );
         return result;
@@ -4513,13 +4648,13 @@ describe('the step 0.33 → 0.34 (D96.1)', () => {
     [
       'the hand-written pair',
       migrationPair033To034.before,
-      as037(as036(migrationPair034To035.after)),
+      as039(as038(as037(as036(migrationPair034To035.after)))),
     ],
     ['the reference composition', referenceCompositionV033, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-    expect(result.versions).toEqual(['0.33', '0.34', '0.35', '0.36', '0.37']);
+    expect(result.versions).toEqual(['0.33', '0.34', '0.35', '0.36', '0.37', '0.38', '0.39']);
   });
 
   /**
@@ -4533,7 +4668,7 @@ describe('the step 0.33 → 0.34 (D96.1)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step033To034(entry.input as CompositionV033);
-        expect(JSON.stringify(to37(to36(to35(result)))), entry.id).toBe(
+        expect(JSON.stringify(to39(to38(to37(to36(to35(result)))))), entry.id).toBe(
           JSON.stringify(entry.expected),
         );
         return result;
@@ -4654,13 +4789,13 @@ describe('the step 0.34 → 0.35 (D96.3)', () => {
     [
       'the hand-written pair',
       migrationPair034To035.before,
-      as037(as036(migrationPair034To035.after)),
+      as039(as038(as037(as036(migrationPair034To035.after)))),
     ],
     ['the reference composition', referenceCompositionV034, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-    expect(result.versions).toEqual(['0.34', '0.35', '0.36', '0.37']);
+    expect(result.versions).toEqual(['0.34', '0.35', '0.36', '0.37', '0.38', '0.39']);
   });
 
   it('starts the pair of 0.34 → 0.35 where the pair of 0.33 → 0.34 ends', () => {
@@ -4680,7 +4815,9 @@ describe('the step 0.34 → 0.35 (D96.3)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step034To035(entry.input as CompositionV034);
-        expect(JSON.stringify(to37(to36(result))), entry.id).toBe(JSON.stringify(entry.expected));
+        expect(JSON.stringify(to39(to38(to37(to36(result))))), entry.id).toBe(
+          JSON.stringify(entry.expected),
+        );
         return result;
       }),
       step034To035(migrationPair034To035.before as CompositionV034),
@@ -4792,12 +4929,16 @@ describe('the step 0.35 → 0.36 (D99.1)', () => {
   );
 
   it.each([
-    ['the hand-written pair', migrationPair035To036.before, as037(migrationPair035To036.after)],
+    [
+      'the hand-written pair',
+      migrationPair035To036.before,
+      as039(as038(as037(migrationPair035To036.after))),
+    ],
     ['the reference composition', referenceCompositionV035, referenceComposition],
-  ])('carries %s on to its hand-written result of 0.37', (_, before, after) => {
+  ])('carries %s on to its hand-written result of 0.39', (_, before, after) => {
     const result = success(migrateComposition(before));
     expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-    expect(result.versions).toEqual(['0.35', '0.36', '0.37']);
+    expect(result.versions).toEqual(['0.35', '0.36', '0.37', '0.38', '0.39']);
   });
 
   /**
@@ -4811,7 +4952,9 @@ describe('the step 0.35 → 0.36 (D99.1)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step035To036(entry.input as CompositionV035);
-        expect(JSON.stringify(to37(result)), entry.id).toBe(JSON.stringify(entry.expected));
+        expect(JSON.stringify(to39(to38(to37(result)))), entry.id).toBe(
+          JSON.stringify(entry.expected),
+        );
         return result;
       }),
       // Every expectation of 0.35 is a document of 0.35 too: the full, the minimal, and the nested.
@@ -4925,14 +5068,14 @@ describe('the step 0.35 → 0.36 (D99.1)', () => {
 describe('the step 0.36 → 0.37 (D102)', () => {
   it.each([
     ['the hand-written pair', migrationPair036To037.before, migrationPair036To037.after],
-    ['the reference composition', referenceCompositionV036, referenceComposition],
+    ['the reference composition', referenceCompositionV036, referenceCompositionV037],
   ])(
     'carries %s to its hand-written result, key for key and in their order',
     (_, before, after) => {
       expect(JSON.stringify(step036To037(before as CompositionV036))).toBe(JSON.stringify(after));
       const result = success(migrateComposition(before));
-      expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
-      expect(result.versions).toEqual(['0.36', '0.37']);
+      expect(JSON.stringify(result.composition)).toBe(JSON.stringify(as039(as038(after))));
+      expect(result.versions).toEqual(['0.36', '0.37', '0.38', '0.39']);
     },
   );
 
@@ -4958,7 +5101,7 @@ describe('the step 0.36 → 0.37 (D102)', () => {
     return [
       ...inputs.map((entry) => {
         const result = step036To037(entry.input as CompositionV036);
-        expect(JSON.stringify(result), entry.id).toBe(JSON.stringify(entry.expected));
+        expect(JSON.stringify(to39(to38(result))), entry.id).toBe(JSON.stringify(entry.expected));
         return result;
       }),
       step036To037(migrationPair036To037.before as CompositionV036),
@@ -5046,12 +5189,117 @@ describe('the step 0.36 → 0.37 (D102)', () => {
   });
 });
 
+describe('the step 0.37 → 0.38 (D104)', () => {
+  it.each([
+    ['the hand-written pair', migrationPair037To038.before, migrationPair037To038.after],
+    ['the reference composition', referenceCompositionV037, referenceCompositionV038],
+  ])(
+    'carries %s to its hand-written result, key for key and in their order',
+    (_, before, after) => {
+      expect(JSON.stringify(step037To038(before as CompositionV037))).toBe(JSON.stringify(after));
+      const result = success(migrateComposition(before));
+      expect(JSON.stringify(result.composition)).toBe(JSON.stringify(as039(after)));
+      expect(result.versions).toEqual(['0.37', '0.38', '0.39']);
+    },
+  );
+
+  it('starts the pair of 0.37 → 0.38 with the elements of 0.37, whose templates hold no asset or time input', () => {
+    const before = migrationPair037To038.before as {
+      schemaVersion: string;
+      definitions: { template: { inputs: { type: string }[]; bindings: { kind: string }[] } }[];
+    };
+    expect(before.schemaVersion).toBe('0.37');
+    const inputs = before.definitions.flatMap(({ template }) => template.inputs);
+    expect(inputs.length).toBeGreaterThan(2);
+    for (const input of inputs) expect(['asset', 'time']).not.toContain(input.type);
+    const bindings = before.definitions.flatMap(({ template }) => template.bindings);
+    for (const binding of bindings) expect(['asset-id', 'cue']).not.toContain(binding.kind);
+  });
+
+  it('changes the version alone of every document of 0.37 in the corpus, each its hand-written expectation', () => {
+    const inputs = compatibilityCorpus.filter((entry) => entry.schemaVersion === '0.37');
+    expect(inputs.length).toBeGreaterThan(30);
+    for (const entry of inputs) {
+      const result = step037To038(entry.input as CompositionV037);
+      expect(JSON.stringify(result), entry.id).toBe(
+        JSON.stringify({ ...(entry.input as object), schemaVersion: '0.38' }),
+      );
+      expect(JSON.stringify(to39(result)), entry.id).toBe(JSON.stringify(entry.expected));
+    }
+  });
+
+  it('never writes its input, and shares no object with it at any depth', () => {
+    const input = copy(migrationPair037To038.before);
+    const text = JSON.stringify(input);
+    const result = step037To038(input as unknown as CompositionV037);
+    expect(JSON.stringify(input)).toBe(text);
+    const mine = objectsOf(input);
+    expect([...objectsOf(result)].filter((object) => mine.has(object))).toEqual([]);
+  });
+});
+
+describe('the step 0.38 → 0.39 (D104.3)', () => {
+  it.each([
+    ['the hand-written pair', migrationPair038To039.before, migrationPair038To039.after],
+    ['the reference composition', referenceCompositionV038, referenceComposition],
+  ])(
+    'carries %s to its hand-written result, key for key and in their order',
+    (_, before, after) => {
+      expect(JSON.stringify(step038To039(before as CompositionV038))).toBe(JSON.stringify(after));
+      const result = success(migrateComposition(before));
+      expect(JSON.stringify(result.composition)).toBe(JSON.stringify(after));
+      expect(result.versions).toEqual(['0.38', '0.39']);
+    },
+  );
+
+  it('starts the pair of 0.38 → 0.39 with the elements of 0.38, whose definitions hold no video of their own', () => {
+    const before = migrationPair038To039.before as {
+      schemaVersion: string;
+      definitions: { nodes: { type: string }[] }[];
+    };
+    expect(before.schemaVersion).toBe('0.38');
+    const nodes = before.definitions.flatMap(({ nodes }) => nodes);
+    expect(nodes.length).toBeGreaterThan(2);
+    for (const node of nodes) expect(node.type).not.toBe('video');
+  });
+
+  it('changes the version alone of every document of 0.38 in the corpus, each its hand-written expectation', () => {
+    const inputs = compatibilityCorpus.filter((entry) => entry.schemaVersion === '0.38');
+    expect(inputs.length).toBeGreaterThan(30);
+    for (const entry of inputs) {
+      const result = step038To039(entry.input as CompositionV038);
+      expect(JSON.stringify(result), entry.id).toBe(
+        JSON.stringify({ ...(entry.input as object), schemaVersion: '0.39' }),
+      );
+      expect(JSON.stringify(result), entry.id).toBe(JSON.stringify(entry.expected));
+    }
+  });
+
+  it('carries every expectation of 0.38 to its expectation of 0.39, by its version alone', () => {
+    const expectations = compatibilityCorpus.filter((entry) => entry.schemaVersion !== '0.39');
+    expect(expectations.length).toBeGreaterThan(700);
+    for (const entry of expectations) {
+      const expected = entry.expected as { schemaVersion: string };
+      expect(expected.schemaVersion, entry.id).toBe('0.39');
+    }
+  });
+
+  it('never writes its input, and shares no object with it at any depth', () => {
+    const input = copy(migrationPair038To039.before);
+    const text = JSON.stringify(input);
+    const result = step038To039(input as unknown as CompositionV038);
+    expect(JSON.stringify(input)).toBe(text);
+    const mine = objectsOf(input);
+    expect([...objectsOf(result)].filter((object) => mine.has(object))).toEqual([]);
+  });
+});
+
 describe('a document that is current already (D42.8)', () => {
   it('is validated and returned as a new tree, with the one version it went through', () => {
     const input = copy(referenceComposition);
     const text = JSON.stringify(input);
     const result = success(migrateComposition(input));
-    expect(result.versions).toEqual(['0.37']);
+    expect(result.versions).toEqual(['0.39']);
     expect(result.composition).not.toBe(input);
     expect(JSON.stringify(result.composition)).toBe(text);
     expect(JSON.stringify(input)).toBe(text);
@@ -5114,7 +5362,7 @@ function keepingVersion<Case extends { readonly patch: readonly { readonly path:
 }
 
 describe('an input that is invalid under its own version (D35.3, D35.4)', () => {
-  it('has frozen corpora of 0.1 to 0.36 to be judged by', () => {
+  it('has frozen corpora of 0.1 to 0.38 to be judged by', () => {
     expect(keepingVersion(invalidCompositionCasesV01).length).toBeGreaterThan(35);
     expect(keepingVersion(invalidCompositionCasesV02).length).toBeGreaterThan(45);
     expect(keepingVersion(invalidCompositionCasesV03).length).toBeGreaterThan(50);
@@ -5151,7 +5399,29 @@ describe('an input that is invalid under its own version (D35.3, D35.4)', () => 
     expect(keepingVersion(invalidCompositionCasesV034).length).toBeGreaterThan(100);
     expect(keepingVersion(invalidCompositionCasesV035).length).toBeGreaterThan(100);
     expect(keepingVersion(invalidCompositionCasesV036).length).toBeGreaterThan(100);
+    expect(keepingVersion(invalidCompositionCasesV037).length).toBeGreaterThan(100);
+    expect(keepingVersion(invalidCompositionCasesV038).length).toBeGreaterThan(100);
   });
+
+  it.each(keepingVersion(invalidCompositionCasesV038))(
+    'is refused as 0.38 with exactly the errors 0.38 had: $name',
+    ({ patch, expectedErrors }) => {
+      const result = failure(migrateComposition(applyPatch(referenceCompositionV038, patch)));
+      expect(result.version).toBe('0.38');
+      expect(result.versions).toEqual(['0.38']);
+      expect(result.errors.map(({ code, path }) => ({ code, path }))).toEqual(expectedErrors);
+    },
+  );
+
+  it.each(keepingVersion(invalidCompositionCasesV037))(
+    'is refused as 0.37 with exactly the errors 0.37 had: $name',
+    ({ patch, expectedErrors }) => {
+      const result = failure(migrateComposition(applyPatch(referenceCompositionV037, patch)));
+      expect(result.version).toBe('0.37');
+      expect(result.versions).toEqual(['0.37']);
+      expect(result.errors.map(({ code, path }) => ({ code, path }))).toEqual(expectedErrors);
+    },
+  );
 
   it.each(keepingVersion(invalidCompositionCasesV036))(
     'is refused as 0.36 with exactly the errors 0.36 had: $name',
@@ -5514,11 +5784,11 @@ describe('an input that is invalid under its own version (D35.3, D35.4)', () => 
   );
 
   it.each(keepingVersion(invalidCompositionCases))(
-    'is refused as 0.37 with the errors of validateComposition: $name',
+    'is refused as 0.39 with the errors of validateComposition: $name',
     ({ patch, expectedErrors }) => {
       const result = failure(migrateComposition(applyPatch(referenceComposition, patch)));
-      expect(result.version).toBe('0.37');
-      expect(result.versions).toEqual(['0.37']);
+      expect(result.version).toBe('0.39');
+      expect(result.versions).toEqual(['0.39']);
       expect(result.errors.map(({ code, path }) => ({ code, path }))).toEqual(expectedErrors);
     },
   );
@@ -5742,7 +6012,7 @@ describe('a version nobody knows (D42.8)', () => {
     ['an object without a version', { width: 1 }],
     ['the number 0.1', { schemaVersion: 0.1 }],
     ['null as the version', { schemaVersion: null }],
-    ['a future version', { ...copy(referenceComposition), schemaVersion: '0.38' }],
+    ['a future version', { ...copy(referenceComposition), schemaVersion: '0.40' }],
     ['the empty string', { schemaVersion: '' }],
     ['"constructor"', { schemaVersion: 'constructor' }],
     ['"__proto__"', { schemaVersion: '__proto__' }],
@@ -5807,14 +6077,14 @@ describe('the validation of the target is always enforced (D35.3, D42.8)', () =>
       {
         version: '0.1',
         errors: () => [],
-        next: (document) => ({ ...(document as object), schemaVersion: '0.37' }),
+        next: (document) => ({ ...(document as object), schemaVersion: '0.39' }),
       },
-      { version: '0.37', errors: () => [] },
+      { version: '0.39', errors: () => [] },
     ];
     const result = migrateThrough(table, valid, referenceCompositionV01);
     if (result.ok) throw new Error('The invalid result was accepted.');
-    expect(result.version).toBe('0.37');
-    expect(result.versions).toEqual(['0.1', '0.37']);
+    expect(result.version).toBe('0.39');
+    expect(result.versions).toEqual(['0.1', '0.39']);
     expect(new Set(result.errors.map(({ code }) => code))).toEqual(
       new Set(['missing-field', 'unknown-field']),
     );

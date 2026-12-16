@@ -10,6 +10,7 @@ export type ValueSpec = TemplateField | Exclude<TemplateInput, { readonly type: 
 
 const COLOR = /^#[0-9a-f]{6}$/u;
 const CONTENT_HASH = /^sha256:[0-9a-f]{64}$/u;
+const ID = /^[A-Za-z0-9_-]+$/u;
 
 /** The length of a text in Unicode code points, as the constraints count it (D58.1). */
 export function codePointLength(text: string): number {
@@ -49,6 +50,16 @@ export function valueProblem(spec: ValueSpec, value: unknown): string | null {
       return typeof value === 'string' && CONTENT_HASH.test(value)
         ? null
         : `Expected the content hash of ${spec.type === 'image' ? 'an image' : spec.type === 'video' ? 'a video' : 'a sound'}, sha256: and 64 lowercase hex digits.`;
+    case 'asset':
+      // The ID of an asset of the document; the document's validation finds it (D104.1).
+      return typeof value === 'string' && ID.test(value)
+        ? null
+        : `Expected the ID of an asset of the document of type ${spec.assetType}.`;
+    case 'time':
+      // A definition time, which a time of the holder may convert to below 0 (D104.2).
+      return typeof value === 'number' && Number.isSafeInteger(value)
+        ? null
+        : 'Expected a time in integer microseconds.';
   }
 }
 

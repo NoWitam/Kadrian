@@ -1,0 +1,200 @@
+{
+  "render": {
+    "manifestVersion": 3,
+    "compositionHash": "sha256:537885e5ce37cff520b878d1cfa9b4892083c70b45d63f37205cb10dc55ab284",
+    "schemaVersion": "0.39",
+    "runtime": {
+      "contentHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+      "bundler": "esbuild@0.28.2",
+      "compiler": "typescript@6.0.3"
+    },
+    "chromium": {
+      "playwrightCore": "1.63.0",
+      "revision": "1243",
+      "expectedVersion": "153.0.8010.12",
+      "reportedVersion": "153.0.8010.12",
+      "channel": "chromium",
+      "args": [
+        "--force-color-profile=srgb",
+        "--disable-lcd-text",
+        "--hide-scrollbars",
+        "--mute-audio",
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+      ]
+    },
+    "environment": {
+      "pinned": true,
+      "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+      "pinnedPlatform": "linux/amd64",
+      "os": "linux",
+      "arch": "x64",
+      "node": "v24.20.0",
+      "playwrightCore": "1.63.0",
+      "chromiumRevision": "1243",
+      "chromiumVersion": "153.0.8010.12",
+      "reportedVersion": "153.0.8010.12",
+      "channel": "chromium",
+      "args": [
+        "--force-color-profile=srgb",
+        "--disable-lcd-text",
+        "--hide-scrollbars",
+        "--mute-audio",
+        "--disable-partial-raster",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+      ],
+      "locale": "en-US",
+      "timezone": "UTC",
+      "viewport": {
+        "width": 640,
+        "height": 360
+      },
+      "deviceScaleFactor": 1,
+      "network": {
+        "interfaces": [
+          "lo"
+        ],
+        "loopbackOnly": true
+      }
+    },
+    "assets": [
+      {
+        "id": "asset-image",
+        "type": "image",
+        "mediaType": "image/png",
+        "contentHash": "sha256:9b0906ce8964add6530e7f7ab5058cc1e7c588b1b4dd88729637b72186556da2"
+      },
+      {
+        "id": "asset-photo-b",
+        "type": "image",
+        "mediaType": "image/png",
+        "contentHash": "sha256:dd7316d88023d40c1d021f7014e101b2d47facf93f390d30f7d6eb2c6f752211"
+      },
+      {
+        "id": "asset-photo-c",
+        "type": "image",
+        "mediaType": "image/png",
+        "contentHash": "sha256:b2f227262da1d3d01141ea55da48c27c64b95d43c95eb11fc79be6e098dbb30c"
+      },
+      {
+        "id": "asset-audio",
+        "type": "audio",
+        "mediaType": "audio/wav",
+        "contentHash": "sha256:a383506e57b39f51b8952cff8a82f2a058e4d07b8c970068b8af84f72d058f97"
+      },
+      {
+        "id": "asset-tone-b",
+        "type": "audio",
+        "mediaType": "audio/wav",
+        "contentHash": "sha256:b3b7e9279186cf0ff1b24fc1419d3b377beb7142b201b70bbb06411120a4aa32"
+      },
+      {
+        "id": "asset-tone-c",
+        "type": "audio",
+        "mediaType": "audio/wav",
+        "contentHash": "sha256:ce39e119b4a73317dddaf0e909bd0855e43b4c3fefc15404094c65009ec5666c"
+      },
+      {
+        "id": "asset-font",
+        "type": "font",
+        "mediaType": "font/ttf",
+        "contentHash": "sha256:8b9741fd276dd775769286861ad4ff14d651a01aee1fb927cb5a784d3872a4a4",
+        "family": "kadrion-font-asset-font"
+      }
+    ],
+    "durationUs": 3000000,
+    "frameCount": 90,
+    "video": null,
+    "preset": {
+      "name": "frames-png",
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "deviceScaleFactor": 1
+    },
+    "frames": [
+      {
+        "index": 0,
+        "timeUs": 0,
+        "sha256": "sha256:6a0f09f87f75570fd8ab2bd01e07ee3a530745b6188fae53d27f3e41133d1fdc"
+      },
+      {
+        "index": 21,
+        "timeUs": 700000,
+        "sha256": "sha256:ea4c81210641457025375c847cd855ac5408aa2b21214592862e555710f90ffd"
+      },
+      {
+        "index": 36,
+        "timeUs": 1200000,
+        "sha256": "sha256:d08b7337261efcbd3b51708fb303a23e97cb158a7d890acabd9549153fefcf99"
+      },
+      {
+        "index": 60,
+        "timeUs": 2000000,
+        "sha256": "sha256:337bc7d4597c9f0d67c14e6077fcdf1f0d2723062ee2a0f3dd639588d85a449e"
+      }
+    ],
+    "blockedRequests": [],
+    "ffmpeg": null
+  },
+  "environment": {
+    "pinned": true,
+    "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+    "pinnedPlatform": "linux/amd64",
+    "os": "linux",
+    "arch": "x64",
+    "node": "v24.20.0",
+    "playwrightCore": "1.63.0",
+    "chromiumRevision": "1243",
+    "chromiumVersion": "153.0.8010.12",
+    "reportedVersion": "153.0.8010.12",
+    "channel": "chromium",
+    "args": [
+      "--force-color-profile=srgb",
+      "--disable-lcd-text",
+      "--hide-scrollbars",
+      "--mute-audio",
+      "--disable-partial-raster",
+      "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+    ],
+    "locale": "en-US",
+    "timezone": "UTC",
+    "viewport": {
+      "width": 1080,
+      "height": 1920
+    },
+    "deviceScaleFactor": 1,
+    "network": {
+      "interfaces": [
+        "lo"
+      ],
+      "loopbackOnly": true
+    }
+  },
+  "frames": [
+    {
+      "file": "element-media-0.png",
+      "timeUs": 0,
+      "index": 0,
+      "sha256": "sha256:6a0f09f87f75570fd8ab2bd01e07ee3a530745b6188fae53d27f3e41133d1fdc"
+    },
+    {
+      "file": "element-media-700000.png",
+      "timeUs": 700000,
+      "index": 21,
+      "sha256": "sha256:ea4c81210641457025375c847cd855ac5408aa2b21214592862e555710f90ffd"
+    },
+    {
+      "file": "element-media-1200000.png",
+      "timeUs": 1200000,
+      "index": 36,
+      "sha256": "sha256:d08b7337261efcbd3b51708fb303a23e97cb158a7d890acabd9549153fefcf99"
+    },
+    {
+      "file": "element-media-2000000.png",
+      "timeUs": 2000000,
+      "index": 60,
+      "sha256": "sha256:337bc7d4597c9f0d67c14e6077fcdf1f0d2723062ee2a0f3dd639588d85a449e"
+    }
+  ]
+}

@@ -197,6 +197,8 @@ describe('the supported versions (D43.5)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ]);
     expect(Object.isFrozen(SUPPORTED_SCHEMA_VERSIONS)).toBe(true);
     expect(SUPPORTED_SCHEMA_VERSIONS.at(-1)).toBe(SCHEMA_VERSION);
@@ -217,7 +219,9 @@ describe('the supported versions (D43.5)', () => {
   );
 
   it.each([
-    '0.38',
+    '0.40',
+    '0.390',
+    '0.380',
     '0.370',
     '0.360',
     '0.350',
@@ -380,7 +384,7 @@ describe('what the migration refuses, carried as it is (D42.8, D43.4)', () => {
       ({ name, patch }) => [`0.1: ${name}`, applyPatch(referenceCompositionV01, patch)] as const,
     ),
     ...invalidCompositionCases.map(
-      ({ name, patch }) => [`0.37: ${name}`, applyPatch(referenceComposition, patch)] as const,
+      ({ name, patch }) => [`0.39: ${name}`, applyPatch(referenceComposition, patch)] as const,
     ),
   ];
 
@@ -416,15 +420,15 @@ describe('what the migration refuses, carried as it is (D42.8, D43.4)', () => {
 
 describe('the rules of JSON, and no others (D43.2)', () => {
   it('lets the last of two equal keys win, as JSON.parse does', () => {
-    // A valid 0.37 body with two versions: the later one decides.
+    // A valid 0.39 body with two versions: the later one decides.
     const current = referenceText.replace(
-      '"schemaVersion":"0.37"',
-      '"schemaVersion":"0.1","schemaVersion":"0.37"',
+      '"schemaVersion":"0.39"',
+      '"schemaVersion":"0.1","schemaVersion":"0.39"',
     );
-    expect(loaded(parseComposition(current)).versions).toEqual(['0.37']);
+    expect(loaded(parseComposition(current)).versions).toEqual(['0.39']);
     const older = referenceText.replace(
-      '"schemaVersion":"0.37"',
-      '"schemaVersion":"0.37","schemaVersion":"0.1"',
+      '"schemaVersion":"0.39"',
+      '"schemaVersion":"0.39","schemaVersion":"0.1"',
     );
     const judged = refused(parseComposition(older));
     // Judged as the 0.1 document its last key says it is, which it is not.
@@ -577,6 +581,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? '"rotation":0,"origin":{"x":0,"y":0},'
       : '';
@@ -593,13 +599,24 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? '"flip":{"x":false,"y":false},'
       : '';
     // From 0.30 it has four corners after its flip, zero vectors for none (D91.1).
-    const corners = ['0.30', '0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37'].includes(
-      version,
-    )
+    const corners = [
+      '0.30',
+      '0.31',
+      '0.32',
+      '0.33',
+      '0.34',
+      '0.35',
+      '0.36',
+      '0.37',
+      '0.38',
+      '0.39',
+    ].includes(version)
       ? '"corners":{"topLeft":{"x":0,"y":0},"topRight":{"x":0,"y":0},"bottomRight":{"x":0,"y":0},"bottomLeft":{"x":0,"y":0}},'
       : '';
     // From 0.15 the composition has a safe area (D70).
@@ -627,6 +644,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? '"safeArea":{"fromTop":0,"fromRight":0,"fromBottom":0,"fromLeft":0},'
       : '';
@@ -642,6 +661,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? '"clear":"white",'
       : '';
@@ -669,6 +690,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? ',"effects":[]'
       : '';
@@ -692,6 +715,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? ',"mask":{"kind":"none"},"matte":{"kind":"none"},"blendMode":"normal"'
       : '';
@@ -714,6 +739,8 @@ describe('deeply nested JSON (D43.4)', () => {
       '0.35',
       '0.36',
       '0.37',
+      '0.38',
+      '0.39',
     ].includes(version)
       ? ',"definitions":[]'
       : '';
@@ -823,6 +850,8 @@ describe('ownership and freezing (D43.4, D43.3)', () => {
         '0.34',
         '0.35',
         '0.36',
+        '0.37',
+        '0.38',
         SCHEMA_VERSION,
       ],
     ],

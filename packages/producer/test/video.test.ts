@@ -20,7 +20,12 @@ import { deflateSync, inflateSync } from 'node:zlib';
 
 import type { VerifiedAsset } from '@kadrion/renderer-dom';
 import { validateComposition, type ValidatedComposition } from '@kadrion/schema';
-import { VIDEO_FIXTURE, referenceComposition, videoComposition } from '@kadrion/test-fixtures';
+import {
+  VIDEO_FIXTURE,
+  comparisonComposition,
+  referenceComposition,
+  videoComposition,
+} from '@kadrion/test-fixtures';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -32,6 +37,7 @@ import {
   type VideoProbe,
 } from '../src/ffmpeg.js';
 import { isPathAsset, resolveProducerAsset, type PathAsset } from '../src/media-path.js';
+import { EXPORT_MANIFEST_VERSION, MANIFEST_VERSION } from '../src/manifest.js';
 import { encodePng, prepareVideos, videoNodes } from '../src/video.js';
 
 function composition(document: unknown): ValidatedComposition {
@@ -382,6 +388,114 @@ describe('the frames of a frame loop (D49.5, D50.4)', () => {
     if (source === undefined) throw new Error('no source');
     await expect(source.framesAt(1_000_000)).rejects.toMatchObject({ code: 'video-undecodable' });
     await source.close();
+  });
+});
+
+describe('videos in a definition (D104.3)', () => {
+  /**
+   * The comparison fixture with one video asset for every input and without its
+   * cut-out instance, so that one fake probe serves every placement: cmp-a from
+   * 0, cmp-b from 0.5 s, and cmp-d from 1 s showing its definition from 0.3 s,
+   * its right video at speed 2.
+   */
+  const ONE_ASSET = (() => {
+    const text = JSON.stringify(comparisonComposition)
+      .replaceAll('"asset-video-green"', '"asset-video"')
+      .replaceAll('"asset-video-sound"', '"asset-video"');
+    const draft = JSON.parse(text) as {
+      assets: { id: string }[];
+      scenes: { nodes: { id: string }[] }[];
+    };
+    draft.assets = draft.assets.filter(
+      ({ id }, at) => draft.assets.findIndex((asset) => asset.id === id) === at,
+    );
+    const scene = draft.scenes[0];
+    if (scene !== undefined) scene.nodes = scene.nodes.filter(({ id }) => id !== 'cmp-c');
+    return composition(draft);
+  })();
+
+  it('finds every placement once, by its path, in document order', () => {
+    expect(videoNodes(ONE_ASSET).map(({ id }) => id)).toEqual([
+      'cmp-a/cmp-left',
+      'cmp-a/cmp-right',
+      'cmp-b/cmp-left',
+      'cmp-b/cmp-right',
+      'cmp-d/cmp-left',
+      'cmp-d/cmp-right-fast',
+    ]);
+  });
+
+  it('hands each placement the frame of its node at the time of its holder, keyed by its path', async () => {
+    const run = fakeTools();
+    const library = await prepareVideos(ONE_ASSET, [VIDEO_ASSET], run.tools);
+    expect(run.log).toEqual([`probe ${String(BYTES.length)}`]);
+    const source = await library?.open();
+    if (source === undefined) throw new Error('no source');
+    // 1.3 s: cmp-a shows 1.3 s of its definition (frame 32), cmp-b 0.8 s (20), cmp-d
+    // 0.6 s (15), and at speed 2 the source time 1.2 s (30).
+    const frames = await source.framesAt(1_300_000);
+    expect(frames.map(({ nodeId, bytes }) => [nodeId, pixelOf(bytes)])).toEqual([
+      ['cmp-a/cmp-left', 32],
+      ['cmp-a/cmp-right', 32],
+      ['cmp-b/cmp-left', 20],
+      ['cmp-b/cmp-right', 20],
+      ['cmp-d/cmp-left', 15],
+      ['cmp-d/cmp-right-fast', 30],
+    ]);
+    // 0.4 s: neither cmp-b nor cmp-d has started, so neither asks for a frame.
+    const early = await source.framesAt(400_000);
+    expect(early.map(({ nodeId, bytes }) => [nodeId, pixelOf(bytes)])).toEqual([
+      ['cmp-a/cmp-left', 10],
+      ['cmp-a/cmp-right', 10],
+    ]);
+    // 2.2 s: cmp-a has ended, and so has cmp-d, though its definition goes on.
+    const late = await source.framesAt(2_200_000);
+    expect(late.map(({ nodeId, bytes }) => [nodeId, pixelOf(bytes)])).toEqual([
+      ['cmp-b/cmp-left', 42],
+      ['cmp-b/cmp-right', 42],
+    ]);
+    await source.close();
+    expect(run.files.every((file) => !existsSync(file))).toBe(true);
+  });
+
+  it('keeps the manifest versions: the video manifest names assets, and a sound its path in its id', async () => {
+    // A placed video adds no field: the sources are listed once per asset, and the
+    // sounds of the mix are named by their id, which holds the path (D104.3).
+    expect([MANIFEST_VERSION, EXPORT_MANIFEST_VERSION]).toEqual([3, 7]);
+    const library = await prepareVideos(ONE_ASSET, [VIDEO_ASSET], fakeTools().tools);
+    expect(library?.manifest.sources.map(({ assetId }) => assetId)).toEqual([VIDEO_FIXTURE.id]);
+    expect(Object.keys(library?.manifest ?? {})).toEqual(['decoder', 'decodeArgs', 'sources']);
+  });
+
+  it('refuses a placement that samples past the end of its source, by its path', async () => {
+    // One second of source: cmp-a/cmp-left samples two.
+    const short = { ...PROBE, timestamps: PROBE.timestamps.slice(0, 25) };
+    await expect(
+      prepareVideos(ONE_ASSET, [VIDEO_ASSET], fakeTools(short).tools),
+    ).rejects.toMatchObject({
+      code: 'source-range-exceeded',
+      message: expect.stringContaining(
+        'cmp-a/cmp-left: samples 0 to 2000000 µs of a source of 1000000 µs',
+      ) as unknown,
+    });
+  });
+
+  it('checks the range of a placement cut to what its instance shows', async () => {
+    // 2.8 s of source is enough: cmp-d/cmp-right-fast shows 0.3 s to 1.4 s of its node,
+    // so at speed 2 it samples 0.6 s to 2.8 s, never the 0.6 s it does not show.
+    const exact = { ...PROBE, timestamps: PROBE.timestamps.slice(0, 70), lastDuration: 512 };
+    await expect(
+      prepareVideos(ONE_ASSET, [VIDEO_ASSET], fakeTools(exact).tools),
+    ).resolves.not.toBeNull();
+    const shorter = { ...PROBE, timestamps: PROBE.timestamps.slice(0, 69), lastDuration: 512 };
+    await expect(
+      prepareVideos(ONE_ASSET, [VIDEO_ASSET], fakeTools(shorter).tools),
+    ).rejects.toMatchObject({
+      code: 'source-range-exceeded',
+      message: expect.stringContaining(
+        'cmp-d/cmp-right-fast: samples 600000 to 2799999 µs of a source of 2760000 µs',
+      ) as unknown,
+    });
   });
 });
 

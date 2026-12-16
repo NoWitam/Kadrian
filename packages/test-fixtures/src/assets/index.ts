@@ -67,6 +67,21 @@ export function generateReferenceAssets(): readonly FixtureAsset[] {
 }
 
 /**
+ * The other photos and sounds that the composition of element media places
+ * (D104.11), apart from the reference assets: two images whose quadrants are
+ * turned by one and two places, and the tones of 960 Hz and 240 Hz. Fresh
+ * bytes on every call.
+ */
+export function generateElementMediaAssets(): readonly FixtureAsset[] {
+  return [
+    { id: 'asset-photo-b', mediaType: 'image/png', bytes: generateImage(1) },
+    { id: 'asset-photo-c', mediaType: 'image/png', bytes: generateImage(2) },
+    { id: 'asset-tone-b', mediaType: 'audio/wav', bytes: generateAudio(50) },
+    { id: 'asset-tone-c', mediaType: 'audio/wav', bytes: generateAudio(200) },
+  ];
+}
+
+/**
  * The SVG asset of the composition of SVG assets (D74), apart from the
  * reference assets: fresh bytes on every call.
  */

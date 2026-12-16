@@ -719,10 +719,7 @@ interface ExpectedInstanceNode extends ExpectedTransform {
   readonly blendMode: ExpectedBlendMode;
 }
 
-type ExpectedDefinitionNode = Exclude<
-  ExpectedSceneNode,
-  ExpectedVideoNode | ExpectedCustomHtmlNode
->;
+type ExpectedDefinitionNode = Exclude<ExpectedSceneNode, ExpectedCustomHtmlNode>;
 
 interface ExpectedAsset {
   readonly id: string;
@@ -802,7 +799,9 @@ type ExpectedField =
   | { readonly key: string; readonly type: 'color' }
   | { readonly key: string; readonly type: 'image' }
   | { readonly key: string; readonly type: 'video' }
-  | { readonly key: string; readonly type: 'audio' };
+  | { readonly key: string; readonly type: 'audio' }
+  /** A time field, of an element's list only (D104.2). */
+  | { readonly key: string; readonly type: 'time' };
 
 type ExpectedFieldValue =
   | { readonly key: string; readonly type: 'text'; readonly value: string }
@@ -811,7 +810,8 @@ type ExpectedFieldValue =
   | { readonly key: string; readonly type: 'color'; readonly value: string }
   | { readonly key: string; readonly type: 'image'; readonly value: string }
   | { readonly key: string; readonly type: 'video'; readonly value: string }
-  | { readonly key: string; readonly type: 'audio'; readonly value: string };
+  | { readonly key: string; readonly type: 'audio'; readonly value: string }
+  | { readonly key: string; readonly type: 'time'; readonly value: number };
 
 type ExpectedInput =
   | {
@@ -840,7 +840,16 @@ type ExpectedInput =
       readonly maxItems: number;
       readonly fields: readonly ExpectedField[];
       readonly default: readonly (readonly ExpectedFieldValue[])[];
-    };
+    }
+  /** An asset of the document named by its ID, of an element only (D104.1). */
+  | {
+      readonly id: string;
+      readonly type: 'asset';
+      readonly assetType: 'image' | 'svg' | 'video' | 'audio' | 'data';
+      readonly default: string;
+    }
+  /** A definition time, of an element only (D104.2). */
+  | { readonly id: string; readonly type: 'time'; readonly default: number };
 
 type ExpectedBinding =
   | {
@@ -884,6 +893,21 @@ type ExpectedBinding =
       readonly nodeId: string;
       readonly key: string;
       readonly inputId: string;
+    }
+  /** An asset input into one asset reference of a definition (D104.1). */
+  | {
+      readonly id: string;
+      readonly kind: 'asset-id';
+      readonly targetId: string;
+      readonly slot: 'asset' | 'alpha';
+      readonly inputId: string;
+    }
+  /** A time input that moves a node of a definition (D104.2). */
+  | {
+      readonly id: string;
+      readonly kind: 'cue';
+      readonly nodeId: string;
+      readonly inputId: string;
     };
 
 type ExpectedInstanceInput =
@@ -895,7 +919,11 @@ type ExpectedInstanceInput =
       readonly inputId: string;
       readonly type: 'list';
       readonly value: readonly (readonly ExpectedFieldValue[])[];
-    };
+    }
+  /** The ID of an asset of the document (D104.1). */
+  | { readonly inputId: string; readonly type: 'asset'; readonly value: string }
+  /** A time of the instance's holder (D104.2). */
+  | { readonly inputId: string; readonly type: 'time'; readonly value: number };
 
 interface ExpectedTest<T extends string> {
   readonly id: string;
@@ -959,7 +987,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.37';
+  readonly schemaVersion: '0.39';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

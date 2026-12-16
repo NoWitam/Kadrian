@@ -17,6 +17,7 @@ import type {
   Composition,
   Definition,
   InstanceInput,
+  InstanceNode,
   SceneNode,
   Template,
   TemplateCondition,
@@ -234,7 +235,11 @@ function copied(
   );
 }
 
-/** Moves every scene time of a node, its children, keyframes, effects, mask, words, and accents, by `offset` (D59.2, D69, D71, D75). */
+/**
+ * Moves every scene time of a node, its children, keyframes, effects, mask,
+ * words, and accents, by `offset` (D59.2, D69, D71, D75), which a cue may make
+ * negative (D104.2); `false` when a time passes the safe integers.
+ */
 function shifted(node: Mutable, offset: bigint): boolean {
   let safe = true;
   const move = (holder: Mutable, key: string): void => {
@@ -331,16 +336,46 @@ function nodesIn(value: Mutable): Mutable[] {
   return found;
 }
 
-/** The values an instance gives, as a host gives them to `instantiateTemplate` (D58.4, D77). */
-export function valuesOf(inputs: readonly InstanceInput[]): Record<string, unknown> {
+/**
+ * A time of an instance's holder as the definition time the instance shows at
+ * it (D104.2): `sourceStartUs + (timeUs − startUs)`, exact, and below 0 for a
+ * time before the part the instance shows. A result past the safe integers is
+ * no time of a value, and instantiation refuses it.
+ */
+export function holderToDefinitionUs(
+  instance: Pick<InstanceNode, 'startUs' | 'sourceStartUs'>,
+  timeUs: number,
+): number {
+  return Number(BigInt(instance.sourceStartUs) + BigInt(timeUs) - BigInt(instance.startUs));
+}
+
+/**
+ * The values an instance gives, as a host gives them to `instantiateTemplate`
+ * (D58.4, D77), every time of a `time` input or a `time` field of a list
+ * converted from a time of the instance's holder into definition time by the
+ * instance's own fields (D104.2). A default is a definition time already, so an
+ * input the instance gives no value is not converted.
+ */
+export function valuesOf(
+  inputs: readonly InstanceInput[],
+  instance: Pick<InstanceNode, 'startUs' | 'sourceStartUs'>,
+): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const input of inputs) {
-    values[input.inputId] =
-      input.type === 'list'
-        ? input.value.map((item) =>
-            Object.fromEntries(item.map((entry: TemplateFieldValue) => [entry.key, entry.value])),
-          )
-        : input.value;
+    if (input.type === 'list') {
+      values[input.inputId] = input.value.map((item) =>
+        Object.fromEntries(
+          item.map((entry: TemplateFieldValue) => [
+            entry.key,
+            entry.type === 'time' ? holderToDefinitionUs(instance, entry.value) : entry.value,
+          ]),
+        ),
+      );
+    } else if (input.type === 'time') {
+      values[input.inputId] = holderToDefinitionUs(instance, input.value);
+    } else {
+      values[input.inputId] = input.value;
+    }
   }
   return values;
 }
@@ -436,8 +471,37 @@ export function fillTemplate(
   const structure = templateStructure(result);
   const nodes = nodesById(result);
   const assets = new Map(result.assets.map((asset) => [asset.id, asset as unknown as Mutable]));
+  const clips = new Map<string, Mutable>();
+  for (const scene of result.scenes) {
+    for (const clip of scene.clips as unknown as Mutable[]) clips.set(clip['id'] as string, clip);
+  }
   for (const binding of bindings) {
-    if (binding.kind === 'asset') {
+    if (binding.kind === 'asset-id') {
+      // The ID of an asset of the document into one asset reference (D104.1).
+      // A slot the target does not have, or a value that is no ID, writes nothing: the
+      // validator refuses the binding where it is written.
+      const target = nodes.get(binding.targetId) ?? clips.get(binding.targetId);
+      const value = resolved.get(binding.inputId);
+      const holder = binding.slot === 'asset' ? target : (target?.['alpha'] as Mutable | undefined);
+      if (typeof value === 'string' && holder !== undefined && 'assetId' in holder) {
+        holder['assetId'] = value;
+      }
+    } else if (binding.kind === 'cue') {
+      // The node and everything under it, moved by the value less the default (D104.2).
+      const node = nodes.get(binding.nodeId);
+      const input = result.template.inputs.find((candidate) => candidate.id === binding.inputId);
+      const value = resolved.get(binding.inputId);
+      if (node !== undefined && input?.type === 'time' && typeof value === 'number') {
+        if (!shifted(node, BigInt(value) - BigInt(input.default))) {
+          errors.push({
+            code: 'invalid-input-value',
+            inputId: input.id,
+            path: pointer('', input.id),
+            message: `The cue would move "${binding.nodeId}" past the safe integers.`,
+          });
+        }
+      }
+    } else if (binding.kind === 'asset') {
       const asset = assets.get(binding.assetId);
       if (asset !== undefined) asset['contentHash'] = resolved.get(binding.inputId);
     } else if (binding.kind === 'property') {

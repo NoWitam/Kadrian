@@ -10,6 +10,7 @@ import { sampledSourceRange, sourceTimeUs } from '../src/index.js';
 import {
   advanceClipSource,
   clipSourceRange,
+  clipSourceRangeWithin,
   clipTimeMap,
   formatSpeed,
   MAX_SPEED_DEN,
@@ -334,6 +335,52 @@ describe('the sampled source range (D82.1)', () => {
     };
     expect(clipSourceRange(frozen, 10_000)).toEqual({ startUs: 42, durationUs: 1 });
     expect(clipSourceRange(frozen, 100)).toBeNull();
+  });
+});
+
+describe('the source range within a window of its holder (D104.3)', () => {
+  it('holds every source time shown in the lifetime cut to [from, to), and no other', () => {
+    const next = random(11);
+    for (const clip of CLIPS.slice(0, 400)) {
+      const from = Math.floor(next() * (clip.startUs + clip.durationUs));
+      const to = from + 1 + Math.floor(next() * clip.durationUs * 1.5);
+      const range = clipSourceRangeWithin(clip, from, to);
+      const a = Math.max(0, from - clip.startUs);
+      const b = Math.min(clip.durationUs, to - clip.startUs);
+      if (a >= b) {
+        expect(range).toBeNull();
+        continue;
+      }
+      const shown = [a, b - 1].map((elapsed) => reference(clip, elapsed));
+      const low = Math.min(...shown);
+      const high = Math.max(...shown);
+      expect(range).toEqual({ startUs: low, durationUs: high - low + 1 });
+    }
+  });
+
+  it('is the sampled source range for the window of a whole scene', () => {
+    for (const clip of CLIPS.slice(0, 200)) {
+      const scene = clip.startUs + 1 + clip.durationUs;
+      expect(clipSourceRangeWithin(clip, 0, scene)).toEqual(clipSourceRange(clip, scene));
+    }
+  });
+
+  it('is null for a window that misses the lifetime, and refuses a time that is not one', () => {
+    const clip = {
+      startUs: 100,
+      durationUs: 1_000,
+      sourceStartUs: 42,
+      sourceStartRemainder: 0,
+      speed: { num: 2, den: 1 },
+      reverse: false,
+    };
+    expect(clipSourceRangeWithin(clip, 0, 100)).toBeNull();
+    expect(clipSourceRangeWithin(clip, 1_100, 5_000)).toBeNull();
+    expect(clipSourceRangeWithin(clip, 600, 600)).toBeNull();
+    // Elapsed 500 to 999 at speed 2: source 1 042 to 2 040.
+    expect(clipSourceRangeWithin(clip, 600, 5_000)).toEqual({ startUs: 1_042, durationUs: 999 });
+    expect(() => clipSourceRangeWithin(clip, -1, 10)).toThrow(RangeError);
+    expect(() => clipSourceRangeWithin(clip, 0, 0.5)).toThrow(RangeError);
   });
 });
 

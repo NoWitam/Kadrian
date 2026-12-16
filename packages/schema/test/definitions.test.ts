@@ -48,7 +48,12 @@ function codes(input: unknown): string[] {
 
 describe('the definition an instance places (D76)', () => {
   it('addresses every ID inside by the path through the instance and keeps its own', () => {
-    const card = instanceDefinition(nested, { id: 'card-left', definitionId: 'card' });
+    const card = instanceDefinition(nested, {
+      id: 'card-left',
+      definitionId: 'card',
+      startUs: 0,
+      sourceStartUs: 0,
+    });
     expect(card?.id).toBe('card');
     expect(card?.nodes.map(({ id }) => id)).toEqual([
       'card-left/card-background',
@@ -71,7 +76,9 @@ describe('the definition an instance places (D76)', () => {
   });
 
   it('is null for a definition the document does not have', () => {
-    expect(instanceDefinition(nested, { id: 'x', definitionId: 'none' })).toBeNull();
+    expect(
+      instanceDefinition(nested, { id: 'x', definitionId: 'none', startUs: 0, sourceStartUs: 0 }),
+    ).toBeNull();
   });
 });
 
@@ -144,7 +151,7 @@ describe('the validation of definitions and instances (D76)', () => {
     expect(codes(chain(MAX_INSTANCE_DEPTH + 1))).toContain('definition-too-deep /definitions/2');
   });
 
-  it('refuses video and Custom HTML inside a definition', () => {
+  it('refuses Custom HTML inside a definition, where a video is one of its own from 0.39 (D104.3)', () => {
     const document = draft();
     const card = document.definitions[0];
     if (card === undefined) throw new Error('No card.');

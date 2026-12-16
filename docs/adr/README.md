@@ -110,6 +110,7 @@ propose a new ADR instead of silently bypassing it (see `AGENTS.md`).
 | [D101](D101-a-film-frame-at-its-exact-source-time.md)           | A film frame shows the source frame at its exact time                                        | Proposed          |
 | [D102](D102-a-word-of-captions-can-start-a-page.md)             | A word of captions can start a page                                                          | Proposed          |
 | [D103](D103-layout-facts-of-a-rendered-frame.md)                | Layout facts of a rendered frame                                                             | Accepted          |
+| [D104](D104-the-hosts-media-in-elements.md)                     | The host's media in elements: asset and time inputs, video and Custom HTML in a definition   | Accepted          |
 
 ## Provenance of D01–D10
 

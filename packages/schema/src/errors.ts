@@ -144,7 +144,13 @@ export type ValidationErrorCode =
    * a `number` animation on a text without a number, or a template binding
    * that writes the text of a text with a number.
    */
-  | 'invalid-number';
+  | 'invalid-number'
+  /**
+   * The definitions of a document place more videos than `MAX_PLACED_VIDEOS`,
+   * counted over every instance of every scene after instantiation; a video
+   * node of a scene itself does not count (D104.3).
+   */
+  | 'placements-exceeded';
 
 export interface ValidationError {
   readonly code: ValidationErrorCode;

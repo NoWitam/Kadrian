@@ -59,16 +59,20 @@ function scoped<T>(value: T, prefix: string): T {
   return value;
 }
 
-/** The definition as an instance shows it: an element instantiated with the instance's values (D77). */
+/**
+ * The definition as an instance shows it: an element instantiated with the
+ * instance's values (D77), its times of the holder converted by the instance's
+ * own fields (D104.2).
+ */
 function shownDefinition(
   definition: Definition,
-  instance: Pick<InstanceNode, 'inputs'> | object,
+  instance: Pick<InstanceNode, 'startUs' | 'sourceStartUs'> & Partial<Pick<InstanceNode, 'inputs'>>,
 ): Definition | null {
   // A definition of 0.21 read by the migration has no template (D76).
   if (!('template' in definition) || !isTemplate(definition)) return definition;
-  const inputs = 'inputs' in instance ? instance.inputs : [];
+  const inputs = instance.inputs ?? [];
   // No cache: a module keeps no state (D20, D24.4); the instantiation is pure and cheap.
-  const made = instantiateDefinition(definition, valuesOf(inputs));
+  const made = instantiateDefinition(definition, valuesOf(inputs, instance));
   // Validation instantiates every element instance of a document it accepts (D77).
   return made.ok ? made.definition : null;
 }
@@ -84,13 +88,16 @@ function shownDefinition(
  *
  * A definition with a template is an element (D77): the instance shows it as
  * `instantiateTemplate` makes it with the instance's values, its bindings,
- * conditions, repeats, and placeholders applied, and its template emptied.
+ * conditions, repeats, and placeholders applied, and its template emptied. A
+ * value of a `time` input is a time of what holds the instance, which the
+ * instance's `startUs` and `sourceStartUs` convert into definition time (D104.2).
  *
  * The result is a new value that shares no object with the document.
  */
 export function instanceDefinition(
   composition: Pick<Composition, 'definitions'>,
-  instance: Pick<InstanceNode, 'id' | 'definitionId'> & Partial<Pick<InstanceNode, 'inputs'>>,
+  instance: Pick<InstanceNode, 'id' | 'definitionId' | 'startUs' | 'sourceStartUs'> &
+    Partial<Pick<InstanceNode, 'inputs'>>,
 ): Definition | null {
   const definition = composition.definitions.find(({ id }) => id === instance.definitionId);
   if (definition === undefined) return null;

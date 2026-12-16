@@ -17,7 +17,11 @@
  * its own matrix, are merged into a PNG of straight RGBA by the function both
  * hosts share (D99.4, D99.5). A decoder reads forward; to go back it seeks to the IDR picture before the
  * frame and keeps a window of the frames it read from there (D82.5). The
- * copies are removed when the frame loop ends.
+ * copies are removed when the frame loop ends. A video that a definition
+ * places is a video of its own in every placement (D104.3, amending D50.5):
+ * named by its path, its range cut to what its instances show, with decoders
+ * of its own keyed by the path, at the source time of its node at the time of
+ * its holder, `t + offsetUs`.
  *
  * The sound sources of the audio pass are given to FFmpeg by the same means
  * (`mediaFiles`, D52.5, D64): this module alone writes copies.
@@ -37,13 +41,12 @@ import {
 } from '@kadrion/renderer-dom';
 import {
   placedVideos,
-  sampledSourceRange,
+  placedVideoSourceRange,
   sourceDurationUs,
   clipFrameIndex,
   sourceRangeFits,
   videoSceneTimeUs,
   type PlacedVideo,
-  type SceneNode,
   type ValidatedComposition,
   type VideoNode,
 } from '@kadrion/schema';
@@ -113,15 +116,13 @@ export const DECODE_WINDOW_FRAMES = 64;
  */
 export const FIRST_SEEK_FRAMES = 256;
 
-/** The video nodes of a composition, groups included, in document order. */
+/**
+ * The video nodes of a composition, groups included, in document order, and
+ * every video a definition places, once per placement, named by its path
+ * (`placedVideos`, D104.3).
+ */
 export function videoNodes(composition: ValidatedComposition): VideoNode[] {
-  const found: VideoNode[] = [];
-  const visit = (node: SceneNode | VideoNode): void => {
-    if (node.type === 'video') found.push(node);
-    else if (node.type === 'group') node.children.forEach(visit);
-  };
-  for (const scene of composition.scenes) scene.nodes.forEach(visit);
-  return found;
+  return placedVideos(composition).map(({ node }) => node);
 }
 
 /** `deflate` of node:zlib as a promise. */
@@ -256,15 +257,17 @@ export async function prepareVideos(
     durations.set(id, sourceDurationUs(probe.timestamps, probe.lastDuration, probe.timeBase));
   }
   const placed = placedVideos(composition);
-  for (const { node, scene } of placed) {
+  for (const video of placed) {
+    const { node } = video;
     const probe = probes.get(node.assetId);
     if (probe === undefined) {
       // Unreachable: validation checked that the asset exists and is a video.
       throw new ProducerError('asset-missing', `The video "${node.assetId}" was not resolved.`);
     }
     const duration = durations.get(node.assetId) ?? 0;
-    // The lifetime cut to its scene (D49.6, D54.3).
-    const range = sampledSourceRange(node, scene.durationUs);
+    // The lifetime cut to its scene (D49.6, D54.3), and for a video a definition places,
+    // to what each instance around it shows; named by its path (D104.3).
+    const range = placedVideoSourceRange(video);
     if (range !== null && !sourceRangeFits(range, duration)) {
       throw new ProducerError(
         'source-range-exceeded',

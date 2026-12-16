@@ -10,13 +10,18 @@ export const AUDIO_SECONDS = 10;
 const PERIOD = 100;
 const AMPLITUDE = 8_000;
 
-function sample(index: number): number {
-  const phase = index % PERIOD;
-  const step = (4 * AMPLITUDE) / PERIOD; // 320 per sample, an integer
-  return phase < PERIOD / 2 ? -AMPLITUDE + step * phase : AMPLITUDE - step * (phase - PERIOD / 2);
+function sample(index: number, period: number): number {
+  const phase = index % period;
+  const step = (4 * AMPLITUDE) / period; // 320 per sample at 100, an integer at 50 and 200 too
+  return phase < period / 2 ? -AMPLITUDE + step * phase : AMPLITUDE - step * (phase - period / 2);
 }
 
-export function generateAudio(): Uint8Array {
+/**
+ * The audio; `period` 100 samples, the default, is the 480 Hz tone of the
+ * reference composition, and 50 or 200 the 960 Hz and 240 Hz tones that the
+ * elements of D104 place as other sounds.
+ */
+export function generateAudio(period: 50 | 100 | 200 = PERIOD): Uint8Array {
   const samples = AUDIO_SAMPLE_RATE * AUDIO_SECONDS;
   const dataBytes = samples * 2;
   const out = new ByteWriter()
@@ -33,6 +38,6 @@ export function generateAudio(): Uint8Array {
     .u16le(16) // bits per sample
     .ascii('data')
     .u32le(dataBytes);
-  for (let index = 0; index < samples; index += 1) out.u16le(sample(index) & 0xffff);
+  for (let index = 0; index < samples; index += 1) out.u16le(sample(index, period) & 0xffff);
   return out.toBytes();
 }

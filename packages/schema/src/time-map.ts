@@ -306,6 +306,38 @@ export function clipSourceRange(clip: ClipTiming, sceneDurationUs: number): Time
 }
 
 /**
+ * The source range a clip samples over the part `[fromUs, toUs)` of the time
+ * of its holder (D49.6, D104.3): its lifetime cut to that part, the elapsed
+ * times `[a, b)` with `a = max(0, fromUs − startUs)` and `b = min(durationUs,
+ * toUs − startUs)`, from `F(a)` to `F(b − 1)` forwards and from `F(durationUs
+ * − b)` to `F(durationUs − 1 − a)` reversed, as the half-open range `[first,
+ * last + 1)`; a freeze frame samples one microsecond. `null` when the
+ * lifetime and the part do not meet. With `fromUs` 0 it is `clipSourceRange`
+ * of `toUs`; a video that a definition places samples by it (D104.3).
+ */
+export function clipSourceRangeWithin(
+  clip: ClipTiming,
+  fromUs: number,
+  toUs: number,
+): TimeRange | null {
+  const timing = checked(clip);
+  const from = safe('fromUs', fromUs, 0);
+  const to = safe('toUs', toUs, 0);
+  const startCut = from > timing.start ? from - timing.start : 0n;
+  const endCut = to > timing.start ? to - timing.start : 0n;
+  const end = timing.duration < endCut ? timing.duration : endCut;
+  if (startCut >= end) return null;
+  const firstElapsed = timing.reverse ? timing.duration - end : startCut;
+  const lastElapsed = timing.reverse ? timing.duration - 1n - startCut : end - 1n;
+  const first = forward(timing, firstElapsed);
+  const last = forward(timing, lastElapsed);
+  return {
+    startUs: toSafeNumber('startUs', first),
+    durationUs: toSafeNumber('durationUs', last - first + 1n),
+  };
+}
+
+/**
  * The exact source start of a clip moved by `deltaUs` microseconds of scene
  * time, of either sign (D82.2): `q = sourceStartRemainder + d · num`,
  * `sourceStartUs + ⌊q / den⌋`, and `q mod den`. Then `F'(e) = F(e + d)` for

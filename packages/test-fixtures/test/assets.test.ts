@@ -14,6 +14,8 @@ import {
   AUDIO_SECONDS,
   FONT_GLYPHS,
   captionsComposition,
+  elementMediaComposition,
+  generateElementMediaAssets,
   generateProportionalFont,
   generateReferenceAssets,
   PROPORTIONAL_FONT_ADVANCES,
@@ -131,6 +133,51 @@ describe('asset-audio', () => {
     expect([sample(0), sample(25), sample(50), sample(75), sample(100)]).toEqual([
       -8000, 0, 8000, 0, -8000,
     ]);
+  });
+});
+
+describe('the photos and sounds of the element media (D104.11)', () => {
+  const assets = (elementMediaComposition as Reference).assets;
+
+  it(
+    'are the bytes the composition pins, the same on every call, apart from the reference',
+    { timeout: 60_000 },
+    () => {
+      const generated = generateElementMediaAssets();
+      expect(generated.map(({ id }) => id)).toEqual([
+        'asset-photo-b',
+        'asset-photo-c',
+        'asset-tone-b',
+        'asset-tone-c',
+      ]);
+      const again = generateElementMediaAssets();
+      generated.forEach(({ id, bytes }, at) => {
+        expect(sha256(bytes), id).toBe(assets.find((asset) => asset.id === id)?.contentHash);
+        expect(again[at]?.bytes).not.toBe(bytes);
+        expect(sha256(again[at]?.bytes ?? new Uint8Array(0))).toBe(sha256(bytes));
+      });
+      const reference = new Set(generateReferenceAssets().map(({ bytes }) => sha256(bytes)));
+      expect(generated.filter(({ bytes }) => reference.has(sha256(bytes)))).toEqual([]);
+    },
+  );
+
+  it('are PNGs of the reference size and WAVs of the reference length', () => {
+    const [photoB, photoC, toneB, toneC] = generateElementMediaAssets();
+    for (const png of [photoB?.bytes, photoC?.bytes]) {
+      const header = view(png ?? new Uint8Array(24));
+      expect([header.getUint32(16), header.getUint32(20)]).toEqual([IMAGE_SIZE, IMAGE_SIZE]);
+    }
+    for (const wav of [toneB?.bytes, toneC?.bytes]) {
+      expect(wav?.length).toBe(44 + AUDIO_SAMPLE_RATE * AUDIO_SECONDS * 2);
+    }
+  });
+
+  it('are triangles of periods 50 and 200 samples between -8000 and 8000', () => {
+    const [, , toneB, toneC] = generateElementMediaAssets();
+    const samples = (wav: Uint8Array | undefined, indices: number[]): number[] =>
+      indices.map((index) => view(wav ?? new Uint8Array(0)).getInt16(44 + index * 2, true));
+    expect(samples(toneB?.bytes, [0, 25, 50])).toEqual([-8000, 8000, -8000]);
+    expect(samples(toneC?.bytes, [0, 100, 200])).toEqual([-8000, 8000, -8000]);
   });
 });
 

@@ -64,6 +64,7 @@ const ERROR_CODES = [
   'definition-too-deep',
   'element-asset-input',
   'instance-input-invalid',
+  'placements-exceeded',
   'duplicate-font-asset',
   'parameters-not-sorted',
   'unresolved-parameter-reference',

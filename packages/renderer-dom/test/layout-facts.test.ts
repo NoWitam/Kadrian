@@ -365,7 +365,8 @@ describe('the facts of the nodes (D103.1)', () => {
     expect(byId(nodes, 'mask-shape-photo').masked).toBe('mask');
     expect(byId(nodes, 'blend-normal').masked).toBeNull();
     expect(nodes.map(({ paintOrder }) => paintOrder)).toEqual(nodes.map((_, index) => index));
-  });
+    // The compositing fixture mounts every mask and matte in jsdom: 7 s on the pinned runner of GitHub, past the default 5 s.
+  }, 30_000);
 
   it('has no geometric fact of a node that is not drawn', () => {
     const composition = derived((draft) => {
