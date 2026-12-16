@@ -13,7 +13,13 @@
  * starts at the last IDR sample before the frame every time (D79.5), so the
  * pixels of a frame do not depend on the frames shown before it; the planes of
  * every sampled frame of that run are kept in a cache bounded by bytes, so
- * frames shown backwards decode each group of pictures once (D82.4).
+ * frames shown backwards decode each group of pictures once (D82.4). A video
+ * that a definition places is a video of its own in every placement (D104.3,
+ * amending D51.4): named by its path, its range cut to what its instances
+ * show, at the source time of its node at the time of its holder; the PNG
+ * frames kept for a repeated seek are kept by that path, and the planes of
+ * the cache stay keyed by content hash, so a source that two placements show
+ * is decoded once.
  */
 import {
   holdsIdr,
@@ -25,12 +31,11 @@ import {
 } from '@kadrion/renderer-dom';
 import {
   placedVideos,
-  sampledSourceRange,
+  placedVideoSourceRange,
   sourceDurationUs,
   clipFrameIndex,
   sourceRangeFits,
   videoSceneTimeUs,
-  type SceneNode,
   type ValidatedComposition,
   type VideoNode,
 } from '@kadrion/schema';
@@ -72,7 +77,10 @@ export interface VerifiedVideo extends VerifiedBlob {
   readonly facts: PlayerVideoFacts;
 }
 
-/** The frame of one video node, as the page receives it (D50.4). */
+/**
+ * The frame of one video node, as the page receives it (D50.4): `nodeId` is
+ * the node's ID, which for a video a definition places is its path (D104.3).
+ */
 export interface VideoFrameMessage {
   readonly nodeId: string;
   readonly mediaType: 'image/png';
@@ -189,28 +197,28 @@ export async function readVideo(verified: VerifiedBlob): Promise<VerifiedVideo> 
   };
 }
 
-/** The video nodes of a composition, group children included, in document order. */
+/**
+ * The video nodes of a composition, group children included, in document
+ * order, and every video a definition places, once per placement, named by its
+ * path (`placedVideos`, D104.3).
+ */
 export function videoNodes(composition: ValidatedComposition): VideoNode[] {
-  const found: VideoNode[] = [];
-  const visit = (node: SceneNode | VideoNode): void => {
-    if (node.type === 'video') found.push(node);
-    else if (node.type === 'group') node.children.forEach(visit);
-  };
-  for (const scene of composition.scenes) scene.nodes.forEach(visit);
-  return found;
+  return placedVideos(composition).map(({ node }) => node);
 }
 
 /**
  * Every sampled source range of the document inside its video (D49.6), before
- * the first frame: `source-range-exceeded` names the node, the range, and the
- * duration, as the Producer does (D50.5).
+ * the first frame: `source-range-exceeded` names the node, or the path of a
+ * placed video, the range, and the duration, as the Producer does (D50.5,
+ * D104.3).
  */
 export function checkSourceRanges(
   composition: ValidatedComposition,
   videos: ReadonlyMap<string, VerifiedVideo>,
 ): void {
   const hashes = new Map(composition.assets.map((asset) => [asset.id, asset.contentHash]));
-  for (const { node, scene } of placedVideos(composition)) {
+  for (const placed of placedVideos(composition)) {
+    const { node } = placed;
     const video = videos.get(hashes.get(node.assetId) ?? '');
     const contentHash = hashes.get(node.assetId) ?? '';
     if (video === undefined) {
@@ -220,8 +228,9 @@ export function checkSourceRanges(
       });
     }
     const duration = video.facts.durationUs;
-    // The lifetime cut to its scene (D49.6, D54.3).
-    const range = sampledSourceRange(node, scene.durationUs);
+    // The lifetime cut to its scene (D49.6, D54.3), and for a video a definition places,
+    // to what each instance around it shows (D104.3).
+    const range = placedVideoSourceRange(placed);
     if (range !== null && !sourceRangeFits(range, duration)) {
       throw new PlayerError(
         'source-range-exceeded',
@@ -706,7 +715,8 @@ const KEPT_FRAMES = 4;
 /**
  * The frames of each video that a composition samples, as ranges of
  * presentation indices: the sampled source range of every node (D49.6), cut
- * to its scene. A run keeps only these frames (D82.4).
+ * to its scene, and of every placement of a video a definition places, cut to
+ * what its instances show (D104.3). A run keeps only these frames (D82.4).
  */
 function sampledFrames(
   composition: ValidatedComposition,
@@ -714,14 +724,17 @@ function sampledFrames(
 ): Map<string, (readonly [number, number])[]> {
   const hashes = new Map(composition.assets.map((asset) => [asset.id, asset.contentHash]));
   const ranges = new Map<string, (readonly [number, number])[]>();
-  for (const { node, scene } of placedVideos(composition)) {
+  for (const { node, shown } of placedVideos(composition)) {
     const contentHash = hashes.get(node.assetId) ?? '';
     const video = videos.get(contentHash);
-    // The lifetime cut to its scene (D49.6, D54.3); the index is monotonic in time (D101).
-    const endUs = Math.min(node.startUs + node.durationUs, scene.durationUs);
-    if (video === undefined || node.startUs >= endUs) continue;
+    // The lifetime in the time of its holder, cut to the part its scene shows: the scene's
+    // duration for a video of the scene, what every instance around it shows for a placed
+    // one (D49.6, D54.3, D104.3); the index is monotonic in time (D101).
+    const startUs = Math.max(node.startUs, shown.fromUs);
+    const endUs = Math.min(node.startUs + node.durationUs, shown.toUs);
+    if (video === undefined || startUs >= endUs) continue;
     const { timestamps, timeBase } = video.track;
-    const [a, b] = [node.startUs, endUs - 1].map((at) =>
+    const [a, b] = [startUs, endUs - 1].map((at) =>
       clipFrameIndex(timestamps, timeBase, node, at),
     ) as [number, number];
     const [first, last] = a <= b ? [a, b] : [b, a];
@@ -747,16 +760,20 @@ function sampledFrames(
  * pixel. The frame of a node with alpha is the picture and the luma of the
  * same index of its alpha asset, both from the cache of runs by their own
  * content hash, each turned by its own matrix and merged into straight RGBA
- * by the function the Producer merges with, in a PNG of colour type 6; the
- * PNG frames are kept by the pair, since one picture may be shown with and
- * without alpha (D99.4, D99.6).
+ * by the function the Producer merges with, in a PNG of colour type 6 (D99.4,
+ * D99.6). The PNG frames are kept by the node's ID, the path of a video a
+ * definition places (D104.3), so placements of one source at other times do
+ * not let go of each other's frames; a source shows the same picture and alpha
+ * in a node for the life of this source, which a load or an update makes
+ * anew, and the planes behind them stay keyed by content hash, so two
+ * placements of one source decode it once.
  */
 export function createVideoFrameSource(
   view: Window,
   videos: ReadonlyMap<string, VerifiedVideo>,
   runs: RunCache,
 ): VideoFrameSource {
-  /** By the content hash of the picture, or of the picture and the alpha with a space between. */
+  /** By the node's ID: its path for a video a definition places (D104.3). */
   const kept = new Map<string, Map<number, Uint8Array>>();
   const sampled = new WeakMap<ValidatedComposition, Map<string, (readonly [number, number])[]>>();
   type Ranges = ReadonlyMap<string, readonly (readonly [number, number])[]>;
@@ -782,14 +799,14 @@ export function createVideoFrameSource(
   };
   const pngOf = async (
     codecs: Codecs,
+    nodeId: string,
     video: VerifiedVideo,
     alpha: VerifiedVideo | null,
     index: number,
     ranges: Ranges,
   ): Promise<Uint8Array> => {
-    const pair = alpha === null ? video.contentHash : `${video.contentHash} ${alpha.contentHash}`;
-    const frames = kept.get(pair) ?? new Map<number, Uint8Array>();
-    kept.set(pair, frames);
+    const frames = kept.get(nodeId) ?? new Map<number, Uint8Array>();
+    kept.set(nodeId, frames);
     const found = frames.get(index);
     if (found !== undefined) return found;
     const planes = await planesOf(codecs, video, index, ranges);
@@ -822,7 +839,8 @@ export function createVideoFrameSource(
   };
   return {
     async framesAt(composition, timeUs) {
-      // Each video at the time of its scene, while its scene is evaluated (D54.3).
+      // Each video at the time of its scene, while its scene is evaluated (D54.3); a placed
+      // one at the time of its holder, while every instance around it shows it (D104.3).
       const nodes = placedVideos(composition).flatMap((placed) => {
         const sceneTimeUs = videoSceneTimeUs(placed, timeUs);
         return sceneTimeUs === null ? [] : [{ node: placed.node, sceneTimeUs }];
@@ -861,6 +879,7 @@ export function createVideoFrameSource(
         try {
           png = await pngOf(
             codecs,
+            node.id,
             video,
             alpha === null || alpha === undefined ? null : { ...alpha, id: alphaId ?? alpha.id },
             index,

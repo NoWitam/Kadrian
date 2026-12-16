@@ -1579,6 +1579,18 @@ out (D104.10).
   sought frames at zero differing pixels (D34.1, D51.6), playing frames by
   the rule of D87.6. Expected not to change the runtime build, and says so
   with the hash.
+  Status: done in this branch. The Player shows a video in a definition: its
+  sought frames kept by path, the planes of the cache by content hash, its
+  streams by path, the refusal of PR-134 removed; the record
+  `docs/spike/comparison-parity-measurement.json` beside the reference,
+  video, and alpha records. In the pinned container the sought frames of
+  the comparison composition are the Producer's at 18 times, forwards and
+  backwards, its parity record is 0 differing pixels at its 4 golden times,
+  the playing frames of each card at its own size are its sought frames to
+  the pixel (D87.6), and parity is 0 differing pixels in the reference,
+  video, and alpha records; the runtime build is unchanged,
+  `sha256:3f85c4a8…`, and the Player's dist tree is `sha256:8cb222f9…`. The
+  details are in the implementation notes of D104.
 - **PR-136** (E5, D104.4 and D104.5, schema `0.40`): `custom-html` in a
   definition, one frame per placement named by its path, the seed by the
   node's document ID, the parameter type `asset`, the binding `parameter`

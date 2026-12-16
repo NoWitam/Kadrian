@@ -30,7 +30,6 @@ import {
   timeUsToFrame,
   readSvg,
   validateComposition,
-  videosInDefinitions,
   type SvgViewBox,
   type ValidatedComposition,
 } from '@kadrion/schema';
@@ -550,7 +549,8 @@ async function prepareAssets(
       }
     }
     const hashes = new Map(composition.assets.map((asset) => [asset.id, asset.contentHash]));
-    // Every video a node names, as its picture or as its alpha (D99.6), in document order.
+    // Every video a node names, as its picture or as its alpha (D99.6), in document order,
+    // a video a definition places once per placement (D104.3).
     const named = videoNodes(composition).flatMap((node) => {
       const alphaId = alphaAssetOf(node);
       return alphaId === null ? [node.assetId] : [node.assetId, alphaId];
@@ -989,19 +989,6 @@ export async function createPlayer(
           'invalid-document',
           'The document is a template; instantiate it first with instantiateTemplate (D58.4).',
           ['/template: not empty'],
-        ),
-      );
-    }
-    // Until the Player shows a video that a definition places (PR-135), it never shows
-    // one wrong: such a document is refused before any asset is resolved, on a load
-    // and on an update (D104.3, by the precedent of D99.6 and D50.6).
-    const placed = videosInDefinitions(result.composition);
-    if (placed.length > 0) {
-      throw fail(
-        new PlayerError(
-          'video-unsupported',
-          'The document has a video in a definition, which this Player does not show yet (D104.3).',
-          placed.map(({ node }) => `${node.id}: in a definition`),
         ),
       );
     }

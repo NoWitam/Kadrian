@@ -1,0 +1,632 @@
+{
+  "recordVersion": 2,
+  "method": "D33",
+  "thresholds": {
+    "differingPixels": 0,
+    "maxChannelDifference": 0
+  },
+  "gate": true,
+  "environment": {
+    "pinned": true,
+    "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
+    "pinnedPlatform": "linux/amd64",
+    "os": "linux",
+    "arch": "x64",
+    "node": "v24.20.0",
+    "playwrightCore": "1.63.0",
+    "chromiumRevision": "1243",
+    "chromiumVersion": "153.0.8010.12",
+    "reportedVersion": "153.0.8010.12",
+    "channel": "chromium",
+    "args": [
+      "--force-color-profile=srgb",
+      "--disable-lcd-text",
+      "--hide-scrollbars",
+      "--mute-audio",
+      "--disable-partial-raster",
+      "--webrtc-ip-handling-policy=disable_non_proxied_udp"
+    ],
+    "locale": "en-US",
+    "timezone": "UTC",
+    "viewport": {
+      "width": 1080,
+      "height": 1920
+    },
+    "deviceScaleFactor": 1,
+    "network": {
+      "interfaces": ["lo"],
+      "loopbackOnly": true
+    }
+  },
+  "reference": {
+    "goldenManifest": "packages/test-fixtures/src/golden-frames/comparison.golden-frames.json",
+    "goldenManifestSha256": "sha256:a0c3d01eefabe4ef2614ad29e9e6b9c300384599b8e1a950d21b6960d203ce10",
+    "runtimeHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+    "compositionHash": "sha256:7f87680885a6124b205889aad683ea7f928f92827657421275736e79fe58be88",
+    "width": 640,
+    "height": 360
+  },
+  "playerDistTreeSha256": "sha256:8cb222f9592245d4214096d1776324811dd39badef27349bfe208e2b6e35909e",
+  "playerDistManifest": [
+    {
+      "path": "packages/player/dist/agent.js",
+      "size": 8397,
+      "sha256": "sha256:11702c39964e2139748a3c3850c627024f5ac8fd3253088ef78654e600fea0af"
+    },
+    {
+      "path": "packages/player/dist/audio.js",
+      "size": 12877,
+      "sha256": "sha256:db89803fc5fcda480c0f71eaa04f9f042c80f29c3c9c97bcaa17fbb0b1b1c7b6"
+    },
+    {
+      "path": "packages/player/dist/avc.js",
+      "size": 7973,
+      "sha256": "sha256:6ba549c4751e243357a1b9de53562c9be318fc6b048d0471a82cbf752ddc561b"
+    },
+    {
+      "path": "packages/player/dist/container.js",
+      "size": 17627,
+      "sha256": "sha256:98e04ca7a6010c33910439e3d38b8ade2ad9c0f8d93a14c511b9c833653fa699"
+    },
+    {
+      "path": "packages/player/dist/convert.js",
+      "size": 3858,
+      "sha256": "sha256:b633eaa3b6f4beff0b0bde33cc3ba077ab96337926d91486037257915ddfd41e"
+    },
+    {
+      "path": "packages/player/dist/errors.js",
+      "size": 1672,
+      "sha256": "sha256:541dab17c6224ef7824eca723696cc132590779d50362e3988bd3f81fae14c76"
+    },
+    {
+      "path": "packages/player/dist/index.js",
+      "size": 1205,
+      "sha256": "sha256:c05fa2f0d9ccdfbb8ad141c5e23185d320ad8b632bb2b79155063ecf51f16447"
+    },
+    {
+      "path": "packages/player/dist/playback.js",
+      "size": 12261,
+      "sha256": "sha256:5250217cda0fd5af8d15d2fb334b56b4433447cdf9dab06986163a1f380f8c94"
+    },
+    {
+      "path": "packages/player/dist/player.js",
+      "size": 56084,
+      "sha256": "sha256:8e64f23c76ab3dde2f0a60804fefa1b450175755ef3d4645aa3e7f816d1aa6e5"
+    },
+    {
+      "path": "packages/player/dist/pool.js",
+      "size": 5513,
+      "sha256": "sha256:8c462c8bfb78adbd8f7f3727416b62e14f1231c2d9013167d23c7e52d540daae"
+    },
+    {
+      "path": "packages/player/dist/protocol.js",
+      "size": 2805,
+      "sha256": "sha256:9f4ce23dc32005cf09b41615424ac7e4671efb6c8a37f995533b3439bff5458e"
+    },
+    {
+      "path": "packages/player/dist/sha256.js",
+      "size": 4854,
+      "sha256": "sha256:e3d464e3188486ef1853799395dbb6407fb8e6fe1db87887be48c50fe8c1620e"
+    },
+    {
+      "path": "packages/player/dist/stream.js",
+      "size": 13359,
+      "sha256": "sha256:959f663e3c016fd6aae5cd893f8674d6a4fa6076bb58e7c11d07e8a23633340e"
+    },
+    {
+      "path": "packages/player/dist/video.js",
+      "size": 31125,
+      "sha256": "sha256:6a18087a38315cdcebbbe1bebfe5466a8ca7ab7ee913ab0362a6cf9017d77a46"
+    },
+    {
+      "path": "packages/player/dist/yuv.js",
+      "size": 11946,
+      "sha256": "sha256:d04b124eb5caf610355f5b06dcb7a5ce585306aeba8dd359e3f98c7407afcaaf"
+    },
+    {
+      "path": "packages/player/node_modules/mediabunny/dist/bundles/mediabunny.mjs",
+      "size": 1520105,
+      "sha256": "sha256:aadb75abda8afce8c08ec9de9772bce24ea831b383add6b9fda8b5ea4567e794"
+    },
+    {
+      "path": "packages/renderer-dom/dist/assets.js",
+      "size": 4591,
+      "sha256": "sha256:0147693414a063dcef82e753ae5d547b2d56bcc5daa36ce34118b8dc1c669ba1"
+    },
+    {
+      "path": "packages/renderer-dom/dist/css.js",
+      "size": 9388,
+      "sha256": "sha256:de039424658deea379bb0d40dd43cd6bbcfb8ba92f8abddaefc82e47af463b8a"
+    },
+    {
+      "path": "packages/renderer-dom/dist/errors.js",
+      "size": 789,
+      "sha256": "sha256:6eb2821f8ecf07b2489ef2818d8be10976e609314fa13b7f3d7d370d0304f338"
+    },
+    {
+      "path": "packages/renderer-dom/dist/fonts.js",
+      "size": 3326,
+      "sha256": "sha256:518a5890d73bd8684f35d3882ea4443fc681c7f680a03b2a4763f7bd9f920fc0"
+    },
+    {
+      "path": "packages/renderer-dom/dist/image-size.js",
+      "size": 11241,
+      "sha256": "sha256:c2d3c081cf2918a102dd7d3f86abc48fe719d068a3bb910eddaffd3c67e2ab5f"
+    },
+    {
+      "path": "packages/renderer-dom/dist/index.js",
+      "size": 1134,
+      "sha256": "sha256:b8dd307fa63f673ab2fad0e1c8564aa995492c5d9b121fff4e233b416f4c80d8"
+    },
+    {
+      "path": "packages/renderer-dom/dist/layout-facts.js",
+      "size": 28179,
+      "sha256": "sha256:533d06a1c04aba727ede0f15b15076eb63820c9bfc13909a70d20a9f0b3fdc26"
+    },
+    {
+      "path": "packages/renderer-dom/dist/load.js",
+      "size": 4954,
+      "sha256": "sha256:901ef06d303fa33d9206faa16984bcf28b8cc691aa60fc288d3d4e3801eef467"
+    },
+    {
+      "path": "packages/renderer-dom/dist/masks.js",
+      "size": 10039,
+      "sha256": "sha256:a99946fd3cabcd6691459733a357440f35c94870b0f48e7d21e6e75029942924"
+    },
+    {
+      "path": "packages/renderer-dom/dist/media-type.js",
+      "size": 1128,
+      "sha256": "sha256:8965f7580e5b97bad1ce92d1e5d28356b954dc45d7950564ec5e748a98187e40"
+    },
+    {
+      "path": "packages/renderer-dom/dist/mount.js",
+      "size": 39836,
+      "sha256": "sha256:619362c91b1596f6b86567b649bdc1a1956616179005c7794ab3fb0be098a94a"
+    },
+    {
+      "path": "packages/renderer-dom/dist/nested.js",
+      "size": 1479,
+      "sha256": "sha256:ff0cf0fc73c5d6774ddffb851f18572701eeb917ab44bef01196999a6cc9de66"
+    },
+    {
+      "path": "packages/renderer-dom/dist/policy.js",
+      "size": 2277,
+      "sha256": "sha256:740cdd71e1cf6888ede453b7bc94cb37ad7ef1b47ee297611b5d81933d111efa"
+    },
+    {
+      "path": "packages/renderer-dom/dist/ready.js",
+      "size": 2632,
+      "sha256": "sha256:6cbe6447006c1dd418a129b8cf4180b1b6b2afb1f5c93953d3b69b713edf40bb"
+    },
+    {
+      "path": "packages/renderer-dom/dist/render-page.js",
+      "size": 3306,
+      "sha256": "sha256:d66b6dac34998de50d65585842b326802d2d9a276158a4cdaac0e97d2b1b0452"
+    },
+    {
+      "path": "packages/renderer-dom/dist/render.js",
+      "size": 30772,
+      "sha256": "sha256:c78b40c38197cb79dd66b488fbe3face1c3946335f20d0e10fa350391198e30d"
+    },
+    {
+      "path": "packages/renderer-dom/dist/resolve.js",
+      "size": 5509,
+      "sha256": "sha256:d4c2bbf8dd361d7ab68252d58be468c83d365c075e1940b2488ec3f91f24f2db"
+    },
+    {
+      "path": "packages/renderer-dom/dist/runtime-build/kadrion-runtime.js",
+      "size": 626882,
+      "sha256": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc"
+    },
+    {
+      "path": "packages/renderer-dom/dist/runtime-build/kadrion-runtime.json",
+      "size": 270,
+      "sha256": "sha256:75c2051817b86558876c07ebc3d037a37e755e4caad5e531d84701cc9e666264"
+    },
+    {
+      "path": "packages/renderer-dom/dist/sandbox.js",
+      "size": 30526,
+      "sha256": "sha256:984acadddf7fbebd0a694ac879d9af10368e32aac3967cd78e58bd7ec5225dc0"
+    },
+    {
+      "path": "packages/renderer-dom/dist/shapes.js",
+      "size": 8631,
+      "sha256": "sha256:9d644b5b4d6394735c6de354c045479c750c445bf7ec0774af85cea4eb6ca1d1"
+    },
+    {
+      "path": "packages/renderer-dom/dist/svg-filters.js",
+      "size": 11405,
+      "sha256": "sha256:a93d9b3c05c734171c13a2eacada08abf36cb61f8abb4e034f07d9279fe14fd0"
+    },
+    {
+      "path": "packages/renderer-dom/dist/synchronize.js",
+      "size": 11364,
+      "sha256": "sha256:61a9d3cd65fc69cc3f1559aac5ee028a03216b26438230e85e8c1801a4e25afc"
+    },
+    {
+      "path": "packages/renderer-dom/dist/video-alpha.js",
+      "size": 3968,
+      "sha256": "sha256:40c38230f0de5dd7841a10f920ab49903e8c243d2c05cb9a3f8791c42329051f"
+    },
+    {
+      "path": "packages/renderer-dom/dist/video-idr.js",
+      "size": 1353,
+      "sha256": "sha256:22d6145d7836cdaa9601f96cabfa29e509b73f61a607b2c32e9372b72aa35335"
+    },
+    {
+      "path": "packages/renderer-dom/dist/video-orientation.js",
+      "size": 5605,
+      "sha256": "sha256:fea702716c3742c1dc2d44460641cc9184006f43a4a7185ac5f7a51e4afde4cc"
+    },
+    {
+      "path": "packages/renderer-dom/dist/video.js",
+      "size": 6531,
+      "sha256": "sha256:017494f611f221bf8e682df86b914649fde5855a2ccf814a0ba7fe31fb977f17"
+    },
+    {
+      "path": "packages/runtime/dist/audio.js",
+      "size": 5850,
+      "sha256": "sha256:0daacc75163915c1d3e65640fc243fc0e39fbe708de16bc90587648349f8ca36"
+    },
+    {
+      "path": "packages/runtime/dist/brotli-dictionary.js",
+      "size": 80303,
+      "sha256": "sha256:f1daa1e756d26982a972c91bcab5f5f885bc17325607dc90ebd8aebc80ec80c0"
+    },
+    {
+      "path": "packages/runtime/dist/brotli.js",
+      "size": 35376,
+      "sha256": "sha256:ce7c852478ba5faf19e2fedbbc23d793ce4b9df30b94fca8a6fa78a8cd9c2ce7"
+    },
+    {
+      "path": "packages/runtime/dist/caption-lines.js",
+      "size": 2478,
+      "sha256": "sha256:e83e45b0cabf2b681ef2239a69dad8b331029b7b5ab3be8f81cf3a0c84d28bf5"
+    },
+    {
+      "path": "packages/runtime/dist/captions.js",
+      "size": 7771,
+      "sha256": "sha256:7c02d1f10537cddd29405ab9e0719c5589f5832da74d778abf4178e622dc868f"
+    },
+    {
+      "path": "packages/runtime/dist/compositing.js",
+      "size": 2373,
+      "sha256": "sha256:9c4dbb3271f485f63464187ba5dbd9fd6d9491bcac071127206772cf98a16629"
+    },
+    {
+      "path": "packages/runtime/dist/easing.js",
+      "size": 5327,
+      "sha256": "sha256:7ef03822f105e5dced1285dce20bf1f45658b5d5ebf49da423f40dfec1e3251b"
+    },
+    {
+      "path": "packages/runtime/dist/effects.js",
+      "size": 6698,
+      "sha256": "sha256:51a68ae595bbeb2f636a019bc7f901952e483bc9ee1cd5d998ebdd1f03c5d662"
+    },
+    {
+      "path": "packages/runtime/dist/errors.js",
+      "size": 1017,
+      "sha256": "sha256:99e868eddb667c85641193e2439edfbbe173c5b9f59d906922ae9e7a53c9a028"
+    },
+    {
+      "path": "packages/runtime/dist/evaluate.js",
+      "size": 23723,
+      "sha256": "sha256:516f414d28137f80bdb9657189cd94be14226061581119c83d36de10e47e6fd8"
+    },
+    {
+      "path": "packages/runtime/dist/font-decode.js",
+      "size": 1477,
+      "sha256": "sha256:8e4e4d31cd9a9b45693405b5351080f86479c32f32a424f63b526eec1d59a4ec"
+    },
+    {
+      "path": "packages/runtime/dist/fragments.js",
+      "size": 8920,
+      "sha256": "sha256:f21fcda66376e5e4c6b6dc5c83b6c99168482e9e55a5f2e104eea4be3478c00f"
+    },
+    {
+      "path": "packages/runtime/dist/grapheme-table.js",
+      "size": 5332,
+      "sha256": "sha256:94f5a2b4731c44239a94598c8fbd02ff24f0ba2b71ed869e55a7da4ab81dd984"
+    },
+    {
+      "path": "packages/runtime/dist/graphemes.js",
+      "size": 6668,
+      "sha256": "sha256:a8f4186153f2d23e7afa381b68bbec0108616c7279ab3762a4458e0bf5a08d30"
+    },
+    {
+      "path": "packages/runtime/dist/heads.js",
+      "size": 6997,
+      "sha256": "sha256:9ed40ab4d9b1f3ddb6b45b8846b4555d02713ca83231007b5804824303043ccb"
+    },
+    {
+      "path": "packages/runtime/dist/homography.js",
+      "size": 2619,
+      "sha256": "sha256:ecbc0d7060b83682abd8e152a46c13c2853997a72f6e698d2f982a17b0cc8c2d"
+    },
+    {
+      "path": "packages/runtime/dist/index.js",
+      "size": 1949,
+      "sha256": "sha256:6db625ccb0d5708cf61aeda56eb7ea23d8722e792d1ee9baba183729dda6d48a"
+    },
+    {
+      "path": "packages/runtime/dist/inflate.js",
+      "size": 13887,
+      "sha256": "sha256:618ecb9acf557f6ea5de2fac20ffdd304868712842cb2ea02a87c191221a06b3"
+    },
+    {
+      "path": "packages/runtime/dist/keyframes.js",
+      "size": 8260,
+      "sha256": "sha256:f10af22be73c9e48123cf295bddf5faf5caeb834fb6c20f723282ed4473d5d07"
+    },
+    {
+      "path": "packages/runtime/dist/motion-path.js",
+      "size": 10229,
+      "sha256": "sha256:583498813dcc421afbf93388f0f5b397ef4cd262d4a7691f462c29b8c895c8b1"
+    },
+    {
+      "path": "packages/runtime/dist/outline.js",
+      "size": 7202,
+      "sha256": "sha256:a2e2c71d165d11dee1f21fc1495fffa9ce7af15de25c774ae74d4b8fba77bd3c"
+    },
+    {
+      "path": "packages/runtime/dist/shapes.js",
+      "size": 18122,
+      "sha256": "sha256:2ac9f67ed0ec01b892423678ec43915f331477669845d03ea25270795a942680"
+    },
+    {
+      "path": "packages/runtime/dist/stretch.js",
+      "size": 12618,
+      "sha256": "sha256:f220ff1537633b630824a7e3cbd647221fa1033c82a6d6f7bfb9322f5615c135"
+    },
+    {
+      "path": "packages/runtime/dist/text-frame.js",
+      "size": 21572,
+      "sha256": "sha256:d9ee7e371147561c4a95e4b20ce5de9105489011122e4dc99d20a13ef171daf2"
+    },
+    {
+      "path": "packages/runtime/dist/text-number.js",
+      "size": 13336,
+      "sha256": "sha256:653839d3fd1d524cb9ceab60db04df56347ae12bcc22a7e4da3c3190e2446842"
+    },
+    {
+      "path": "packages/runtime/dist/transitions.js",
+      "size": 12898,
+      "sha256": "sha256:3ec0082b1a8194d8e05535740d2fba8a2c608de678a9ddde7a80de6ed5a2e71d"
+    },
+    {
+      "path": "packages/runtime/dist/volume-arithmetic.js",
+      "size": 5412,
+      "sha256": "sha256:0ced233f8ed44953c3b1becbe5b4b751588a3fffde45db5d55b04bbb0d2dc1d1"
+    },
+    {
+      "path": "packages/runtime/dist/volume.js",
+      "size": 4687,
+      "sha256": "sha256:8655092cbf67cedaf7da072b34ce7f15e3f090d08299bcdfded519590551be11"
+    },
+    {
+      "path": "packages/runtime/dist/woff.js",
+      "size": 6624,
+      "sha256": "sha256:53a55d42dc320876af1d5b46a93ffc05b07f0f0b4c47f5880cdbc354ecad1ca3"
+    },
+    {
+      "path": "packages/runtime/dist/woff2.js",
+      "size": 10878,
+      "sha256": "sha256:4fae2147bcd319c084cf72ebb5280bde76d437e7545129f714b3b5081af4de25"
+    },
+    {
+      "path": "packages/schema/dist/angles.js",
+      "size": 2240,
+      "sha256": "sha256:164b0048d6a983381a666686ced073cbebe22ec9b69ffef03db3636ef985ea89"
+    },
+    {
+      "path": "packages/schema/dist/audio-plan.js",
+      "size": 12628,
+      "sha256": "sha256:a15fc6e37b1921297698b5c777d6b9747119c659463c52436c95492f0a19c764"
+    },
+    {
+      "path": "packages/schema/dist/composition-schema.js",
+      "size": 134373,
+      "sha256": "sha256:a7857ccec685524238979b76ca25d40a133ed31336d9bc1f13345aa7eddb6dd3"
+    },
+    {
+      "path": "packages/schema/dist/corners.js",
+      "size": 5736,
+      "sha256": "sha256:31971525fe9eb1a8e189af474850e35add9c34ca92bdcc88596353a27032d4f7"
+    },
+    {
+      "path": "packages/schema/dist/definitions.js",
+      "size": 4856,
+      "sha256": "sha256:2a9522a38e4359dc238b34d41c82030eb271dc64b04e8aa395b187dc9d23159a"
+    },
+    {
+      "path": "packages/schema/dist/errors.js",
+      "size": 212,
+      "sha256": "sha256:7672902c61df25f7513352099cd5c395b2a25f68ecdff4e3b47deaaf7f8a9e2f"
+    },
+    {
+      "path": "packages/schema/dist/frame-grid.js",
+      "size": 2075,
+      "sha256": "sha256:05e8efd8c5c7f7b92459cfd9abb8be250c3fc0960479ce126dcb8eb951cb3ca6"
+    },
+    {
+      "path": "packages/schema/dist/index.js",
+      "size": 2230,
+      "sha256": "sha256:124fdf91ab98b092871f223996e705acb7f8ac831370455256411bb1fc79dbeb"
+    },
+    {
+      "path": "packages/schema/dist/json-schema.js",
+      "size": 833,
+      "sha256": "sha256:e55e9f07d134e3fb789fc18bbaa233fa3093e2598c759ce434ede1b7753d1a3c"
+    },
+    {
+      "path": "packages/schema/dist/scenes.js",
+      "size": 10956,
+      "sha256": "sha256:f6ccda7dc54429398926baa6b34e4a30764a13c0aa572210649b1bbc8ff6003e"
+    },
+    {
+      "path": "packages/schema/dist/source-frame.js",
+      "size": 7336,
+      "sha256": "sha256:5450c221ad7bea72029726ac5575eff4349da63cabbea8a1d5bc413c21be91b5"
+    },
+    {
+      "path": "packages/schema/dist/svg.js",
+      "size": 38271,
+      "sha256": "sha256:79a94d0e1f1c025cfcb2c646122fcf2642dfe280fb30b7236f6e4a97ebcbe636"
+    },
+    {
+      "path": "packages/schema/dist/template-fill.js",
+      "size": 27667,
+      "sha256": "sha256:07bd480fba7a82035b65421826ace7dea360d51c6b3b850cf866dfd5b2ec6eed"
+    },
+    {
+      "path": "packages/schema/dist/template-structure.js",
+      "size": 3390,
+      "sha256": "sha256:abd663f480f3ab37a1497e71e931a5379b5675e17a62dc9ee28dac1f4dd2411a"
+    },
+    {
+      "path": "packages/schema/dist/template-values.js",
+      "size": 5554,
+      "sha256": "sha256:a1285edb28d0917e2ae3a89f43ec685db4353671759ccfba8dbc6a1b1a83c57a"
+    },
+    {
+      "path": "packages/schema/dist/time-map.js",
+      "size": 18545,
+      "sha256": "sha256:dd49991d37a8327a5d0309d3a138f8df4e444ce67afde74efedaeec8e6e0c0ca"
+    },
+    {
+      "path": "packages/schema/dist/validate-semantics.js",
+      "size": 106561,
+      "sha256": "sha256:4c5302de15caeb6f38a95bdbd3771a6a65ebb652201600b70cf31f128bb32264"
+    },
+    {
+      "path": "packages/schema/dist/validate-structure.js",
+      "size": 9293,
+      "sha256": "sha256:13ce6c67d03157bad8ca5709a70d97504eca0e8a479394a7295d5151a7fd3268"
+    },
+    {
+      "path": "packages/schema/dist/validate.js",
+      "size": 2582,
+      "sha256": "sha256:094f692d996fe74f49bace3d41562880b42a4a077ca5399caa8575d1b1845f0d"
+    }
+  ],
+  "rows": [
+    {
+      "timeUs": 0,
+      "frameIndex": 0,
+      "runtimeHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+      "compositionHash": "sha256:7f87680885a6124b205889aad683ea7f928f92827657421275736e79fe58be88",
+      "width": 640,
+      "height": 360,
+      "playerPng": "sha256:85d9f5f02659e2304036b7d1d73522fc6cac0ba66598172f9c8d6fcd1e20a6e0",
+      "goldenPng": "sha256:85d9f5f02659e2304036b7d1d73522fc6cac0ba66598172f9c8d6fcd1e20a6e0",
+      "goldenFile": "comparison-0.png",
+      "differingPixels": 0,
+      "totalPixels": 230400,
+      "share": 0,
+      "maxChannelDifference": 0,
+      "histogram": {
+        "0": 230400,
+        "1": 0,
+        "2-3": 0,
+        "4-7": 0,
+        "8-15": 0,
+        "16-31": 0,
+        "32-63": 0,
+        "64-127": 0,
+        "128-255": 0
+      }
+    },
+    {
+      "timeUs": 600000,
+      "frameIndex": 18,
+      "runtimeHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+      "compositionHash": "sha256:7f87680885a6124b205889aad683ea7f928f92827657421275736e79fe58be88",
+      "width": 640,
+      "height": 360,
+      "playerPng": "sha256:7f3486fd8518900ccb10b14510b7807c9fd42a9eac3c96c12d376e6769fd117a",
+      "goldenPng": "sha256:7f3486fd8518900ccb10b14510b7807c9fd42a9eac3c96c12d376e6769fd117a",
+      "goldenFile": "comparison-600000.png",
+      "differingPixels": 0,
+      "totalPixels": 230400,
+      "share": 0,
+      "maxChannelDifference": 0,
+      "histogram": {
+        "0": 230400,
+        "1": 0,
+        "2-3": 0,
+        "4-7": 0,
+        "8-15": 0,
+        "16-31": 0,
+        "32-63": 0,
+        "64-127": 0,
+        "128-255": 0
+      }
+    },
+    {
+      "timeUs": 1300000,
+      "frameIndex": 39,
+      "runtimeHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+      "compositionHash": "sha256:7f87680885a6124b205889aad683ea7f928f92827657421275736e79fe58be88",
+      "width": 640,
+      "height": 360,
+      "playerPng": "sha256:d1916cd476da243c4f01720646b2b11755308d1cc45d9711cc046217c3088dc7",
+      "goldenPng": "sha256:d1916cd476da243c4f01720646b2b11755308d1cc45d9711cc046217c3088dc7",
+      "goldenFile": "comparison-1300000.png",
+      "differingPixels": 0,
+      "totalPixels": 230400,
+      "share": 0,
+      "maxChannelDifference": 0,
+      "histogram": {
+        "0": 230400,
+        "1": 0,
+        "2-3": 0,
+        "4-7": 0,
+        "8-15": 0,
+        "16-31": 0,
+        "32-63": 0,
+        "64-127": 0,
+        "128-255": 0
+      }
+    },
+    {
+      "timeUs": 2100000,
+      "frameIndex": 63,
+      "runtimeHash": "sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc",
+      "compositionHash": "sha256:7f87680885a6124b205889aad683ea7f928f92827657421275736e79fe58be88",
+      "width": 640,
+      "height": 360,
+      "playerPng": "sha256:ab9d77753ed75b8cd43b0b64a67b316fe2e717b1c69f64ef48950e536179a160",
+      "goldenPng": "sha256:ab9d77753ed75b8cd43b0b64a67b316fe2e717b1c69f64ef48950e536179a160",
+      "goldenFile": "comparison-2100000.png",
+      "differingPixels": 0,
+      "totalPixels": 230400,
+      "share": 0,
+      "maxChannelDifference": 0,
+      "histogram": {
+        "0": 230400,
+        "1": 0,
+        "2-3": 0,
+        "4-7": 0,
+        "8-15": 0,
+        "16-31": 0,
+        "32-63": 0,
+        "64-127": 0,
+        "128-255": 0
+      }
+    }
+  ],
+  "worstCase": {
+    "differingPixels": {
+      "value": 0,
+      "timeUs": 0
+    },
+    "share": {
+      "value": 0,
+      "timeUs": 0
+    },
+    "maxChannelDifference": {
+      "value": 0,
+      "timeUs": 0
+    }
+  }
+}

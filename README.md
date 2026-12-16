@@ -92,8 +92,10 @@ PR-134 lets a definition hold a video node in schema `0.39` (D104, E3): every
 instance that shows it places a video of its own, named by its path, decoded
 by the Producer at the time of its holder and heard in the audio plan once per
 placement; the definitions of a document place at most 16 videos
-(`placements-exceeded`), and the Player refuses such a document with
-`video-unsupported` until PR-135.
+(`placements-exceeded`). PR-135 lets the Player show them (D104, E4): its
+sought frames and streams are kept by path, a source that two placements show
+is decoded once for sought frames, and both are the Producer's frames to the
+pixel.
 Schema `0.39` with its forward migrations from `0.1` to `0.38`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each

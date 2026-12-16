@@ -9,7 +9,8 @@
   into force in schema `0.38` (Implementation notes of PR-133). PR-134
   brings 104.3 into force in schema `0.39` in the Producer, the Player
   refusing a video in a definition until PR-135 (Implementation notes of
-  PR-134)
+  PR-134). PR-135 brings 104.3 into force in the Player, with no change of
+  schema or runtime build (Implementation notes of PR-135)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -794,6 +795,65 @@ within 8 % of PR-132's in the time of a frame, none of them slower, and
 Chromium crashed at 16 placements of the clip
 with the container's disk all but full, so that row and the rest of the run
 are not measured again here.
+
+## Implementation notes (PR-135)
+
+PR-135 is E4: 104.3 in the Player. It changes no schema and no runtime
+build; the Player's dist tree changes. What it decided where the text above
+leaves room:
+
+- **The refusal of PR-134 is gone.** A document with a video in a
+  definition loads and updates as any other; `video-unsupported` is again
+  only a video the window cannot read or decode.
+- **Everything reads `placedVideos`.** The videos the Player resolves and
+  reads (`videoNodes`), the check of sampled ranges (`checkSourceRanges`,
+  through `placedVideoSourceRange`, so `source-range-exceeded` names the
+  path), the pair check of D99.3 (once per distinct pair of assets, as in
+  the Producer), the frames a run keeps (`sampledFrames`, each placement's
+  lifetime cut to `shown`), the sought frames, and the streams. An asset is
+  still asked for, verified, and read once, however many placements show it.
+- **What is keyed by what.** The PNG frames kept for a repeated seek (four
+  per key, D51.4) are kept by the node's ID, which for a placed video is its
+  path, no longer by the content hash of the picture or of the pair: two
+  placements of one source at other times keep their own frames, and a node
+  shows one picture and one alpha for the life of a frame source, which a
+  load or an update makes anew. The planes of the cache of runs stay keyed
+  by content hash (D82.4), so a source that two placements show is decoded
+  once for sought frames. The streams of D87.1 are keyed by the node's ID,
+  so by path, as PR-134 had already written them; the messages keep their
+  shape and protocol version 3 stays (D87.3).
+- **Tests.** The unit tests of the Player load the comparison composition
+  over stand-in sources and check the frames of all 8 placements by path at
+  the time of their holders, a source decoded once for two placements, the
+  frames kept per path, `source-range-exceeded` named by the path on a load
+  and an update, and a stream per placement while a film plays.
+  `tests/pinned/comparison.pinned.test.ts` gains three tests and the record
+  `comparison-parity/comparison-parity-measurement.json`, kept as
+  `docs/spike/comparison-parity-measurement.json` and checked by
+  `tests/repo/parity-record.test.ts`; the Q14 artifact list grows by it and
+  by `comparison/player-sought.json` and `comparison/player-playing.json`.
+
+Measured in the pinned container (the image of D26.2, Chromium
+153.0.8010.12) on 2026-12-16, with the affected pinned files alone
+(`comparison`, `player-video`, `parity`, `alpha`, `nested`), not the whole
+suite, 55 of 55 tests: the Player's sought frames of the comparison
+composition are the Producer's of the same run, 0 differing pixels and a
+maximum channel difference of 0, at 18 times (the golden times and both
+sides of the start and end of every card and of the video at speed 2),
+forwards and backwards, every one of the 8 placements shown at some of them;
+its parity record against the 4 golden frames is gated and 0 differing
+pixels in every row, the PNG of each row the golden PNG; its playing frames
+(D87.6) of each card at its own size, at 3 times each, every placed video a
+canvas, are its sought frames and the Producer's frames, 0 differing pixels,
+and those of the whole composition, which shows the videos at half their
+size, measured at 4 times, are 0 as well. Parity is 0 differing pixels in
+the reference, video, and alpha records, which change in the Player's dist
+tree alone. The runtime build is unchanged,
+`sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc`
+(626 882 bytes), so no golden frame was rendered again; the Player's dist
+tree is
+`sha256:8cb222f9592245d4214096d1776324811dd39badef27349bfe208e2b6e35909e`
+(92 files).
 
 ## Questions for the owner, with recommendations
 

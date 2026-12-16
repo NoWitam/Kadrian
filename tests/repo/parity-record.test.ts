@@ -16,6 +16,8 @@ import {
   referenceComposition,
   alphaComposition,
   alphaGoldenTimestamps,
+  comparisonComposition,
+  comparisonGoldenTimestamps,
   videoComposition,
   videoGoldenTimestamps,
 } from '@kadrion/test-fixtures';
@@ -208,6 +210,54 @@ describe('the committed parity record of the composition of alpha (D51.6, D99.6)
   it('is quoted by the spike report cell for cell, with its worst case word for word', () => {
     const report = readText('docs', 'spike', 'report.md');
     expect(tableIn(report, 'alpha-parity-table')).toEqual(reportRows(record));
+    expect(report).toContain(reportWorstCase(record));
+    expect(report).toContain(record.reference.compositionHash);
+  });
+});
+
+const COMPARISON_RECORD = repoPath('docs', 'spike', 'comparison-parity-measurement.json');
+const COMPARISON_MANIFEST = [
+  'packages',
+  'test-fixtures',
+  'src',
+  'golden-frames',
+  'comparison.golden-frames.json',
+];
+const comparisonGolden = {
+  manifest: readJson(...COMPARISON_MANIFEST) as GoldenManifest,
+  manifestSha256: sha256(readFileSync(repoPath(...COMPARISON_MANIFEST))),
+  timestamps: comparisonGoldenTimestamps.map(({ timeUs }) => timeUs),
+  width: 640,
+  height: 360,
+  prefix: 'comparison' as const,
+};
+
+describe('the committed parity record of the comparison composition (D51.6, D104.3)', () => {
+  it('exists: the pinned run measured the rows of the placed videos', () => {
+    expect(
+      existsSync(COMPARISON_RECORD),
+      'Copy /out/comparison-parity-measurement-1.json of "pinned-run.sh reference" to docs/spike/.',
+    ).toBe(true);
+  });
+
+  const record = readJson('docs', 'spike', 'comparison-parity-measurement.json') as ParityRecord;
+  const main = readJson('docs', 'spike', 'parity-measurement.json') as ParityRecord;
+
+  it('is a complete, gated measurement against the committed comparison golden frames, without a network', () => {
+    expect(recordProblems(record, comparisonGolden, { reference: true })).toEqual([]);
+    expect(record.gate).toBe(true);
+  });
+
+  it('is current with the comparison document and with the build the reference record measured', () => {
+    expect(record.reference.compositionHash).toBe(sha256(canonicalJson(comparisonComposition)));
+    expect(record.reference.runtimeHash).toBe(main.reference.runtimeHash);
+    expect(record.playerDistManifest).toEqual(main.playerDistManifest);
+    expect(record.environment).toEqual(main.environment);
+  });
+
+  it('is quoted by the spike report cell for cell, with its worst case word for word', () => {
+    const report = readText('docs', 'spike', 'report.md');
+    expect(tableIn(report, 'comparison-parity-table')).toEqual(reportRows(record));
     expect(report).toContain(reportWorstCase(record));
     expect(report).toContain(record.reference.compositionHash);
   });
