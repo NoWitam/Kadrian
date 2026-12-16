@@ -91,7 +91,7 @@
       {
         "op": "replace",
         "path": "/schemaVersion",
-        "value": "0.39"
+        "value": "0.40"
       }
     ],
     "expectedErrors": [
@@ -14791,6 +14791,599 @@
       {
         "code": "invalid-type",
         "path": "/scenes/0/nodes/4/words/0/pageStart"
+      }
+    ]
+  },
+  {
+    "name": "placements-exceeded",
+    "description": "D104.3: the definitions of a document place at most 16 videos, counted after instantiation: three videos in a tile, three tiles in a wall, and two walls in the scene are 18.",
+    "patch": [
+      {
+        "op": "add",
+        "path": "/assets/-",
+        "value": {
+          "id": "asset-video",
+          "type": "video",
+          "contentHash": "sha256:2defeadc24e956a808f058058c9ae10e4fad87d05b33be9b9d5ea6da2b45d1e0"
+        }
+      },
+      {
+        "op": "add",
+        "path": "/definitions/-",
+        "value": {
+          "id": "tile",
+          "sourceHash": "",
+          "width": 100,
+          "height": 100,
+          "durationUs": 1000000,
+          "nodes": [
+            {
+              "id": "tile-video-1",
+              "type": "video",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "assetId": "asset-video",
+              "alpha": {
+                "kind": "none"
+              },
+              "sourceStartUs": 0,
+              "sourceStartRemainder": 0,
+              "speed": {
+                "num": 1,
+                "den": 1
+              },
+              "reverse": false,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "focus": {
+                "x": 500,
+                "y": 500
+              },
+              "crop": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "cornerRadius": 0,
+              "volume": 0,
+              "fadeInUs": 0,
+              "fadeOutUs": 0,
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            },
+            {
+              "id": "tile-video-2",
+              "type": "video",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "assetId": "asset-video",
+              "alpha": {
+                "kind": "none"
+              },
+              "sourceStartUs": 0,
+              "sourceStartRemainder": 0,
+              "speed": {
+                "num": 1,
+                "den": 1
+              },
+              "reverse": false,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "focus": {
+                "x": 500,
+                "y": 500
+              },
+              "crop": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "cornerRadius": 0,
+              "volume": 0,
+              "fadeInUs": 0,
+              "fadeOutUs": 0,
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            },
+            {
+              "id": "tile-video-3",
+              "type": "video",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "assetId": "asset-video",
+              "alpha": {
+                "kind": "none"
+              },
+              "sourceStartUs": 0,
+              "sourceStartRemainder": 0,
+              "speed": {
+                "num": 1,
+                "den": 1
+              },
+              "reverse": false,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "focus": {
+                "x": 500,
+                "y": 500
+              },
+              "crop": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              },
+              "cornerRadius": 0,
+              "volume": 0,
+              "fadeInUs": 0,
+              "fadeOutUs": 0,
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            }
+          ],
+          "clips": [],
+          "transitions": [],
+          "template": {
+            "inputs": [],
+            "bindings": [],
+            "conditions": [],
+            "repeats": []
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/definitions/-",
+        "value": {
+          "id": "wall",
+          "sourceHash": "",
+          "width": 100,
+          "height": 100,
+          "durationUs": 1000000,
+          "nodes": [
+            {
+              "id": "wall-tile-1",
+              "type": "instance",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "definitionId": "tile",
+              "inputs": [],
+              "sourceStartUs": 0,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            },
+            {
+              "id": "wall-tile-2",
+              "type": "instance",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "definitionId": "tile",
+              "inputs": [],
+              "sourceStartUs": 0,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            },
+            {
+              "id": "wall-tile-3",
+              "type": "instance",
+              "startUs": 0,
+              "durationUs": 1000000,
+              "position": {
+                "x": 0,
+                "y": 0
+              },
+              "scale": {
+                "x": 1,
+                "y": 1
+              },
+              "rotation": 0,
+              "origin": {
+                "x": 0,
+                "y": 0
+              },
+              "flip": {
+                "x": false,
+                "y": false
+              },
+              "corners": {
+                "topLeft": {
+                  "x": 0,
+                  "y": 0
+                },
+                "topRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomRight": {
+                  "x": 0,
+                  "y": 0
+                },
+                "bottomLeft": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "opacity": 1,
+              "animations": [],
+              "definitionId": "tile",
+              "inputs": [],
+              "sourceStartUs": 0,
+              "width": 100,
+              "height": 100,
+              "fit": "fill",
+              "effects": [],
+              "mask": {
+                "kind": "none"
+              },
+              "matte": {
+                "kind": "none"
+              },
+              "blendMode": "normal"
+            }
+          ],
+          "clips": [],
+          "transitions": [],
+          "template": {
+            "inputs": [],
+            "bindings": [],
+            "conditions": [],
+            "repeats": []
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/scenes/0/nodes/-",
+        "value": {
+          "id": "wall-a",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 1000000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "wall",
+          "inputs": [],
+          "sourceStartUs": 0,
+          "width": 100,
+          "height": 100,
+          "fit": "fill",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      },
+      {
+        "op": "add",
+        "path": "/scenes/0/nodes/-",
+        "value": {
+          "id": "wall-b",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 1000000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "wall",
+          "inputs": [],
+          "sourceStartUs": 0,
+          "width": 100,
+          "height": 100,
+          "fit": "fill",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      }
+    ],
+    "expectedErrors": [
+      {
+        "code": "placements-exceeded",
+        "path": "/scenes"
       }
     ]
   }

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { RENDER_PAGE_POLICY } from '@kadrion/renderer-dom';
 import {
+  comparisonComposition,
   generateReferenceAssets,
   referenceComposition,
   referenceExpectedRender,
@@ -2060,6 +2061,43 @@ function nodeOf(draft: VideoDraft, id: string): { sourceStartUs?: number } {
 function nodeHash(bytes: Uint8Array): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
+
+describe('a video in a definition, which this Player does not show yet (D104.3)', () => {
+  const PLACEMENTS = [
+    'cmp-a/cmp-left',
+    'cmp-a/cmp-right',
+    'cmp-b/cmp-left',
+    'cmp-b/cmp-right',
+    'cmp-c/cmp-left-cut',
+    'cmp-c/cmp-right',
+    'cmp-d/cmp-left',
+    'cmp-d/cmp-right-fast',
+  ].map((id) => `${id}: in a definition`);
+
+  it('refuses such a document on a load before any asset is asked for, naming each placement by its path', async () => {
+    const harness = createHarness();
+    installCodecs(harness.window);
+    const player = await started(harness);
+    const asked: PlayerAssetRequest[] = [];
+    await expect(player.load(comparisonComposition, resolverOf({}, asked))).rejects.toMatchObject({
+      code: 'video-unsupported',
+      details: PLACEMENTS,
+    });
+    expect(asked).toEqual([]);
+  });
+
+  it('refuses it on an update too, before any asset is asked for', async () => {
+    const harness = createHarness();
+    installCodecs(harness.window);
+    const player = await started(harness);
+    await player.load(pinned, resolve);
+    const asked: PlayerAssetRequest[] = [];
+    await expect(player.update(comparisonComposition, resolverOf({}, asked))).rejects.toMatchObject(
+      { code: 'video-unsupported', details: PLACEMENTS },
+    );
+    expect(asked).toEqual([]);
+  });
+});
 
 describe('playback events (D61)', () => {
   /** The frame duration at 30 fps, in milliseconds of the injected clock. */

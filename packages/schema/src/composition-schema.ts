@@ -78,8 +78,10 @@
  * inputs of the types asset and time of an element, the list field of the type
  * time, the values of an instance of those types, and the bindings asset-id,
  * which writes an asset input into an asset reference of a definition, and cue,
- * which moves a node of a definition to a time input (D104.1, D104.2). The
- * schemas of 0.1 to 0.37 are kept as data in `v0-1` to `v0-37` (D35.4).
+ * which moves a node of a definition to a time input (D104.1, D104.2); 0.39 is
+ * 0.38 plus the video node in a definition, which every instance places as a
+ * video of its own, named by its path (D104.3). The schemas of 0.1 to 0.38 are
+ * kept as data in `v0-1` to `v0-38` (D35.4).
  */
 import {
   closedObject,
@@ -92,7 +94,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.38';
+export const SCHEMA_VERSION = '0.39';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -2893,13 +2895,17 @@ export const sceneNodeSchema = {
   ],
 } as const satisfies UnionSchema;
 
-/** A node of a definition: every node of a scene except a video and Custom HTML (D76). */
+/**
+ * A node of a definition: every node of a scene except Custom HTML (D76); a video
+ * since 0.39, which each instance places as a video of its own (D104.3).
+ */
 export const definitionNodeSchema = {
   oneOf: [
     backgroundNodeSchema,
     groupNodeSchema,
     imageNodeSchema,
     textNodeSchema,
+    videoNodeSchema,
     captionsNodeSchema,
     shapeNodeSchema,
     instanceNodeSchema,
@@ -3571,7 +3577,7 @@ export const definitionSchema = closedObject(
     nodes: {
       type: 'array',
       description:
-        'Array order is the z-order; the first node is at the bottom. A definition holds no video and no Custom HTML (D76).',
+        'Array order is the z-order; the first node is at the bottom. A definition holds no Custom HTML (D76); a video of it is a video of its own in every instance, named by its path (D104.3).',
       items: definitionNodeSchema,
     },
     clips: {

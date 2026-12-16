@@ -69,6 +69,8 @@ import {
   motionGoldenTimestamps,
   nestedComposition,
   nestedGoldenTimestamps,
+  comparisonComposition,
+  comparisonGoldenTimestamps,
   customHtmlComposition,
   customHtmlGoldenTimestamps,
   speedComposition,
@@ -652,6 +654,31 @@ try {
       `${JSON.stringify({ render: alphaResult.manifest, environment, frames: alphaFrames }, null, 2)}\n`,
     );
     for (const frame of alphaFrames) console.log(`${frame.file} ${frame.sha256}`);
+
+    // Videos in a definition: one element of four videos placed four times (D104.3).
+    const comparisonVideos: Record<string, { bytes: Uint8Array; mediaType: string }> = {
+      [VIDEO_FIXTURE.id]: { bytes: video, mediaType: VIDEO_FIXTURE.mediaType },
+      [ALPHA_FIXTURE.id]: { bytes: matte, mediaType: ALPHA_FIXTURE.mediaType },
+      [GREEN_SCREEN_FIXTURE.id]: { bytes: green, mediaType: GREEN_SCREEN_FIXTURE.mediaType },
+      [VIDEO_SOUND_FIXTURE.id]: { bytes: videoSound, mediaType: VIDEO_SOUND_FIXTURE.mediaType },
+    };
+    const comparisonResult = await renderFrames({
+      document: comparisonComposition,
+      resolveAsset: ({ id }) => comparisonVideos[id] ?? assets[id] ?? null,
+      timesUs: comparisonGoldenTimestamps.map(({ timeUs }) => timeUs),
+      chromium,
+      ffmpeg: { ffmpegPath, ffprobePath },
+    });
+    const comparisonFrames = comparisonResult.frames.map(({ index, timeUs, png }) => {
+      const file = `comparison-${String(timeUs)}.png`;
+      writeFileSync(join(directory, file), png);
+      return { file, timeUs, index, sha256: sha256(png) };
+    });
+    writeFileSync(
+      join(directory, 'comparison.golden-frames.json'),
+      `${JSON.stringify({ render: comparisonResult.manifest, environment, frames: comparisonFrames }, null, 2)}\n`,
+    );
+    for (const frame of comparisonFrames) console.log(`${frame.file} ${frame.sha256}`);
   }
 } finally {
   await chromium.browser.close();

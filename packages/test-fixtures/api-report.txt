@@ -312,6 +312,12 @@ export declare const clipTransitionsComposition: unknown;
 ---- clipTransitionsGoldenTimestamps
 export declare const clipTransitionsGoldenTimestamps: readonly GoldenTimestamp[];
 
+---- comparisonComposition
+export declare const comparisonComposition: unknown;
+
+---- comparisonGoldenTimestamps
+export declare const comparisonGoldenTimestamps: readonly GoldenTimestamp[];
+
 ---- compositingComposition
 export declare const compositingComposition: unknown;
 
@@ -516,6 +522,9 @@ export declare const invalidCompositionCasesV036: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV037
 export declare const invalidCompositionCasesV037: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV038
+export declare const invalidCompositionCasesV038: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -629,6 +638,9 @@ export declare const migrationPair036To037: MigrationPair;
 
 ---- migrationPair037To038
 export declare const migrationPair037To038: MigrationPair;
+
+---- migrationPair038To039
+export declare const migrationPair038To039: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -770,6 +782,9 @@ export declare const referenceCompositionV036: unknown;
 
 ---- referenceCompositionV037
 export declare const referenceCompositionV037: unknown;
+
+---- referenceCompositionV038
+export declare const referenceCompositionV038: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

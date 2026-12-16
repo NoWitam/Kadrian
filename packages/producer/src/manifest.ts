@@ -197,7 +197,10 @@ export interface ManifestFade {
 export interface ManifestSound {
   /** `clip` for an audio clip, `video` for the sound of a video node. */
   readonly kind: 'clip' | 'video';
-  /** The clip's or the video node's ID. */
+  /**
+   * The clip's or the video node's ID; inside an instance its path (D76.3), so a
+   * video a definition places is named in the same field (D104.3).
+   */
   readonly id: string;
   readonly assetId: string;
   readonly assetHash: string;

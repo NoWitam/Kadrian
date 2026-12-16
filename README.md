@@ -88,7 +88,13 @@ element the host's media in schema `0.38` (D104, E2): an input of the type
 into an image node or an audio clip of the definition, and an input of the
 type `time` is a time of the instance's holder, converted into definition
 time, which the binding `cue` uses to start a node and everything under it.
-Schema `0.38` with its forward migrations from `0.1` to `0.37`, the evaluation core, the DOM
+PR-134 lets a definition hold a video node in schema `0.39` (D104, E3): every
+instance that shows it places a video of its own, named by its path, decoded
+by the Producer at the time of its holder and heard in the audio plan once per
+placement; the definitions of a document place at most 16 videos
+(`placements-exceeded`), and the Player refuses such a document with
+`video-unsupported` until PR-135.
+Schema `0.39` with its forward migrations from `0.1` to `0.38`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
 of the five proofs of the spike has evidence in the repository, and the parity
@@ -266,13 +272,13 @@ saved documents that must keep loading (D43). Tests read it; no package does.
 
 ### 1. Describe a composition
 
-A composition is a JSON document of schema `0.38`
+A composition is a JSON document of schema `0.39`
 ([`packages/schema/src/composition-schema.ts`](packages/schema/src/composition-schema.ts)).
 Unknown fields are errors. This one shows a text that fades in:
 
 ```json
 {
-  "schemaVersion": "0.38",
+  "schemaVersion": "0.39",
   "width": 1080,
   "height": 1920,
   "safeArea": { "fromTop": 0, "fromRight": 0, "fromBottom": 0, "fromLeft": 0 },
@@ -581,8 +587,8 @@ Only `validateComposition` produces a `ValidatedComposition`, and the other
 packages validate what they are given themselves. `frameToTimeUs`,
 `timeUsToFrame`, and `frameCount` convert between frames and microseconds.
 
-`validateComposition` accepts schema `0.38` only. The Player, the Producer, the
-CLI, and the command bus therefore require a `0.38` document, and none of them
+`validateComposition` accepts schema `0.39` only. The Player, the Producer, the
+CLI, and the command bus therefore require a `0.39` document, and none of them
 upgrades an older one. The validator's verdict on an older document is
 `unsupported-schema-version` at `/schemaVersion`; the command bus reports it as
 its own `invalid-document` error, with that verdict in the details. A host that
@@ -594,8 +600,8 @@ import { migrateComposition } from '@kadrion/schema/migrate';
 
 const migrated = migrateComposition(JSON.parse(text));
 if (migrated.ok) {
-  migrated.composition; // a new, validated 0.38 document; the input is untouched
-  migrated.versions; // ['0.1', …, '0.36', '0.37', '0.38'], or ['0.38'] for a document that was current
+  migrated.composition; // a new, validated 0.39 document; the input is untouched
+  migrated.versions; // ['0.1', …, '0.37', '0.38', '0.39'], or ['0.39'] for a document that was current
 } else {
   migrated.version; // the version the errors belong to, or null when none is known
   for (const error of migrated.errors) console.error(error.code, error.path, error.message);
@@ -697,6 +703,8 @@ if (migrated.ok) {
 - The step from `0.37` changes the version alone: an element's inputs of the
   types `asset` and `time` and the bindings `asset-id` and `cue` are new, and
   no document of `0.37` holds them (D104).
+- The step from `0.38` changes the version alone: a video node in a definition
+  is new, and no document of `0.38` holds one (D104.3).
 - The steps change nothing else: IDs, the order of arrays and of keys, and
   every other value stay as they are.
 - A document without a known `schemaVersion` is refused with
@@ -721,8 +729,8 @@ import {
 
 const loaded = parseComposition(text);
 if (loaded.ok) {
-  loaded.composition; // a new, validated 0.38 document that belongs to the caller
-  loaded.versions; // ['0.1', …, '0.36', '0.37', '0.38'] from 0.1, ['0.38'] when it was current
+  loaded.composition; // a new, validated 0.39 document that belongs to the caller
+  loaded.versions; // ['0.1', …, '0.37', '0.38', '0.39'] from 0.1, ['0.39'] when it was current
 } else if (loaded.stage === 'text') {
   loaded.error.code; // 'not-a-string' or 'invalid-json': no document was reached
 } else {
@@ -737,7 +745,7 @@ if (saved.ok) {
   saved.errors; // the validator's errors: an older document is refused, never migrated
 }
 
-SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37', '0.38']: what this build can carry forward
+SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '0.10', '0.11', '0.12', '0.13', '0.14', '0.15', '0.16', '0.17', '0.18', '0.19', '0.20', '0.21', '0.22', '0.23', '0.24', '0.25', '0.26', '0.27', '0.28', '0.29', '0.30', '0.31', '0.32', '0.33', '0.34', '0.35', '0.36', '0.37', '0.38', '0.39']: what this build can carry forward
 ```
 
 - The text follows the rules of JSON and no others: a byte order mark is
@@ -750,7 +758,7 @@ SUPPORTED_SCHEMA_VERSIONS; // ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', 
 - The list names what can be **migrated**, not what is **accepted**:
   `validateComposition`, and everything built on it, accepts its last version
   only. The validator's message for an earlier document, that this build
-  supports `"0.38"`, speaks of that.
+  supports `"0.39"`, speaks of that.
 
 Loading replaces the document, so a host creates a new command bus for it,
 with a fresh history, and publishes it only after the load succeeded:
@@ -1587,7 +1595,7 @@ node packages/cli/dist/bin.js migrate saved.json --check
   database is the host's loop.
 
   ```text
-  {"event":"versions","versions":["0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","0.10","0.11","0.12","0.13","0.14","0.15","0.16","0.17","0.18","0.19","0.20","0.21","0.22","0.23","0.24","0.25","0.26","0.27","0.28","0.29","0.30","0.31","0.32","0.33","0.34","0.35","0.36","0.37","0.38"]}
+  {"event":"versions","versions":["0.1","0.2","0.3","0.4","0.5","0.6","0.7","0.8","0.9","0.10","0.11","0.12","0.13","0.14","0.15","0.16","0.17","0.18","0.19","0.20","0.21","0.22","0.23","0.24","0.25","0.26","0.27","0.28","0.29","0.30","0.31","0.32","0.33","0.34","0.35","0.36","0.37","0.38","0.39"]}
   {"event":"file","file":"migrated.json"}
   {"event":"done","manifest":null}
   ```

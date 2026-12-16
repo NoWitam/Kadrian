@@ -26,6 +26,7 @@ import { compositionSchema, SCHEMA_VERSION } from './composition-schema.js';
 import { hasCorners, isConvexQuadrilateral, movedCorners } from './corners.js';
 import { MAX_INSTANCE_DEPTH } from './definitions.js';
 import { pointer, type ValidationError } from './errors.js';
+import { MAX_PLACED_VIDEOS, placedVideosOf } from './scenes.js';
 import { instantiateDefinition, MAX_REPEAT_IDS, valuesOf } from './template-fill.js';
 import { speedProblem, type Speed } from './time-map.js';
 import { templateStructure } from './template-structure.js';
@@ -100,6 +101,7 @@ import type { CompositionV034 } from './v0-34/composition-schema.js';
 import type { CompositionV035 } from './v0-35/composition-schema.js';
 import type { CompositionV036 } from './v0-36/composition-schema.js';
 import type { CompositionV037 } from './v0-37/composition-schema.js';
+import type { CompositionV038 } from './v0-38/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -138,6 +140,7 @@ type SceneNodeV034 = CompositionV034['scenes'][number]['nodes'][number];
 type SceneNodeV035 = CompositionV035['scenes'][number]['nodes'][number];
 type SceneNodeV036 = CompositionV036['scenes'][number]['nodes'][number];
 type SceneNodeV037 = CompositionV037['scenes'][number]['nodes'][number];
+type SceneNodeV038 = CompositionV038['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -761,7 +764,8 @@ export function validateSemantics(
     | CompositionV034
     | CompositionV035
     | CompositionV036
-    | CompositionV037,
+    | CompositionV037
+    | CompositionV038,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -832,6 +836,7 @@ export function validateSemantics(
       | SceneNodeV035
       | SceneNodeV036
       | SceneNodeV037
+      | SceneNodeV038
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -1061,6 +1066,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.38' ||
     composition.schemaVersion === '0.37' ||
     composition.schemaVersion === '0.36' ||
     composition.schemaVersion === '0.35' ||
@@ -1079,6 +1085,24 @@ export function validateSemantics(
     composition.schemaVersion === '0.22'
   ) {
     definitionErrors.push(...checkElements(composition, options));
+  }
+  // The videos that the definitions of 0.39 place, counted after instantiation, once the
+  // definitions and the values of the instances hold (D104.3).
+  if (
+    options.instanceValues &&
+    composition.schemaVersion === SCHEMA_VERSION &&
+    definitionErrors.length === 0
+  ) {
+    const placed = placedVideosOf(composition).filter(
+      ({ instances }) => instances.length > 0,
+    ).length;
+    if (placed > MAX_PLACED_VIDEOS) {
+      definitionErrors.push({
+        code: 'placements-exceeded',
+        path: '/scenes',
+        message: `The definitions of the document place ${String(placed)} videos, more than ${String(MAX_PLACED_VIDEOS)} (D104.3).`,
+      });
+    }
   }
 
   // The template section of 0.8 (D58); no earlier document has the field.
@@ -1127,7 +1151,8 @@ function checkDefinitions(
     | CompositionV034
     | CompositionV035
     | CompositionV036
-    | CompositionV037,
+    | CompositionV037
+    | CompositionV038,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1598,7 +1623,8 @@ function checkElements(
     | CompositionV034
     | CompositionV035
     | CompositionV036
-    | CompositionV037,
+    | CompositionV037
+    | CompositionV038,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -2112,6 +2138,7 @@ function checkTemplate(
     | CompositionV035
     | CompositionV036
     | CompositionV037
+    | CompositionV038
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2759,6 +2786,7 @@ function subtreeOf(
     | CompositionV035
     | CompositionV036
     | CompositionV037
+    | CompositionV038
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2865,7 +2893,9 @@ interface Located {
     | SceneNodeV036
     | Extract<SceneNodeV036, { type: 'group' }>['children'][number]
     | SceneNodeV037
-    | Extract<SceneNodeV037, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV037, { type: 'group' }>['children'][number]
+    | SceneNodeV038
+    | Extract<SceneNodeV038, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2911,7 +2941,8 @@ function checkTransitions(
     | CompositionV034
     | CompositionV035
     | CompositionV036
-    | CompositionV037,
+    | CompositionV037
+    | CompositionV038,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

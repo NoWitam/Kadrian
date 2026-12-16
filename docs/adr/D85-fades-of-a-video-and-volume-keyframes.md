@@ -16,6 +16,7 @@
 - Related: D04, D12, D13, D16, D18, D24, D29, D33, D34, D38, D47, D49, D54,
   D56, D66, D67, D76, D82, D83,
   [roadmap of phase six](../roadmap/phase-6.md) PR-74 to PR-78
+- Amended by: PR-134 (D104) on 2026-12-16: the sound of a video a definition places is heard once per placement, by its path, cut to what each instance shows by the rule of D76.5 for a clip of a definition, with its fades and curve in definition time; its entries follow those of the videos of the scenes in the plan (D104.3)
 
 ## Context
 

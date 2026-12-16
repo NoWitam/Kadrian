@@ -11,7 +11,7 @@
  * given as bytes or the node's next inactive frame. A Producer never sends a
  * bitmap, so the tree it renders is the tree of D50.4.
  */
-import type { CompositionState } from '@kadrion/runtime';
+import type { CompositionState, NodeState } from '@kadrion/runtime';
 
 import { RenderError } from './errors.js';
 import { base64 } from './load.js';
@@ -112,18 +112,35 @@ function asTag(element: HTMLElement, tag: 'img' | 'canvas'): HTMLElement {
 }
 
 /**
+ * The IDs of the video nodes of `state` that show a frame: active, and inside
+ * no inactive instance (D104.3). An inactive instance shows nothing, and its
+ * nodes, evaluated at the nearest instant of its lifetime, ask for no frame,
+ * as the Producer decodes none for them; the lifetime of a group is not
+ * consulted, as before (D42.3, D50.4).
+ */
+function shownVideos(state: CompositionState): ReadonlySet<string> {
+  const shown = new Set<string>();
+  const visit = (node: NodeState): void => {
+    if (node.type === 'video' && node.active) shown.add(node.id);
+    else if (node.type === 'group') node.children.forEach(visit);
+    else if (node.type === 'instance' && node.active) node.nodes.forEach(visit);
+  };
+  for (const scene of state.scenes) scene.nodes.forEach(visit);
+  return shown;
+}
+
+/**
  * Writes the supplied frames into the video nodes of the tree that
  * `mountComposition` built, for the instant of `state`: every active video node
- * must have exactly one frame and gets it as the source of its image; every
- * inactive one must have none and loses its source. The tree and the frames are
- * checked first; a problem throws a `RenderError` before anything is written.
+ * outside an inactive instance must have exactly one frame and gets it as the
+ * source of its image; every other one must have none and loses its source.
+ * The tree and the frames are checked first; a problem throws a `RenderError`
+ * before anything is written.
  */
 export function applyVideoFrames(root: Element, state: CompositionState, frames: unknown): void {
   const urls = framesByNode(frames);
   const videos = mountedNodes(root, state).filter(({ state: node }) => node.type === 'video');
-  const active = new Set(
-    videos.filter(({ state: node }) => node.active).map(({ state: node }) => node.id),
-  );
+  const active = shownVideos(state);
   const missing = [...active].filter((nodeId) => !urls.has(nodeId));
   const extra = [...urls.keys()].filter((nodeId) => !active.has(nodeId));
   if (missing.length > 0 || extra.length > 0) {

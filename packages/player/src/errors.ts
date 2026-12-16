@@ -45,7 +45,9 @@ export type PlayerErrorCode =
   /**
    * A video the Player cannot read or decode in this window: not a file of D79.2 (H.264,
    * 8-bit 4:2:0, progressive, BT.601 or BT.709, in MP4, QuickTime, or Matroska), whose
-   * reasons of D79.4 are the details, or no WebCodecs decoder for it (D51.3, D51.4).
+   * reasons of D79.4 are the details, or no WebCodecs decoder for it (D51.3, D51.4). Until
+   * PR-135, also a document with a video in a definition, which this Player does not show
+   * yet: the details name each placement by its path (D104.3).
    */
   | 'video-unsupported'
   /**

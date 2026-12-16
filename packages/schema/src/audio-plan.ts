@@ -51,7 +51,7 @@ export interface AudioPlanVolumeKey {
 export interface AudioPlanEntry {
   /** `clip` for an audio clip of the composition or of a scene, `video` for the sound of a video node. */
   readonly kind: 'clip' | 'video';
-  /** The ID of the clip, or of the video node. */
+  /** The ID of the clip, or of the video node; inside an instance its path (D76.3, D104.3). */
   readonly id: string;
   readonly assetId: string;
   /** Composition time of the first instant heard, before the end of what holds it. */
@@ -95,8 +95,10 @@ export interface AudioPlanEntry {
 /**
  * What is heard of a composition: its entries — the composition's clips, then
  * the clips of each scene, then the clips of the definitions its instances
- * place (D76), then the videos — each in document order. The ID of a clip of a
- * definition is its path through the instances that place it (D76.3).
+ * place (D76), then the videos of the scenes, then the videos the definitions
+ * place, once per placement (D104.3) — each in document order. The ID of a
+ * clip or a video of a definition is its path through the instances that place
+ * it (D76.3).
  */
 export interface AudioPlan {
   readonly durationUs: number;
@@ -113,11 +115,14 @@ function cutEnd(startUs: number, durationUs: number, limitUs: number): number {
   return startUs + Math.min(durationUs, limitUs - startUs);
 }
 
-/** The video nodes of a scene with the lifetime of their group, if they have one. */
+/** The group around a video node, whose lifetime cuts its sound (D42.4). */
+type GroupSpan = Pick<SceneNode, 'startUs' | 'durationUs'>;
+
+/** The video nodes of a scene or a definition with the lifetime of their group, if they have one. */
 function videosOf(
-  nodes: readonly SceneNode[],
-): { readonly node: VideoNode; readonly group: SceneNode | null }[] {
-  const found: { node: VideoNode; group: SceneNode | null }[] = [];
+  nodes: readonly (SceneNode | DefinitionNode)[],
+): { readonly node: VideoNode; readonly group: GroupSpan | null }[] {
+  const found: { node: VideoNode; group: GroupSpan | null }[] = [];
   for (const node of nodes) {
     if (node.type === 'video') found.push({ node, group: null });
     else if (node.type === 'group') {
@@ -205,6 +210,54 @@ export function heardSourceRange(entry: AudioPlanEntry): TimeRange {
 }
 
 /**
+ * The entry of the sound of a video node heard as `hearing` hears the time of
+ * its holder (D52.4, D85.1): a scene's, from its start and cut to it, or a
+ * definition's, through an instance (D104.3). It is heard only while its group
+ * is active too (D42.4), from the source time its node shows at that instant
+ * (D49.5); a fade-in only when it is heard from its start, and its fade-out
+ * keeps its place. `null` when it is not heard: at volume 0, frozen (D82.3),
+ * or outside what is heard.
+ */
+function videoEntry(
+  node: VideoNode,
+  group: GroupSpan | null,
+  hearing: Hearing,
+): AudioPlanEntry | null {
+  // A freeze frame is not heard, whatever its volume (D82.3).
+  if (node.volume === 0 || node.speed.num === 0) return null;
+  let startUs = Math.max(node.startUs, hearing.fromUs);
+  let endUs = cutEnd(node.startUs, node.durationUs, hearing.toUs);
+  if (group !== null) {
+    startUs = Math.max(startUs, group.startUs);
+    endUs = Math.min(endUs, cutEnd(group.startUs, group.durationUs, hearing.toUs));
+  }
+  if (startUs >= endUs) return null;
+  const durationUs = endUs - startUs;
+  // Heard from its group's start, a video has no fade-in; its fade-out keeps its place (D85.1).
+  const cutUs = startUs - node.startUs;
+  const offset = hearing.offsetUs;
+  const map = composedMap(node, offset);
+  return {
+    kind: 'video',
+    id: node.id,
+    assetId: node.assetId,
+    startUs: offset + startUs,
+    durationUs,
+    // Within the node's lifetime, so a source time the schema keeps safe (D50.2, D82.1).
+    sourceStartUs:
+      map === null
+        ? node.sourceStartUs + (startUs - node.startUs)
+        : sourceTimeOfMap(map, offset + startUs),
+    ...(map === null ? {} : { map }),
+    volume: node.volume,
+    lifetimeUs: node.durationUs - cutUs,
+    fadeInUs: cutUs === 0 ? node.fadeInUs : 0,
+    fadeOutUs: Math.min(node.fadeOutUs, node.durationUs - cutUs),
+    ...volumeKeysOf(node, offset),
+  };
+}
+
+/**
  * Where a definition is heard (D65.4, D76): the composition time of its time 0,
  * which may lie before the composition starts, and the part of its time an
  * instance shows, `[fromUs, toUs)`, already cut to whatever holds the
@@ -232,6 +285,7 @@ function definitionEntries(
   nodes: readonly (SceneNode | DefinitionNode)[],
   hearing: Hearing,
   entries: AudioPlanEntry[],
+  videos: AudioPlanEntry[],
 ): void {
   for (const node of nodes) {
     if (node.type !== 'instance') continue;
@@ -273,7 +327,12 @@ function definitionEntries(
         ...volumeKeysOf(clip, inner.offsetUs),
       });
     }
-    definitionEntries(composition, definition.nodes, inner, entries);
+    // The sound of each video it places, heard once per placement, by its path (D104.3).
+    for (const { node: video, group } of videosOf(definition.nodes)) {
+      const entry = videoEntry(video, group, inner);
+      if (entry !== null) videos.push(entry);
+    }
+    definitionEntries(composition, definition.nodes, inner, entries, videos);
   }
 }
 
@@ -286,7 +345,9 @@ function definitionEntries(
  * the scene's start (D49.3). The sound of a video in a group is heard only while
  * the group is active too (D42.4), from the source time its node shows at that
  * instant (D49.5). A sound at another speed or reversed carries its clip's map
- * in composition time (D82.6); a frozen video is not heard (D82.3). A video's
+ * in composition time (D82.6); a frozen video is not heard (D82.3). A video a
+ * definition places is heard as a clip of the definition is, cut to what each
+ * instance shows (D76, D104.3). A video's
  * fades are counted in its node's lifetime, a fade-in only when it is heard
  * from its start (D85.1), and a sound's volume curve is carried in composition
  * time; a curve that is 0 everywhere keeps its sound in the plan (D85.3).
@@ -306,7 +367,9 @@ export function audioPlan(composition: ValidatedComposition): AudioPlan {
       if (entry !== null) entries.push(entry);
     }
   });
-  // The clips of the definitions the instances of each scene place (D76).
+  // The clips of the definitions the instances of each scene place (D76), and the
+  // sounds of the videos they place, which follow the videos of the scenes (D104.3).
+  const placed: AudioPlanEntry[] = [];
   composition.scenes.forEach((scene, index) => {
     const offsetUs = placements[index]?.startUs ?? 0;
     definitionEntries(
@@ -314,44 +377,17 @@ export function audioPlan(composition: ValidatedComposition): AudioPlan {
       scene.nodes,
       { offsetUs, fromUs: 0, toUs: scene.durationUs },
       entries,
+      placed,
     );
   });
   composition.scenes.forEach((scene, index) => {
-    const offset = placements[index]?.startUs ?? 0;
-    const limit = scene.durationUs;
+    const offsetUs = placements[index]?.startUs ?? 0;
+    const hearing: Hearing = { offsetUs, fromUs: 0, toUs: scene.durationUs };
     for (const { node, group } of videosOf(scene.nodes)) {
-      // A freeze frame is not heard, whatever its volume (D82.3).
-      if (node.volume === 0 || node.speed.num === 0) continue;
-      let startUs = node.startUs;
-      let endUs = cutEnd(node.startUs, node.durationUs, limit);
-      if (group !== null) {
-        startUs = Math.max(startUs, group.startUs);
-        endUs = Math.min(endUs, cutEnd(group.startUs, group.durationUs, limit));
-      }
-      if (startUs >= endUs) continue;
-      const durationUs = endUs - startUs;
-      // Heard from its group's start, a video has no fade-in; its fade-out keeps its place (D85.1).
-      const cutUs = startUs - node.startUs;
-      const map = composedMap(node, offset);
-      entries.push({
-        kind: 'video',
-        id: node.id,
-        assetId: node.assetId,
-        startUs: offset + startUs,
-        durationUs,
-        // Within the node's lifetime, so a source time the schema keeps safe (D50.2, D82.1).
-        sourceStartUs:
-          map === null
-            ? node.sourceStartUs + (startUs - node.startUs)
-            : sourceTimeOfMap(map, offset + startUs),
-        ...(map === null ? {} : { map }),
-        volume: node.volume,
-        lifetimeUs: node.durationUs - cutUs,
-        fadeInUs: cutUs === 0 ? node.fadeInUs : 0,
-        fadeOutUs: Math.min(node.fadeOutUs, node.durationUs - cutUs),
-        ...volumeKeysOf(node, offset),
-      });
+      const entry = videoEntry(node, group, hearing);
+      if (entry !== null) entries.push(entry);
     }
   });
+  entries.push(...placed);
   return { durationUs: end, entries };
 }

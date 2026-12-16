@@ -719,10 +719,7 @@ interface ExpectedInstanceNode extends ExpectedTransform {
   readonly blendMode: ExpectedBlendMode;
 }
 
-type ExpectedDefinitionNode = Exclude<
-  ExpectedSceneNode,
-  ExpectedVideoNode | ExpectedCustomHtmlNode
->;
+type ExpectedDefinitionNode = Exclude<ExpectedSceneNode, ExpectedCustomHtmlNode>;
 
 interface ExpectedAsset {
   readonly id: string;
@@ -990,7 +987,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.38';
+  readonly schemaVersion: '0.39';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

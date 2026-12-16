@@ -1,0 +1,528 @@
+{
+  "schemaVersion": "0.38",
+  "width": 640,
+  "height": 360,
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
+  "clear": "white",
+  "fps": 30,
+  "durationUs": 3000000,
+  "assets": [
+    {
+      "id": "asset-image",
+      "type": "image",
+      "contentHash": "sha256:9b0906ce8964add6530e7f7ab5058cc1e7c588b1b4dd88729637b72186556da2"
+    },
+    {
+      "id": "asset-photo-b",
+      "type": "image",
+      "contentHash": "sha256:dd7316d88023d40c1d021f7014e101b2d47facf93f390d30f7d6eb2c6f752211"
+    },
+    {
+      "id": "asset-photo-c",
+      "type": "image",
+      "contentHash": "sha256:b2f227262da1d3d01141ea55da48c27c64b95d43c95eb11fc79be6e098dbb30c"
+    },
+    {
+      "id": "asset-audio",
+      "type": "audio",
+      "contentHash": "sha256:a383506e57b39f51b8952cff8a82f2a058e4d07b8c970068b8af84f72d058f97"
+    },
+    {
+      "id": "asset-tone-b",
+      "type": "audio",
+      "contentHash": "sha256:b3b7e9279186cf0ff1b24fc1419d3b377beb7142b201b70bbb06411120a4aa32"
+    },
+    {
+      "id": "asset-tone-c",
+      "type": "audio",
+      "contentHash": "sha256:ce39e119b4a73317dddaf0e909bd0855e43b4c3fefc15404094c65009ec5666c"
+    },
+    {
+      "id": "asset-font",
+      "type": "font",
+      "contentHash": "sha256:8b9741fd276dd775769286861ad4ff14d651a01aee1fb927cb5a784d3872a4a4"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-cards",
+      "durationUs": 3000000,
+      "nodes": [
+        {
+          "id": "node-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "color": "#101828",
+          "animations": []
+        },
+        {
+          "id": "card-a",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 10,
+            "y": 30
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "card",
+          "inputs": [],
+          "sourceStartUs": 0,
+          "width": 200,
+          "height": 300,
+          "fit": "contain",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-b",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 220,
+            "y": 30
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "card",
+          "inputs": [
+            {
+              "inputId": "cue",
+              "type": "time",
+              "value": 500000
+            },
+            {
+              "inputId": "photo",
+              "type": "asset",
+              "value": "asset-photo-b"
+            },
+            {
+              "inputId": "sound",
+              "type": "asset",
+              "value": "asset-tone-b"
+            }
+          ],
+          "sourceStartUs": 0,
+          "width": 200,
+          "height": 300,
+          "fit": "contain",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-c",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 2800000,
+          "position": {
+            "x": 430,
+            "y": 30
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "card",
+          "inputs": [
+            {
+              "inputId": "cue",
+              "type": "time",
+              "value": 1700000
+            },
+            {
+              "inputId": "photo",
+              "type": "asset",
+              "value": "asset-photo-c"
+            },
+            {
+              "inputId": "sound",
+              "type": "asset",
+              "value": "asset-tone-c"
+            }
+          ],
+          "sourceStartUs": 200000,
+          "width": 200,
+          "height": 300,
+          "fit": "contain",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "effects": []
+    }
+  ],
+  "clips": [],
+  "transitions": [],
+  "definitions": [
+    {
+      "id": "card",
+      "sourceHash": "",
+      "width": 200,
+      "height": 300,
+      "durationUs": 3000000,
+      "nodes": [
+        {
+          "id": "card-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "color": "#344054",
+          "animations": []
+        },
+        {
+          "id": "card-photo",
+          "type": "image",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 36,
+            "y": 24
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "assetId": "asset-image",
+          "width": 128,
+          "height": 128,
+          "fit": "contain",
+          "focus": {
+            "x": 500,
+            "y": 500
+          },
+          "crop": {
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          },
+          "cornerRadius": 0,
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-title",
+          "type": "text",
+          "startUs": 1000000,
+          "durationUs": 1000000,
+          "position": {
+            "x": 20,
+            "y": 180
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [
+            {
+              "id": "card-title-fade",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "timeUs": 1000000,
+                  "value": 0,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                },
+                {
+                  "timeUs": 1300000,
+                  "value": 1,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "Kadrion",
+          "number": {
+            "kind": "none"
+          },
+          "fontAssetId": "asset-font",
+          "fontSize": 32,
+          "frame": {
+            "kind": "none"
+          },
+          "color": "#ffffff",
+          "style": {
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "none"
+            },
+            "box": {
+              "kind": "none"
+            },
+            "align": "left",
+            "verticalAlign": "top"
+          },
+          "textAnimations": [],
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      ],
+      "clips": [
+        {
+          "id": "card-sound",
+          "type": "audio",
+          "assetId": "asset-audio",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "sourceStartUs": 0,
+          "sourceStartRemainder": 0,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "reverse": false,
+          "volume": 0.5,
+          "fadeInUs": 100000,
+          "fadeOutUs": 100000,
+          "animations": []
+        }
+      ],
+      "transitions": [],
+      "template": {
+        "inputs": [
+          {
+            "id": "photo",
+            "type": "asset",
+            "assetType": "image",
+            "default": "asset-image"
+          },
+          {
+            "id": "sound",
+            "type": "asset",
+            "assetType": "audio",
+            "default": "asset-audio"
+          },
+          {
+            "id": "cue",
+            "type": "time",
+            "default": 1000000
+          }
+        ],
+        "bindings": [
+          {
+            "id": "card-photo-asset",
+            "kind": "asset-id",
+            "targetId": "card-photo",
+            "slot": "asset",
+            "inputId": "photo"
+          },
+          {
+            "id": "card-sound-asset",
+            "kind": "asset-id",
+            "targetId": "card-sound",
+            "slot": "asset",
+            "inputId": "sound"
+          },
+          {
+            "id": "card-title-cue",
+            "kind": "cue",
+            "nodeId": "card-title",
+            "inputId": "cue"
+          }
+        ],
+        "conditions": [],
+        "repeats": []
+      }
+    }
+  ],
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
+}

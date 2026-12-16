@@ -1560,6 +1560,19 @@ out (D104.10).
   that starts inside an instance writes the frames of a full render; a
   document without a video in a definition writes the frames, sound, and
   manifests of `v0.21.0` but for the three fields of D42.
+  Status: done in this branch. Schema `0.39` with the step from `0.38`, the
+  frozen `v0-38`, a compatibility corpus of `0.39` with an entry for every
+  saved document of `0.38`, and `comparison` (four cards of one element of
+  two videos) with 4 golden frames and
+  `tests/pinned/comparison.pinned.test.ts`, so `REQUIRED_PINNED_FILES` and
+  the Q14 artifact list grow by it. In the pinned container every existing
+  golden PNG file keeps its bytes, the 27 golden manifests change in the
+  three fields of D42 alone, each card is 0 differing pixels from its nodes
+  placed directly at 5 times and writes the same MP4, a range job from
+  inside an instance writes the frames of a full render, and parity is 0
+  differing pixels in the reference, video, and alpha records; the runtime
+  build is `sha256:3f85c4a8…`. The Player refuses a video in a definition
+  until PR-135. The details are in the implementation notes of D104.
 - **PR-135** (E4, D104.3): the Player's sought frames and streams keyed by
   path, the planes of the cache still by content hash, the refusal of
   PR-134 replaced. A parity record of the comparison composition. Acceptance:

@@ -6,7 +6,10 @@
   owner answers otherwise). PR-132 measured on 2026-12-16: the stop condition
   of D104.10 is not met, and the bounds of question 2 are proposed from its
   numbers (Implementation notes of PR-132). PR-133 brings 104.1 and 104.2
-  into force in schema `0.38` (Implementation notes of PR-133)
+  into force in schema `0.38` (Implementation notes of PR-133). PR-134
+  brings 104.3 into force in schema `0.39` in the Producer, the Player
+  refusing a video in a definition until PR-135 (Implementation notes of
+  PR-134)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -707,6 +710,90 @@ records. The runtime build is
 `sha256:e10e08eb75f0943ea628edf05d375afa2ac26f20567fb543fc0949d07a2dd020`
 (622 942 bytes); the Player's dist tree
 `sha256:f101027068e23f03204f76d8f0887e57e75e89cfbfdbd7f97c594d45217e031d`.
+
+## Implementation notes (PR-134)
+
+PR-134 is E3: 104.3 in schema `0.39`, with the step from `0.38` (the version
+alone: no document of `0.38` holds a video node in a definition) and the
+frozen `v0-38` schema. What it decided where the text above leaves room:
+
+- **One walk.** `placedVideos` in `scenes.ts` walks the scenes, their
+  groups, and their instances at any depth, and instantiates (D77) only the
+  instances of a definition that holds a video, itself, in a group, or
+  through its own instances; so a document without a video in a definition
+  gives what it gave before. Each entry is the node of the instantiated
+  definition (its ID the path), the instances around it outermost first,
+  `offsetUs`, and `shown`: the part of the definition's time the scene
+  shows, cut at every level. `videosInDefinitions` keeps those an instance
+  places. The Producer (`videoNodes`, `prepareVideos`, the frame loop), the
+  audio plan, the bound, and the Player's refusal read it.
+- **Which placement shows a frame.** A placed video shows a frame while its
+  scene, every instance around it, and its own lifetime contain the time
+  (`videoSceneTimeUs`), at the time of its holder `t + offsetUs`. The runtime
+  evaluates the nodes of an inactive instance at the nearest instant of its
+  lifetime (D76), so a video node there can be active in the state though
+  nothing of the instance is shown. `applyVideoFrames` of
+  `@kadrion/renderer-dom` therefore asks a frame of an active video node
+  outside an inactive instance alone (50.4), and the Producer decodes none
+  for the others; the lifetime of a group is still not consulted (D42.3). A
+  test of `renderer-dom` checks that the two sets are one at every golden
+  time and around every edge of the comparison.
+- **The sampled range.** `placedVideoSourceRange` cuts the node's lifetime
+  to `shown` and maps it by the time map (`clipSourceRangeWithin` in
+  `time-map.ts`, exact in `BigInt`); for a video of a scene it is
+  `sampledSourceRange` as before. The error names the path.
+- **The sound.** A video of a scene and a placed video share one entry
+  function; the placed entries follow those of the videos of the scenes, in
+  the order of the scenes and instances. As for a clip of a definition
+  (76.5), `lifetimeUs` is what is left of the node from where it is heard,
+  and the fade-in is kept only when it is heard from its start.
+- **The bound.** `placements-exceeded` is judged in `validateSemantics`
+  after the definitions and the values of the instances hold, for `0.39`
+  alone, at `/scenes`, with the count and the maximum. An instance that its
+  scene never shows (one that starts at or after the scene's end) places
+  nothing and counts nothing.
+- **The manifest versions stay.** `MANIFEST_VERSION` 3 and
+  `EXPORT_MANIFEST_VERSION` 7 do not change: the `video` manifest lists its
+  sources by asset, and a sound of the mix is named by its `id`, which holds
+  the path (`cmp-d/cmp-right-fast`). A test of the Producer states it.
+- **The Player.** `video-unsupported` with one detail per placement,
+  `<path>: in a definition`, before any asset is asked for, on a load and on
+  an update.
+- **Found on the way.** Since `0.21` the group of a definition could hold a
+  video node, as a scene's group can; validation accepted such a document,
+  the Producer never decoded the node, and the step from `0.35` to `0.36`
+  gave it no `alpha`, so such a document of `0.35` is refused by the
+  migration. From `0.39` such a video is placed as any other; the older
+  steps are not changed (D35), and no corpus document holds one.
+- **The comparison composition.** `comparison` (3 s, 640x360): one element
+  of a left and a right video, the left one cut out by an alpha video and
+  the right one at speed 2 with sound behind boolean inputs, placed four
+  times with other assets, labels, and times, so 8 placed videos. The MP4
+  presets never upscale (D07), so its MP4 checks place a card, and the whole
+  composition for the range job, on a canvas of 1280x720 over the
+  definition's own background.
+
+Measured in the pinned container (the image of D26.2, Chromium
+153.0.8010.12) on 2026-12-16, with the affected pinned files alone
+(`comparison`, `element-media`, `nested`, `speed`, `parity`, `goldens`,
+`alpha`, `player-video`, `video`, `audio`, `producer`), not the whole suite:
+every existing golden PNG file keeps its bytes (132 of 132); the 27 golden
+manifests change in the three fields of D42 alone; the 4 golden frames of
+`comparison` are new. Each of the four cards is 0 differing pixels from its
+definition instantiated and placed directly, at 5 times each; the MP4 of
+each card, as an instance and placed directly, is the same file by its
+SHA-256; a range job from 1.5 s writes the frames of a full render (45 of
+90); parity is 0 differing pixels in the reference, video, and alpha
+records. The runtime build is
+`sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc`
+(626 882 bytes); the Player's dist tree
+`sha256:0e798fc3f8957497128dc166fe0872bc7ce47c60b8c4d55ad6f0eaec83e31a8e`.
+The measurement of PR-132 (`placements-probe`) was run again: its rows of
+the fixture (1, 4, 16, 32 placements) and of the host clip at 1 and 4 are
+within 8 % of PR-132's in the time of a frame, none of them slower, and
+Chromium crashed at 16 placements of the clip
+with the container's disk all but full, so that row and the rest of the run
+are not measured again here.
 
 ## Questions for the owner, with recommendations
 

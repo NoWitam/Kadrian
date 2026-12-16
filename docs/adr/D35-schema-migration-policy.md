@@ -41,6 +41,7 @@
 - Amended by: PR-107 (D96) on 2026-11-29: the step from `0.33` to `0.34`, which replaces every `dash` array `a` of a shape's stroke with `{ "unit": "permille", "lengths": a }`, and the frozen `0.33` schema (PR-108); the step from `0.34` to `0.35`, which writes `heads` of two `{ "kind": "none" }` after the `join` of every shape's stroke, and the frozen `0.34` schema (PR-109) (D96.1, D96.3)
 - Amended by: PR-115 (D99) on 2026-12-04: the step from `0.35` to `0.36`, which writes `alpha: { "kind": "none" }` after the `assetId` of every video node, in scenes and groups, and the frozen `0.35` schema (D99.1)
 - Amended by: PR-133 (D104) on 2026-12-16: the step from `0.37` to `0.38`, which changes the version alone (no document of `0.37` holds an input of the type `asset` or `time`, or a binding `asset-id` or `cue`), and the frozen `0.37` schema (D104.1, D104.2)
+- Amended by: PR-134 (D104) on 2026-12-16: the step from `0.38` to `0.39`, which changes the version alone (no document of `0.38` holds a video node in a definition), and the frozen `0.38` schema (D104.3)
 - Related: D02, D16, D17, D24,
   [specification](../spike/vertical-spike.md) §11 and open question Q16,
   [spike report](../spike/report.md)
