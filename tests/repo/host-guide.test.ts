@@ -26,7 +26,7 @@ describe('the host guide (PR-43)', () => {
 
   it('names an ADR in every task, and every ADR it links is accepted', () => {
     const sections = guide.split(/^## \d+\. /m).slice(1);
-    expect(sections).toHaveLength(17);
+    expect(sections).toHaveLength(18);
     for (const section of sections) {
       expect(section, section.split('\n')[0]).toContain('**Authority:**');
     }

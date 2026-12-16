@@ -150,7 +150,14 @@ export type EditorErrorCode =
    * inputs of its definition, or whose instantiation is no valid definition;
    * `details` name the instances, sorted (D77).
    */
-  | 'instance-inputs-mismatch';
+  | 'instance-inputs-mismatch'
+  /**
+   * The definitions of the document would place more videos than
+   * `MAX_PLACED_VIDEOS`, or more Custom HTML elements than
+   * `MAX_PLACED_CUSTOM_HTML`; `details` state each count and its maximum
+   * (D104.3, D104.4, D104.6).
+   */
+  | 'placements-exceeded';
 
 /**
  * A typed failure of the command bus (D30.8). Check `code` instead of

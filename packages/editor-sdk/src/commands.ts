@@ -4635,7 +4635,7 @@ export const addDefinitionArgumentsSchema: AddDefinitionArgumentsSchema = deepFr
     definition: {
       type: 'object',
       description:
-        'The complete definition as the document stores it: its ID, width, height, durationUs, nodes, clips, and transitions, every ID of it unused in the document, every time in it definition time.',
+        'The complete definition as the document stores it: its ID, width, height, durationUs, nodes, clips, transitions, and template, every ID of it unused in the document, every time in it definition time.',
     },
   },
   required: ['index', 'definition'],
@@ -4713,7 +4713,7 @@ export const setInstanceInputArgumentsSchema: SetInstanceInputArgumentsSchema = 
     input: {
       type: 'object',
       description:
-        "The value as the instance stores it: { inputId, type, value }, the inputId and type of an input of the instance's definition; a list value is an array of items, each an array of { key, type, value } in the order of the list's fields.",
+        "The value as the instance stores it: { inputId, type, value }, the inputId and type of an input of the instance's definition; a list value is an array of items, each an array of { key, type, value } in the order of the list's fields; an asset value is an asset's ID, and a time value a time of the instance's holder.",
     },
   },
   required: ['instanceId', 'input'],
@@ -4791,7 +4791,7 @@ export const setCustomHtmlArgumentsSchema: SetCustomHtmlArgumentsSchema = deepFr
     parameters: {
       type: 'array',
       description:
-        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb), or list with a value of items, each an array of {key, type, value} fields of those four types, every item with the fields of the first; an empty list for none.',
+        'The parameters of the element, sorted by key, each {key, type, value} with type text, number, boolean, or color (lowercase #rrggbb), asset with the ID of an image, svg, or data asset, or list with a value of items, each an array of {key, type, value} fields of the first four types, every item with the fields of the first; an empty list for none.',
       items: { type: 'object', description: 'One parameter, as the document stores it.' },
     },
   },
@@ -4811,7 +4811,7 @@ export const addNodeArgumentsSchema: AddNodeArgumentsSchema = deepFreeze({
     parentId: {
       type: 'string',
       description:
-        'The ID of the scene, or of a group, whose list receives the node. A group takes image, text, video, and shape nodes only.',
+        'The ID of the scene, the definition, or the group whose list receives the node. A group takes image, text, video, and shape nodes only.',
       minLength: 1,
     },
     index: {

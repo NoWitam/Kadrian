@@ -1,0 +1,1115 @@
+{
+  "schemaVersion": "0.40",
+  "width": 1280,
+  "height": 720,
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
+  "clear": "white",
+  "fps": 30,
+  "durationUs": 3000000,
+  "assets": [
+    {
+      "id": "asset-video",
+      "type": "video",
+      "contentHash": "sha256:2defeadc24e956a808f058058c9ae10e4fad87d05b33be9b9d5ea6da2b45d1e0"
+    },
+    {
+      "id": "asset-video-alpha",
+      "type": "video",
+      "contentHash": "sha256:3539a8abbf9f2125a903c7f2dbd5c797f088e61617f07db6d992f1b591c93363"
+    },
+    {
+      "id": "asset-font-proportional",
+      "type": "font",
+      "contentHash": "sha256:4a209658a3a8cde1b117a955ab340c3b57548d94b0c65dd25949fc9a54312de1"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-media",
+      "durationUs": 3000000,
+      "nodes": [
+        {
+          "id": "media-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "color": "#101828",
+          "animations": []
+        },
+        {
+          "id": "card-left",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 72,
+            "y": 40
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "media-card",
+          "inputs": [
+            {
+              "inputId": "cue",
+              "type": "time",
+              "value": 800000
+            }
+          ],
+          "sourceStartUs": 0,
+          "width": 552,
+          "height": 420,
+          "fit": "contain",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-right",
+          "type": "instance",
+          "startUs": 500000,
+          "durationUs": 2500000,
+          "position": {
+            "x": 656,
+            "y": 40
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "media-card",
+          "inputs": [
+            {
+              "inputId": "clip",
+              "type": "asset",
+              "value": "asset-video-alpha"
+            },
+            {
+              "inputId": "cue",
+              "type": "time",
+              "value": 1900000
+            },
+            {
+              "inputId": "envelope",
+              "type": "list",
+              "value": [
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.1
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.3
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 1000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.2
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 1250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.7
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 1500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 1
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 1750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.6
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 2000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.3
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 2250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.9
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 2500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.8
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 2750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.4
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 3000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.2
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 3250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.5
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 3500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.1
+                  }
+                ]
+              ]
+            }
+          ],
+          "sourceStartUs": 0,
+          "width": 552,
+          "height": 420,
+          "fit": "contain",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "spoken",
+          "type": "captions",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 40,
+            "y": 520
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "fontAssetId": "asset-font-proportional",
+          "width": 1200,
+          "height": 160,
+          "style": {
+            "fontSize": 48,
+            "lineHeight": 60,
+            "color": "#ffffff",
+            "highlight": {
+              "color": "#ffd400",
+              "scale": 1,
+              "tracks": [],
+              "underline": {
+                "kind": "none"
+              },
+              "box": {
+                "kind": "none"
+              },
+              "stroke": {
+                "kind": "none"
+              },
+              "shadow": {
+                "kind": "none"
+              }
+            },
+            "align": "center",
+            "verticalAlign": "bottom",
+            "maxLineLength": 1000,
+            "maxLines": 1,
+            "lineBreak": "width",
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "drop",
+              "color": "#000000",
+              "opacity": 0.5,
+              "offset": {
+                "x": 0,
+                "y": 2
+              },
+              "blur": 1
+            },
+            "box": {
+              "kind": "none"
+            },
+            "pageIn": {
+              "kind": "none"
+            },
+            "pageOut": {
+              "kind": "none"
+            }
+          },
+          "words": [
+            {
+              "text": "Kadrion",
+              "startUs": 0,
+              "durationUs": 400000,
+              "pageStart": false
+            },
+            {
+              "text": "cards",
+              "startUs": 400000,
+              "durationUs": 400000,
+              "pageStart": false
+            },
+            {
+              "text": "show",
+              "startUs": 800000,
+              "durationUs": 400000,
+              "pageStart": false
+            },
+            {
+              "text": "the",
+              "startUs": 1200000,
+              "durationUs": 300000,
+              "pageStart": false
+            },
+            {
+              "text": "word",
+              "startUs": 1500000,
+              "durationUs": 400000,
+              "pageStart": false
+            },
+            {
+              "text": "now",
+              "startUs": 1900000,
+              "durationUs": 500000,
+              "pageStart": false
+            }
+          ],
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "effects": []
+    }
+  ],
+  "clips": [],
+  "transitions": [],
+  "definitions": [
+    {
+      "id": "media-card",
+      "sourceHash": "",
+      "width": 552,
+      "height": 420,
+      "durationUs": 3000000,
+      "nodes": [
+        {
+          "id": "card-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "color": "#344054",
+          "animations": []
+        },
+        {
+          "id": "card-video",
+          "type": "video",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 20,
+            "y": 20
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "assetId": "asset-video",
+          "alpha": {
+            "kind": "none"
+          },
+          "sourceStartUs": 0,
+          "sourceStartRemainder": 0,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "reverse": false,
+          "width": 512,
+          "height": 288,
+          "fit": "fill",
+          "focus": {
+            "x": 500,
+            "y": 500
+          },
+          "crop": {
+            "top": 0,
+            "right": 0,
+            "bottom": 0,
+            "left": 0
+          },
+          "cornerRadius": 0,
+          "volume": 0,
+          "fadeInUs": 0,
+          "fadeOutUs": 0,
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-title",
+          "type": "text",
+          "startUs": 1000000,
+          "durationUs": 1500000,
+          "position": {
+            "x": 20,
+            "y": 318
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [
+            {
+              "id": "card-title-fade",
+              "property": "opacity",
+              "keyframes": [
+                {
+                  "timeUs": 1000000,
+                  "value": 0,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                },
+                {
+                  "timeUs": 1250000,
+                  "value": 1,
+                  "easing": {
+                    "kind": "linear"
+                  }
+                }
+              ]
+            }
+          ],
+          "text": "on cue",
+          "number": {
+            "kind": "none"
+          },
+          "fontAssetId": "asset-font-proportional",
+          "fontSize": 28,
+          "frame": {
+            "kind": "none"
+          },
+          "color": "#ffffff",
+          "style": {
+            "stroke": {
+              "kind": "none"
+            },
+            "shadow": {
+              "kind": "none"
+            },
+            "box": {
+              "kind": "none"
+            },
+            "align": "left",
+            "verticalAlign": "top"
+          },
+          "textAnimations": [],
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "card-level",
+          "type": "custom-html",
+          "startUs": 0,
+          "durationUs": 3000000,
+          "position": {
+            "x": 20,
+            "y": 360
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 512,
+          "height": 60,
+          "html": "<style>html,body{margin:0;height:100%;background:#1d2939}#level{position:absolute;left:0;top:12px;height:36px;width:0;background:#12b76a}</style><div id=\"level\"></div><script>(function(){var k=window.kadrion,samples=k.parameters.envelope;function level(us){var value=0;for(var i=0;i<samples.length;i+=1){var a=samples[i],b=samples[i+1];if(a.timeUs>us)break;value=b===undefined?a.level:a.level+(b.level-a.level)*Math.min(1,(us-a.timeUs)/(b.timeUs-a.timeUs))}return value}function draw(t){document.getElementById(\"level\").style.width=String(Math.round(level(t*1000)*512))+\"px\";requestAnimationFrame(draw)}requestAnimationFrame(draw)})()</script>",
+          "fontAssetIds": [],
+          "assetIds": [],
+          "parameters": [
+            {
+              "key": "envelope",
+              "type": "list",
+              "value": [
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 0
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.2
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.6
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.9
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.5
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 1000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.3
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 1250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.8
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 1500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 1
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 1750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.7
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 2000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.4
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 2250000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.6
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 2500000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.9
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 2750000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.5
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 3000000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.2
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "template": {
+        "inputs": [
+          {
+            "id": "clip",
+            "type": "asset",
+            "assetType": "video",
+            "default": "asset-video"
+          },
+          {
+            "id": "cue",
+            "type": "time",
+            "default": 1000000
+          },
+          {
+            "id": "envelope",
+            "type": "list",
+            "minItems": 0,
+            "maxItems": 64,
+            "fields": [
+              {
+                "key": "timeUs",
+                "type": "time"
+              },
+              {
+                "key": "level",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ],
+            "default": [
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 0
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.2
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 250000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.6
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 500000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.9
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 750000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.5
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 1000000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.3
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 1250000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.8
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 1500000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 1
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 1750000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.7
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 2000000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.4
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 2250000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.6
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 2500000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.9
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 2750000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.5
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 3000000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.2
+                }
+              ]
+            ]
+          }
+        ],
+        "bindings": [
+          {
+            "id": "card-video-asset",
+            "kind": "asset-id",
+            "targetId": "card-video",
+            "slot": "asset",
+            "inputId": "clip"
+          },
+          {
+            "id": "card-title-cue",
+            "kind": "cue",
+            "nodeId": "card-title",
+            "inputId": "cue"
+          },
+          {
+            "id": "card-level-envelope",
+            "kind": "parameter",
+            "nodeId": "card-level",
+            "key": "envelope",
+            "inputId": "envelope"
+          }
+        ],
+        "conditions": [],
+        "repeats": []
+      }
+    }
+  ],
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
+}

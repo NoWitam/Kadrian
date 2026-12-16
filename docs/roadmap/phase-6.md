@@ -1625,11 +1625,33 @@ out (D104.10).
   `describe_document`. No command or tool is added; the catalogue snapshot
   changes in those six tools alone, and the growth in characters is recorded
   in the amendment of D46.
+  Status: done in this branch. The bus checks the asset of a value
+  (`unknown-asset`, `asset-type-mismatch`), the facts, sampled range, and
+  alpha of every video a definition places, by its path, and refuses a
+  command over the bound of placements with `placements-exceeded`, its only
+  new code; `SetVideoAsset` on a bound video names its binding;
+  `describe_document` states `definitionTimes`; the session reads the facts
+  of placed videos. No command or tool is added; the catalogue grows by
+  3 040 characters in the six tools and, by the shared paragraph on
+  definitions, which lost two clauses no longer true, in four more. No
+  schema, runtime build (`sha256:50fc6c07…`), or Player dist tree changes.
+  The details are in the implementation notes of D104.
 - **PR-138** (E7): the host guide (a task "Put the host's media in an
   element", with a word cue and an envelope of loudness computed by the host,
   and the step from `v0.21.0`), a showcase, the README, and every package at
   `0.22.0` for the release `v0.22.0`, whose tag the owner pushes from `main`
   after this PR merges.
+  Status: done in this branch. The host guide has section 11, "Put the
+  host's media in an element" (the asset and time inputs, the bindings
+  `asset-id`, `cue`, and `parameter`, the time of the holder, a cue on a
+  spoken word, a move refused by a cue and accepted with the new value in one
+  transaction, video and Custom HTML in a definition and their paths, an
+  envelope of loudness as a list or a data asset, the checks, and the
+  bounds), the step from `v0.21.0` in section 2, and the values of
+  `set_instance_input` in section 6; the sections after it move by one. The
+  showcase `placed-media` is D32.16. Every package is `0.22.0`; the runtime
+  build (`sha256:50fc6c07…`) and the Player's dist tree do not change, and no
+  golden file or parity record changes. The tag is the owner's.
 
 ## Impact on Q14, parity, and golden frames
 
@@ -1779,4 +1801,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it. D103 joined after `v0.20.0`, outside the plan of D82; PR-130 sets every package to `0.21.0`, and the owner pushes the tag `v0.21.0` from `main` after it. D104 joined after `v0.21.0`, outside the plan of D82; PR-138 sets every package to `0.22.0`, and the owner pushes the tag `v0.22.0` from `main` after it (question 8 of D104).
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it. D103 joined after `v0.20.0`, outside the plan of D82; PR-130 sets every package to `0.21.0`, and the owner pushes the tag `v0.21.0` from `main` after it. D104 joined after `v0.21.0`, outside the plan of D82; PR-138 sets every package to `0.22.0`, and the owner pushes the tag `v0.22.0` from `main` after it. D104 joined after `v0.21.0`, outside the plan of D82; PR-138 sets every package to `0.22.0`, and the owner pushes the tag `v0.22.0` from `main` after it (question 8 of D104).

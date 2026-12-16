@@ -2132,6 +2132,15 @@ const DEFINITIONS = deepFreeze<Definitions>({
         const assetId = stringField(node, 'assetId', command.nodeId);
         requireAsset(document, command.assetId, 'video');
         if (assetId === command.assetId) return null;
+        // An element's input holds the asset of a bound video: the binding is named first (D104.6).
+        const bound = assetIdBindings(document, command.nodeId, 'asset');
+        if (bound.length > 0) {
+          throw new EditorError(
+            'binding-in-use',
+            `The video node \`${command.nodeId}\` shows the asset of an input of its element; give an instance another value with SetInstanceInput, or replace the definition with ReplaceDefinition (D77, D104.6).`,
+            bound,
+          );
+        }
         // The alpha was made for the frames of the asset it leaves (D99.8).
         const alpha: unknown = node['alpha'];
         if (isObject(alpha) && alpha['kind'] !== 'none') {
@@ -3905,6 +3914,17 @@ const DEFINITIONS = deepFreeze<Definitions>({
         );
       }
       element.refuseUnknown(inputId);
+      // An asset value names an asset of the document of the input's type (D104.1, D104.6).
+      const declared = element.input(inputId);
+      const named: unknown = command.input['value'];
+      if (
+        command.input['type'] === 'asset' &&
+        declared['type'] === 'asset' &&
+        typeof named === 'string' &&
+        typeof declared['assetType'] === 'string'
+      ) {
+        requireAsset(document, named, declared['assetType']);
+      }
       const values = element.values;
       const index = values.findIndex((value) => isObject(value) && value['inputId'] === inputId);
       const old = values[index];
@@ -4129,6 +4149,8 @@ interface ElementLocation {
   readonly instance: DocumentObject;
   readonly values: readonly unknown[];
   refuseUnknown(inputId: string): void;
+  /** The input with that ID as the template declares it, or an empty object. */
+  input(inputId: string): DocumentObject;
 }
 
 function locatedElement(document: DocumentObject, instanceId: string): ElementLocation {
@@ -4146,6 +4168,10 @@ function locatedElement(document: DocumentObject, instanceId: string): ElementLo
   return {
     instance,
     values: Array.isArray(values) ? (values as readonly unknown[]) : [],
+    input(inputId) {
+      const found = inputs.find((input) => isObject(input) && input['id'] === inputId);
+      return isObject(found) ? found : {};
+    },
     refuseUnknown(inputId) {
       if (!inputs.some((input) => isObject(input) && input['id'] === inputId)) {
         throw new EditorError(
@@ -4155,6 +4181,32 @@ function locatedElement(document: DocumentObject, instanceId: string): ElementLo
       }
     },
   };
+}
+
+/**
+ * The IDs of the bindings `asset-id` of the definitions that write an input
+ * into `slot` of the node `nodeId`, sorted (D104.1). A node ID is unique in a
+ * document, so only the definition that holds the node can bind it.
+ */
+function assetIdBindings(
+  document: DocumentObject,
+  nodeId: string,
+  slot: 'asset' | 'alpha',
+): readonly string[] {
+  return holdersOf(document, 'definitions')
+    .flatMap((definition) =>
+      isObject(definition) ? templateList(templateOf(definition), 'bindings') : [],
+    )
+    .flatMap((binding) =>
+      isObject(binding) &&
+      binding['kind'] === 'asset-id' &&
+      binding['targetId'] === nodeId &&
+      binding['slot'] === slot &&
+      typeof binding['id'] === 'string'
+        ? [binding['id']]
+        : [],
+    )
+    .sort();
 }
 
 /** The template section of a document (D58, D59): its inputs, bindings, conditions, and repeats. */

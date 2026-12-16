@@ -20,6 +20,8 @@
   D96)
 - Amended by: PR-119 on 2026-12-05, D32.8, D32.10, and the new D32.15 (the
   showcase of D99 and its matte among the page's media)
+- Amended by: PR-138 on 2026-12-16, D32.8 and the new D32.16 (the showcase of
+  D104)
 - Related: D13, D14, D23, D25, D27, D30, D31, D36,
   [specification](../spike/vertical-spike.md) §5 P1, P3, P4
 
@@ -181,6 +183,12 @@ width is animated, D32.14, or stop calling `set_shape_segment_curve`.)
 video with alpha over an image and over a video, one of them with an effect,
 beside its matte as a picture of its own, D32.15, or stop calling
 `set_video_alpha` with a pair.)
+
+(Amended by: PR-138. The test also fails when the showcases stop placing an
+element twice with a video of its own in each placement, read inside its
+source by its path, a Custom HTML element in each placement with a list that
+has a `time` field, and a cue on the start of a spoken word of the scene,
+D32.16, or stop calling `set_instance_input` with a `time` value.)
 
 ### D32.9 The page's Custom HTML policy (amendment of PR-17, implementing D36)
 
@@ -362,6 +370,32 @@ built.
   media by the same script, so the new showcase needs no change of a pinned
   file and does not reopen Q14; neither the runtime build nor the Player's
   dist tree changes.
+
+### D32.16 The showcase of D104 (amendment of PR-138)
+
+- **The showcase.** `placed-media`: one element, `media-card`, placed twice.
+  Its template has an asset input of the type `video` bound into the asset of
+  its video node (`asset-id`), a `time` input that cues its title (`cue`),
+  and a list of times and levels, an envelope of loudness as a host computes
+  it, bound into a list parameter of a Custom HTML bar (`parameter`). The
+  left placement shows the fixture video and cues its title on the spoken
+  word "show" of the scene's captions; the right one starts 0.5 s later,
+  shows the grey matte of the alpha fixture as its video, cues its title on
+  "now", and gives an envelope in times of the scene. Each cue is the start
+  of its word as the captions state it, a time of the instance's holder, so
+  it stays on the word when the instance moves (D104.2). Its tool call is
+  `set_instance_input` with the `time` value of the word "the" on the right
+  placement; the undo of the page puts it back.
+- **Its source is written once and committed,** 1280×720 at 30 fps and 3
+  seconds long, with the media of D32.15 and the proportional font.
+- **The facts of its videos.** The session reads the facts of every video
+  `placedVideos` returns on its load (D104.6), so the page reads none of its
+  own.
+- **Its check** is the one of D32.10: `tests/pinned/showcases.pinned.test.ts`
+  opens, plays, and edits every entry of the manifest, so the new showcase
+  needs no change of a pinned file and does not reopen Q14; neither the
+  runtime build nor the Player's dist tree changes. Its Custom HTML runs only
+  when "Run Custom HTML" is on (D36).
 
 ## Alternatives considered
 

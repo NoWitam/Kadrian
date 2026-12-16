@@ -377,6 +377,38 @@ const SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 = 2 * 69;
  */
 const CAPTION_PAGE_GROWTH_OF_D102 = 3569;
 
+/**
+ * The catalogue of schema `0.40` before the commands and tools of D104.6 (the
+ * committed snapshot after PR-136), from where they are measured.
+ */
+const CATALOGUE_LENGTH_OF_0_40 = 272_350;
+
+/**
+ * D104.6: the growth of each tool whose text or schema changed, in characters
+ * of the JSON of its entry. The six tools of D104.6 state the types `asset`
+ * and `time`, the bindings `asset-id`, `cue`, and `parameter`, the time of the
+ * holder, the bound of placements, and `definitionTimes`; the paragraph on
+ * definitions that seven tools share loses `, and no video or Custom HTML`
+ * (29) and `an element's inputs hold no assets, and ` (40), which `main` no
+ * longer holds true, so four more tools change by that alone (−69), and
+ * `convert_to_definition` names `placements-exceeded` where it named a video
+ * or Custom HTML node as no node of a definition (92 → 104 characters).
+ */
+const D104_GROWTH = Object.freeze({
+  describe_document: 107,
+  add_node: 289,
+  add_definition: 887,
+  remove_definition: -69,
+  convert_to_definition: -69 + 104 - 92,
+  expand_instance: -69,
+  set_instance_input: 684,
+  clear_instance_input: -69,
+  replace_definition: 968,
+  set_custom_html: 369,
+});
+
+const MEDIA_GROWTH_OF_D104 = Object.values(D104_GROWTH).reduce((sum, growth) => sum + growth, 0);
+
 describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', () => {
   it('grows the catalogue over the snapshot of 0.32 by set_custom_html, check_custom_html, and the asset types of add_asset alone', () => {
     const length = (name: string): number => {
@@ -388,7 +420,7 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
     // list parameter and what an element reads (3192 → 4224); check_custom_html:
     // an image of a data: URL and too-large (1474 → 1574); add_asset:
     // `,"data","script"` in the enum of its type (1927 → 1943).
-    expect(length('set_custom_html')).toBe(4224);
+    expect(length('set_custom_html') - D104_GROWTH['set_custom_html']).toBe(4224);
     expect(length('check_custom_html') - CHECK_CUSTOM_HTML_GROWTH_OF_D95).toBe(1574);
     expect(length('add_asset')).toBe(1943);
     const morph = length('morph_shape');
@@ -402,7 +434,8 @@ describe('the assets and the list of D94.3 and D94.4 in the catalogue (D46.5)', 
         pointToolsGrowth() -
         alphaGrowth() -
         SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
-        CAPTION_PAGE_GROWTH_OF_D102,
+        CAPTION_PAGE_GROWTH_OF_D102 -
+        MEDIA_GROWTH_OF_D104,
     ).toBe(4224 - 3192 + (1574 - 1474) + (1943 - 1927));
   });
 });
@@ -421,7 +454,8 @@ describe('the morph of D94.2 in the catalogue (D46.5)', () => {
         pointToolsGrowth() -
         alphaGrowth() -
         SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
-        CAPTION_PAGE_GROWTH_OF_D102,
+        CAPTION_PAGE_GROWTH_OF_D102 -
+        MEDIA_GROWTH_OF_D104,
     ).toBe(JSON.stringify(tool).length);
   });
 });
@@ -457,7 +491,8 @@ describe('the points of a shape of D96.5 in the catalogue (D46.5)', () => {
         CATALOGUE_LENGTH_OF_0_35 -
         alphaGrowth() -
         SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
-        CAPTION_PAGE_GROWTH_OF_D102,
+        CAPTION_PAGE_GROWTH_OF_D102 -
+        MEDIA_GROWTH_OF_D104,
     ).toBe(pointToolsGrowth());
     expect(pointToolsGrowth()).toBe(2579 + 2313 + 1640 + 2962 + 19 + 21 + 21 + 26);
   });
@@ -478,13 +513,16 @@ describe('the alpha of a video node of D99.8 in the catalogue (D46.5)', () => {
     expect(tool('add_node').description).toContain(
       'A video stores alpha {"kind":"none"} after its assetId, or {"kind":"video", assetId} (set_video_alpha describes it), and its time map after sourceStartUs',
     );
-    expect(JSON.stringify(tool('add_node')).length).toBe(4425 + ADD_NODE_GROWTH_OF_D99);
+    expect(JSON.stringify(tool('add_node')).length - D104_GROWTH['add_node']).toBe(
+      4425 + ADD_NODE_GROWTH_OF_D99,
+    );
     expect(JSON.stringify(tool('set_video_alpha')).length).toBe(1943);
     expect(
       catalogueLength(TOOL_CATALOGUE) -
         CATALOGUE_LENGTH_OF_0_36 -
         SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
-        CAPTION_PAGE_GROWTH_OF_D102,
+        CAPTION_PAGE_GROWTH_OF_D102 -
+        MEDIA_GROWTH_OF_D104,
     ).toBe(1943 + 18 + 114);
     expect(alphaGrowth()).toBe(1943 + 18 + 114);
   });
@@ -520,8 +558,40 @@ describe('the page starts of captions of D102 in the catalogue (D46.5)', () => {
       catalogueLength(TOOL_CATALOGUE) -
         CATALOGUE_LENGTH_OF_0_36 -
         alphaGrowth() -
-        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100,
+        SET_CAPTION_HIGHLIGHT_GROWTH_OF_D100 -
+        MEDIA_GROWTH_OF_D104,
     ).toBe(CAPTION_PAGE_GROWTH_OF_D102);
+  });
+});
+
+describe("the host's media in elements of D104.6 in the catalogue (D46.5)", () => {
+  it('adds no tool, and changes the six tools of D104.6 and the four that share their paragraph on definitions alone', () => {
+    expect(TOOL_CATALOGUE).toHaveLength(116);
+    expect(MEDIA_GROWTH_OF_D104).toBe(3040);
+    expect(catalogueLength(TOOL_CATALOGUE) - CATALOGUE_LENGTH_OF_0_40).toBe(MEDIA_GROWTH_OF_D104);
+  });
+
+  it('states the new types, the bindings, the time of the holder, and the bound', () => {
+    const text = (name: string): string => {
+      const found = TOOL_CATALOGUE.find((candidate) => candidate.name === name);
+      if (found === undefined) throw new Error(`No ${name}.`);
+      return JSON.stringify(found);
+    };
+    expect(text('set_instance_input')).toContain("a time of the instance's holder");
+    expect(text('set_instance_input')).toContain('placements-exceeded');
+    for (const name of ['add_definition', 'replace_definition']) {
+      expect(text(name)).toContain('kind: \\"asset-id\\"');
+      expect(text(name)).toContain('kind: \\"cue\\"');
+    }
+    for (const name of ['add_node', 'add_definition', 'replace_definition']) {
+      expect(text(name)).toContain('at most 16 videos and 32 Custom HTML elements');
+    }
+    expect(text('set_custom_html')).toContain('kadrion.data[kadrion.parameters.<key>]');
+    expect(text('describe_document')).toContain('definitionTimes');
+    for (const name of Object.keys(D104_GROWTH)) {
+      expect(text(name)).not.toContain('no video or Custom HTML');
+      expect(text(name)).not.toContain('inputs hold no assets');
+    }
   });
 });
 

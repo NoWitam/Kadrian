@@ -31,13 +31,14 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
 8. [Follow playback](#8-follow-playback)
 9. [Save the document](#9-save-the-document)
 10. [Make a template and instantiate it](#10-make-a-template-and-instantiate-it)
-11. [Set up the worker](#11-set-up-the-worker)
-12. [Estimate a render](#12-estimate-a-render)
-13. [Render in jobs and join](#13-render-in-jobs-and-join)
-14. [Export in one pass](#14-export-in-one-pass)
-15. [Render a still](#15-render-a-still)
-16. [Check the layout of a frame](#16-check-the-layout-of-a-frame)
-17. [Run, limit, and cancel jobs](#17-run-limit-and-cancel-jobs)
+11. [Put the host's media in an element](#11-put-the-hosts-media-in-an-element)
+12. [Set up the worker](#12-set-up-the-worker)
+13. [Estimate a render](#13-estimate-a-render)
+14. [Render in jobs and join](#14-render-in-jobs-and-join)
+15. [Export in one pass](#15-export-in-one-pass)
+16. [Render a still](#16-render-a-still)
+17. [Check the layout of a frame](#17-check-the-layout-of-a-frame)
+18. [Run, limit, and cancel jobs](#18-run-limit-and-cancel-jobs)
 
 ## 1. Install a release
 
@@ -49,7 +50,7 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
 - **What goes where:** the browser needs `schema`, `editor-sdk`, `ai-sdk`,
   `editor-session`, and `player`, with `renderer-dom` and `runtime`, whose
   runtime build the host serves. The worker needs `producer` and `cli`, the
-  pinned image, and the pinned FFmpeg (section 11).
+  pinned image, and the pinned FFmpeg (section 12).
 - **Limits:** all nine packages come from one release; upgrading replaces all
   nine at once. No `@kadrion` name may resolve from a registry. The packages
   are private and unlicensed; a release grants no licence.
@@ -83,10 +84,26 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.21.0`:** `v0.22.0` moves the schema to `0.40` by three steps,
+  `0.37` → `0.38` → `0.39` → `0.40`, each of which writes the new
+  `schemaVersion` alone, since no saved document holds what they add; the
+  migrated document renders byte for byte as before. Run
+  `kadrion migrate --check` over the stored documents to find them, and
+  store each migrated one as a new version. What is new: the host's media in
+  elements (section 11, D104): the input types `asset` and `time` of an
+  element, the field type `time`, the bindings `asset-id` and `cue`, video
+  and Custom HTML nodes in a definition, the parameter type `asset`,
+  `placedVideos` and `placedCustomHtml`, the bounds `MAX_PLACED_VIDEOS` and
+  `MAX_PLACED_CUSTOM_HTML`, and the code `placements-exceeded` of validation
+  and of the bus. A host that switches over the types of inputs, bindings,
+  parameters, or the nodes of a definition, or over the bus's codes, meets
+  new members. An element of a scene keeps its frame, its instance ID, and
+  its bytes. The runtime build has a new `contentHash`, which the host reads
+  from the `.json` it serves beside the build (section 3).
 - **From `v0.20.0`:** `v0.21.0` keeps schema `0.37`, so a saved document
   loads as it is, with no step, and every frame renders as before. What is
   new: the layout facts of rendered frames, `inspectLayout` and the job
-  `kadrion layout-facts` (section 16, D103), and a second pair of messages of
+  `kadrion layout-facts` (section 17, D103), and a second pair of messages of
   the Custom HTML protocol, `kadrion:layout` and `kadrion:layout-reply`,
   which the element's shell answers itself; an element's own script needs
   no change. The runtime build has a new `contentHash`, which the host reads
@@ -360,7 +377,7 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   reversed clip samples at most 10 minutes of source, about 230 MB of stereo
   samples). Real-time reverse playback in the preview is not promised: the
   Player waits (`waiting`) for frames that are not ready, and the estimate of
-  section 12 does not see these costs.
+  section 13 does not see these costs.
 - **A video with alpha, a cut-out (since `v0.18.0`):** a video node's
   `alpha` is `{ "kind": "none" }` or `{ "kind": "video", "assetId" }`, a
   second asset of type `video` whose luma is the alpha of the picture, frame
@@ -452,7 +469,7 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
 - **The output stays opaque:** an exported MP4 has no alpha (D07): it is the
   page drawn over white. The frames of `renderFrames` and a PNG or WebP
   still of a document whose `clear` is `"transparent"` keep the alpha of a
-  video where nothing lies under it (section 15).
+  video where nothing lies under it (section 16).
 - **Authority:** [D49](../adr/D49-the-timeline-model.md) (facts outside the
   document), [D51](../adr/D51-video-in-the-player.md),
   [D53](../adr/D53-audio-in-the-player.md), [D62](../adr/D62-image-facts.md),
@@ -734,7 +751,7 @@ fonts)` with the metrics of `measuredFontIds(composition)` when it evaluates
   `r` is a multiple of 180° or the origin is `500, 500`. The bus adds no such
   edit. `SetCompositionClear { clear }` (tool `set_composition_clear`) sets
   `'white'` or `'transparent'`, what the page shows where no node covers the
-  canvas (section 15). The same value is no edit for either command.
+  canvas (section 16). The same value is no edit for either command.
 - **Four corners (D91.1):** `SetNodeCorners { nodeId, corners }` (tool
   `set_node_corners`) pins the box of a node onto a quadrilateral, as for a
   picture placed on a screen in a film or a card tilted in perspective.
@@ -920,7 +937,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   embed, `shadowrootmode`, `document.write`, and the like, which the sandbox
   refuses) and the render problem `refused` (D95). A worker gives
   the same report without a model or Node code of its own by
-  `kadrion check-custom-html` (section 11).
+  `kadrion check-custom-html` (section 12).
 - **What a model is expected to call:** the fixture of ten common requests
   ([`tests/app/fixtures/model-requests.json`](../../tests/app/fixtures/model-requests.json)),
   such as "animate this title letter by letter" or "put a push between these
@@ -951,8 +968,12 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   For "cut this person out of the clip" a model calls `add_asset` with the
   matte the host made and `set_video_alpha`; it reads a video's `alpha` in
   `describe_document` and gives one to `add_node`. A model makes no matte
-  and checks no pair: the host does both (section 4). The catalogue has 115
-  tools since `v0.18.0`, 109 of them commands.
+  and checks no pair: the host does both (section 4). For "put this clip in
+  the left card" a model calls `set_instance_input` with an `asset` value,
+  and for "show the title when she says now" with a `time` value, the
+  word's `startUs` as `describe_document` states it, which also gives the
+  `definitionTimes` the cue lands on (section 11). The catalogue has 116
+  tools since `v0.20.0`, 110 of them commands.
 - **Errors:** the bus's `EditorError` codes; a refused call changes nothing.
 - **Limits:** a tool never undoes or redoes; that stays with the host. Kadrion
   does not choose, prompt, or evaluate a model.
@@ -971,7 +992,9 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D96](../adr/D96-dashes-in-pixels-heads-of-a-stroke-and-points.md) (the
   heads of `set_shape_stroke` and the four tools of points),
   [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
-  (`set_video_alpha`, D99.8).
+  (`set_video_alpha`, D99.8),
+  [D104](../adr/D104-the-hosts-media-in-elements.md) (the values of
+  `set_instance_input` and the `definitionTimes` of `describe_document`).
 
 ## 7. Undo, redo, and the history
 
@@ -1038,7 +1061,145 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
 - **Authority:** [D58](../adr/D58-templates-inputs-bindings-and-instantiation.md),
   [D59](../adr/D59-templates-conditions-and-repetition.md).
 
-## 11. Set up the worker
+## 11. Put the host's media in an element
+
+- **Call (the element):** an element's template takes two more input types
+  since `v0.22.0`: `{ id, type: 'asset', assetType, default }`, `assetType`
+  one of `image`, `svg`, `video`, `audio`, and `data`, `default` the ID of an
+  asset of the document of that type; and `{ id, type: 'time', default }`,
+  `default` a definition time. A list field may have the type `time`. Write
+  the template with `AddDefinition`, and change it only with
+  `ReplaceDefinition` (tools `add_definition` and `replace_definition`).
+  Three bindings carry the values: `{ id, kind: 'asset-id', targetId, slot,
+inputId }` writes an asset into `slot: 'asset'` of an image node (`image`
+  or `svg`), a video node, or an audio clip of the definition, or into
+  `slot: 'alpha'` of a video whose `alpha` is a video (section 4);
+  `{ id, kind: 'cue', nodeId, inputId }` starts a node on a time; and
+  `parameter` writes an `image`, `svg`, or `data` asset into a Custom HTML
+  parameter `{ key, type: 'asset', value }`, a `time` input into a `number`
+  parameter, and a list with `time` fields into a list parameter. A bound
+  slot, parameter, or cued node's `startUs` holds the default (a `number`
+  parameter the default less the element's `startUs`), so the definition
+  renders as it stands.
+- **Call (a placement):** `SetInstanceInput { instanceId, input: { inputId,
+type: 'asset', value } }` with the ID of an asset of the document, or
+  `{ inputId, type: 'time', value }`, and `ClearInstanceInput { instanceId,
+inputId }` to go back to the default (tools `set_instance_input` and
+  `clear_instance_input`). A value is an asset ID, never a content hash or a
+  URL: to place new media, dispatch `AddAsset` and `SetInstanceInput` in one
+  transaction. A video or a sound given to a slot needs its media facts
+  (section 4); the session reads the facts of every video the document
+  places when it loads.
+- **A time is a time of the holder:** the `value` of a `time` input is a
+  time of what holds the instance, scene time for an instance in a scene and
+  the definition time of the outer definition for one inside another.
+  Kadrion converts it exactly into the definition's time,
+  `sourceStartUs + (value − startUs)` of the instance, and the binding `cue`
+  moves its node, the node's descendants, and every keyframe of their
+  animations, masks included, by the difference to the default; source times
+  and durations do not move, so a cued video starts from the same source
+  frame. A value in a `number` parameter of Custom HTML is a number in the
+  element's own time, `kadrion.timeUs`, which may be negative.
+  `describe_document` gives each instance that has a `time` value its
+  `definitionTimes` (`{ inputId, definitionUs }`, and `{ inputId, item, key,
+definitionUs }` for a `time` field of a list), so a model sees where a cue
+  lands without computing it.
+- **A cue on a spoken word:** read the word's `startUs` from the captions
+  (section 5) or from the host's own transcription, a scene time, and give it
+  as the value. Because the value is a time of the holder, the cue stays on
+  the word when a command moves, trims, or splits the instance, and when an
+  undo moves it back; a host never rewrites it after a timeline edit.
+- **A move that a cue does not survive:** a command that moves an instance
+  so that a cue would put a node or a keyframe of the definition before its
+  0 is refused with `instance-inputs-mismatch`, whose details name the
+  instance; nothing is clamped. Set the new cue, or clear it, in the same
+  transaction as the move, which one undo reverts:
+  `bus.dispatchTransaction([{ type: 'SetInstanceInput', instanceId, input:
+{ inputId: 'cue', type: 'time', value } }, { type: 'SetNodeLifetime',
+nodeId: instanceId, startUs, durationUs }])`. Each command of a
+  transaction is judged on the document the one before it left, so give a
+  value that holds before the move, or clear the cue first and set it after
+  the move. A cue past the end of the definition is not refused; the node
+  is not shown after the end.
+- **Video and Custom HTML in a definition:** `AddNode` takes a video or a
+  Custom HTML node under a definition or its group, and the commands of
+  videos, clips, and Custom HTML (`SetVideoSource`, `SetClipSpeed`,
+  `SetClipReverse`, `SetVideoAlpha`, `SetCustomHtml`, and the rest) work
+  there by the node's document ID; `ConvertToDefinition` and
+  `ExpandInstance` take them along. Each placement is a video and a frame of
+  its own, named by its path, the IDs of the instances around it and the
+  node's (`card-left/card-video`, `row/card/clip` two instances deep):
+  `placedVideos(composition)` and `placedCustomHtml(composition)` of
+  `@kadrion/schema` list each with its path, its instantiated node, the
+  instances around it, `offsetUs` (from scene time to its holder's time), and
+  `shown`; the Player, the Producer, the session, and the bus read the same
+  walk. A placed video shows the source frame of the same node placed
+  directly at its holder's time, and its sound is heard once per placement.
+  A placed element's `kadrion.instanceId`, and the `instanceId` of its
+  messages, is its path; its random source is seeded by the node's document
+  ID, so placements with the same values draw the same numbers. An asset
+  parameter joins the element's assets: the asset is
+  `kadrion.assets[kadrion.parameters.<key>]` or
+  `kadrion.data[kadrion.parameters.<key>]`. No video, sound, or stream
+  enters a frame, and no script or font is chosen per placement.
+- **A level of loudness:** Kadrion does not analyse sound. The host computes
+  the envelope of the sound it placed, at the rate and smoothing it chooses,
+  and gives it as a list input with the fields `timeUs` (`time`, times of the
+  holder) and `level` (`number`), at most 10 000 items, bound into a list
+  parameter of a Custom HTML element, which reads each `timeUs` in its own
+  time; or, for a longer or denser envelope, as a `data` asset of at most
+  512 KiB through an asset parameter, with a `time` input of value 0 bound to
+  a `number` parameter, the element's time at the holder's 0. The showcase
+  `placed-media` of the playground does both a cue on a word and a list
+  ([D32](../adr/D32-playground-showcases.md)).
+- **Errors:** validation refuses a default or a value that names no asset of
+  the document (`unresolved-asset-reference`) or one of another type
+  (`asset-type-mismatch`), an input of the types `image`, `video`, or
+  `audio` and the bindings `asset` and `item-asset` in an element
+  (`element-asset-input`, as before), an `asset` or `time` input in a
+  document's template (`template-input-invalid`), and a value that makes a
+  node of the definition invalid, such as a cue before 0
+  (`instance-input-invalid`). The bus refuses a value's asset with
+  `unknown-asset` or `asset-type-mismatch`, a value the validator refuses
+  with `invalid-result`, a video without its facts with
+  `media-facts-missing`, a placement that reads past its source with
+  `source-range-exceeded` and a pair of another duration with
+  `video-alpha-invalid`, both named by the path, an asset a value or a
+  default names with `asset-in-use`, and a command that changes a bound
+  slot, a bound parameter, or a cued node's `startUs` inside the definition
+  with `binding-in-use`: `SetVideoAsset` on a bound video names its binding,
+  so give the asset by `SetInstanceInput` or the default by
+  `ReplaceDefinition`. The Player refuses `source-range-exceeded` and
+  `video-alpha-invalid` by path on a load and on every update, and the
+  Producer before a page opens; its manifests name the sound of a placed
+  video by its path. `kadrion check-custom-html --node-id` (section 12) takes
+  a node's document ID, which checks every placement, or a path, and
+  prefixes a problem with `The placement "<path>": `.
+- **Limits:** at most `MAX_PLACED_VIDEOS` (16) videos and
+  `MAX_PLACED_CUSTOM_HTML` (32) Custom HTML elements that definitions place
+  in a document, counted over every instance after instantiation; a video or
+  an element of a scene itself counts nothing. More is `placements-exceeded`
+  in validation and on the bus, with each count and its maximum. Each placed
+  element keeps the limits of an element (one asset at most 512 KiB, all at
+  most 1 MiB, the asset of an asset parameter included), and the assets of
+  all Custom HTML frames of a page are at most 32 MiB; more is
+  `custom-html-too-large`, named by the path (the Player reports it as
+  `page-error` with the page's message, section 5). Measured in the Producer at
+  1080 × 1920: a placed clip of 1280 × 720 costs about 20 ms a frame and
+  70 MiB of decoder, a placed element about 2 ms and 2.4 MiB. An instance
+  still plays at speed 1 and never loops, a video is no mask or matte, and
+  no value is bound into keyframes.
+- **Authority:** [D104](../adr/D104-the-hosts-media-in-elements.md) (asset
+  and time inputs, the cue, video and Custom HTML in a definition, the bounds,
+  and the checks), [D76](../adr/D76-nested-compositions.md) and
+  [D77](../adr/D77-elements.md) (definitions, instances, and their values),
+  [D78](../adr/D78-custom-html-for-ai-authors.md) and
+  [D94](../adr/D94-a-motion-path-a-morph-and-html-assets.md) (the parameters
+  and assets of Custom HTML), [D57](../adr/D57-captions.md) (the times of
+  words), [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
+  (the alpha slot).
+
+## 12. Set up the worker
 
 - **Call:** `kadrion fetch-ffmpeg --dir <dir>` installs the pinned FFmpeg
   (it prints the paths of `ffmpeg` and `ffprobe` with their SHA-256), then
@@ -1063,7 +1224,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   than the element has frames samples every frame. It needs no FFmpeg and no
   golden file, only the element's fonts and the assets of its `assetIds` in
   `--assets`, all read and verified before the browser opens. Run it before a
-  segment with Custom HTML is reused (section 13). The worker's Chromium runs
+  segment with Custom HTML is reused (section 14). The worker's Chromium runs
   with `--webrtc-ip-handling-policy=disable_non_proxied_udp` since `v0.16.0`,
   beside the missing network of the reference run (D95.4); an element the
   sandbox refuses is the problem `refused`.
@@ -1077,7 +1238,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   usage error; 4 for a limit or the wall time; 5 when cancelled. A job
   cancelled or out of time while the check runs prints no `check` line.
 - **Its limits:** checked before the browser opens, as every job's
-  (section 16): `--max-document-bytes`, `--max-duration-us`, `--max-assets`,
+  (section 18): `--max-document-bytes`, `--max-duration-us`, `--max-assets`,
   and `--max-canvas-pixels` on the document as given (each definition's
   canvas too), `--max-frames` on the frames the check renders (each sampled
   time twice, so 10 by default), and `--max-asset-bytes` and
@@ -1093,20 +1254,20 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D78](../adr/D78-custom-html-for-ai-authors.md) (the check, D78.6), and
   [D93](../adr/D93-the-command-check-custom-html.md) (`check-custom-html`).
 
-## 12. Estimate a render
+## 13. Estimate a render
 
 - **Call:** `kadrion estimate --composition <file> --assets <file> --preset <720p|1080p> [--samples <n>] [--budget-ms <ms>]`,
   or `estimatePlan` and a render of its range in the library. It renders and
   encodes a few frames, keeps none, and reports `msPerFrame`, `segments`, and
-  `segmentsInBudget`. With the grid flags of section 13, `segments` counts the
+  `segmentsInBudget`. With the grid flags of section 14, `segments` counts the
   segments of that grid, and with `--spans-us` the segments of every span.
-- **Errors and limits:** those of every job (section 16).
+- **Errors and limits:** those of every job (section 18).
 - **Authority:** [D48](../adr/D48-render-job-contract.md) (D48.5),
   [D80](../adr/D80-a-segment-grid-anchored-on-a-span.md) (the grid of a
   span, D80.5), [D92](../adr/D92-segment-keys-and-a-join-of-earlier-segments.md)
   (spans, D92.2).
 
-## 13. Render in jobs and join
+## 14. Render in jobs and join
 
 - **Call:** `kadrion render-range … --preset <p> --from-us <t> --to-us <t>`
   for ranges of whole segments, in any order and in separate processes;
@@ -1227,7 +1388,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   fonts, parameters, start, instance ID, and scene time, but not what it
   keeps between frames or reads from a timer. `customHtmlNodeIds` lists the
   Custom HTML nodes active in each segment: reuse such a segment only while
-  `kadrion check-custom-html` (section 11) of each of them is `ok`, and
+  `kadrion check-custom-html` (section 12) of each of them is `ok`, and
   render it again otherwise.
 - **Canvas:** every video job (export, range, join, estimate) refuses a
   composition or a definition with a side above 1920 with
@@ -1258,7 +1419,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D99](../adr/D99-a-video-node-with-alpha-from-a-second-video-asset.md)
   (a node with alpha in the Producer, D99.5).
 
-## 14. Export in one pass
+## 15. Export in one pass
 
 - **Call:** `kadrion export --composition <file> --assets <file> --out <dir> --preset <720p|1080p>`,
   or `exportMp4` in the library. It writes `video-<preset>.mp4` and its render
@@ -1267,13 +1428,13 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   compression, and a clip that starts late in its source is entered at the
   IDR picture before its first frame instead of being decoded from the first
   frame; neither changes a byte of the MP4 (D88).
-- **Errors:** as in section 13, plus `encode-failed`, `ffmpeg-missing`, and
+- **Errors:** as in section 14, plus `encode-failed`, `ffmpeg-missing`, and
   `ffmpeg-mismatch`. A failed export removes its partial output.
 - **Authority:** [D29](../adr/D29-mp4-export.md),
   [D47](../adr/D47-segmented-rendering-join-and-stills.md),
   [D88](../adr/D88-a-faster-export-with-the-same-pixels.md).
 
-## 15. Render a still
+## 16. Render a still
 
 - **Call:** `kadrion render-still … --time-us <t> --format <png|jpeg|webp>`,
   or `renderStill`; `render-frames` and `renderFrames` render PNG frames at
@@ -1301,7 +1462,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   [D28](../adr/D28-producer-frame-capture.md),
   [D89](../adr/D89-stills-a-larger-canvas-transparency-and-flip.md).
 
-## 16. Check the layout of a frame
+## 17. Check the layout of a frame
 
 - **Call:** `kadrion layout-facts --composition <file> --assets <file> --out
   <dir> --times <t,…> [--regions <file>] [--regions-composition <file>]`, or
@@ -1337,7 +1498,7 @@ groupSeparator, prefix, suffix }`: `value` a finite number from
   `layoutNodes` (512). `maxFrames` counts the frames of the regions' own pass.
 - **Authority:** [D103](../adr/D103-layout-facts-of-a-rendered-frame.md).
 
-## 17. Run, limit, and cancel jobs
+## 18. Run, limit, and cancel jobs
 
 - **Standard output:** JSON lines only: `start`, `frame`, `segment`, `file`,
   the `segment-keys` line of `segment-keys` and the `check` line of
