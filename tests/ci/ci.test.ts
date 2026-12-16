@@ -95,15 +95,15 @@ describe('the pinned test summary', () => {
     expect(summary).toMatchObject({
       schemaVersion: 1,
       root: ROOT,
-      testFileCount: 44,
+      testFileCount: 45,
       testFiles: [...REQUIRED_PINNED_FILES],
-      tests: 88,
-      passed: 88,
+      tests: 90,
+      passed: 90,
       failed: 0,
       skipped: 0,
       todo: 0,
       startedAt: new Date(1_000).toISOString(),
-      lastTestEndedAt: new Date(3_043).toISOString(),
+      lastTestEndedAt: new Date(3_044).toISOString(),
       success: true,
     });
     expect(pinnedSummaryProblems(summary)).toEqual([]);

@@ -3,7 +3,9 @@
 - Status: Accepted (the owner approved the start on 2026-12-16 at 09:31,
   Europe/Warsaw; the questions at the end are open, each with a
   recommendation, and the pull requests follow the recommendations until the
-  owner answers otherwise)
+  owner answers otherwise). PR-132 measured on 2026-12-16: the stop condition
+  of D104.10 is not met, and the bounds of question 2 are proposed from its
+  numbers (Implementation notes of PR-132)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -223,8 +225,9 @@ inputId }` writes the value into one asset reference of the definition:
   the maximum. Only a video that a definition places counts; a video node
   of a scene itself does not, so a film with many clips of its own is never
   refused by this bound, which guards against the multiplication alone. The
-  value comes from E1's measurement (question 2); a nesting of 8 levels
-  (D76.4) could otherwise multiply decoders without a bound.
+  value comes from E1's measurement (question 2): E1 proposes 16 (the
+  Implementation notes of PR-132); a nesting of 8 levels (D76.4) could
+  otherwise multiply decoders without a bound.
 
 ### 104.4 Custom HTML in a definition (schema `0.40`, E5)
 
@@ -255,7 +258,8 @@ inputId }` writes the value into one asset reference of the definition:
   with `custom-html-too-large`, named by the path. At most
   `MAX_PLACED_CUSTOM_HTML` placed elements in a document, counted as videos
   are (104.3), with `placements-exceeded`; the value and a bound of the bytes
-  of all frames of a page come from E1 (question 2).
+  of all frames of a page come from E1 (question 2), which proposes 32 placed
+  elements and 32 MiB (the Implementation notes of PR-132).
 - **The checks.** `kadrion check-custom-html` (D93) and the render check of
   D78.6 read the Custom HTML of definitions, once per placement, so that a
   value that makes one placement too large is reported with its path.
@@ -397,7 +401,8 @@ inputId }` writes the value into one asset reference of the definition:
   ADR. **If a placed video at its own size is not pixel for pixel the
   frame of the same node placed directly, in the Producer or in the
   Player's sought frames, the series stops before E3 and the decision
-  returns to the owner.**
+  returns to the owner.** Measured by PR-132: not met; 0 differing pixels
+  in all 60 rows of both hosts (the Implementation notes of PR-132).
 - **E2** schema `0.38`: 104.1 and 104.2. **E3** schema `0.39`: 104.3 in the
   schema and the Producer, the Player refusing. **E4**: 104.3 in the
   Player. **E5** schema `0.40`: 104.4 and 104.5. **E6**: 104.6. **E7**: the
@@ -536,6 +541,115 @@ inputId }` writes the value into one asset reference of the definition:
   expected not to change the runtime build, and says so with the hash, as
   PR-116 did. E1 changes no package; its pinned run is its evidence.
 
+## Implementation notes (PR-132)
+
+PR-132 is the measurement of D104.10. It changes no schema, runtime build,
+renderer, or Player dist tree, and no package. It adds one required pinned
+file, `tests/pinned/placements-probe.pinned.test.ts`, which writes its
+records to `.kadrion-out/placements-probe/`: `own-size.json`, `playing.json`,
+`cost-producer.json`, and `frame-bytes.json`. The readings below are those of
+the pinned container (the image of D26.2, Chromium 153.0.8010.12, the pinned
+FFmpeg, four processors, 15 GiB) with the file run alone, once, on
+2026-12-16; every count of pixels is a gate or a deterministic record, the
+times and memory are of that one run.
+
+- **The stand-in.** A definition cannot hold a video or a Custom HTML node
+  before E3 and E5, so a placement is stood in for by what each host will
+  make of it, and the numbers are of that stand-in:
+  - _Time._ A placed video at scene time `t` shows its node at definition
+    time `t + offset` (104.3). The same node placed directly in the scene
+    with the instance's times folded in, as `ExpandInstance` writes it
+    (D76.8), is compared at `t` with one video node placed directly at
+    `t + offset`.
+  - _Place._ Both hosts show a video as an image of the source frame they
+    decode (D50.4, D51.4). An instance at its own size of a definition whose
+    image node holds exactly those pixels, where E3 mounts a placed video, is
+    compared with the video nodes placed directly.
+  - _Cost._ One decoder per placed video (104.3, D50.5) is one decoder per
+    video node, and one frame per placed element (104.4) is one frame per
+    Custom HTML node, so N placements are measured as N nodes placed
+    directly. What E3 and E5 add on top (the walk of instances, a path per
+    frame) is not in these numbers.
+- **The stop condition of D104.10.** A comparison of 640 × 360 at 30 fps
+  with four placements of the video fixture at its own size (320 × 180),
+  whose offsets are 0, +500 ms, −300 ms, and +700 ms, at frames 13, 30, 49,
+  and 59:
+
+  | Rows                                                                    | Producer | Player, sought |
+  | ----------------------------------------------------------------------- | -------- | -------------- |
+  | Each placement folded, against the node placed directly at `t + offset` | 16 × 0   | 16 × 0         |
+  | Four instances against the four video nodes placed directly             | 4 × 0    | 4 × 0          |
+  | The Player against the Producer, the nodes placed directly              | —        | 20 × 0         |
+
+  Every row is 0 differing pixels and 0 levels, so the condition is not
+  met and the series goes on to E2. The rows stay a gate at zero in the
+  pinned file.
+
+- **Playing frames of 4 placements** (D87.6), at frames 14, 31, and 50: all
+  four nodes are canvases of a stream, and each playing frame equals the
+  Producer's frame and the Player's sought frame, 0 differing pixels.
+- **The Producer's cost** of a film of 1080 × 1920 at 30 fps: the wall time
+  of a frame between the 5th and the 35th, the time of the first 5 frames
+  (the page and the decoders starting), and the peaks of a pass of its own,
+  sampled every 50 ms (Chromium's proportional set size, idle at 241 MiB;
+  the decoders' proportional and resident sets, and the largest decoder):
+
+  | Placements                   |   N | ms / frame | First 5 frames | Chromium | Decoders, PSS | Decoders, RSS | One decoder |
+  | ---------------------------- | --: | ---------: | -------------: | -------: | ------------: | ------------: | ----------: |
+  | Videos, fixture 320 × 180    |   1 |        164 |          2.2 s |  394 MiB |        40 MiB |        42 MiB |      42 MiB |
+  |                              |   4 |        187 |          2.6 s |  397 MiB |        84 MiB |       169 MiB |      43 MiB |
+  |                              |  16 |        240 |          3.9 s |  427 MiB |       237 MiB |       687 MiB |      44 MiB |
+  |                              |  32 |        334 |          4.7 s |  454 MiB |       440 MiB |       1.3 GiB |      44 MiB |
+  | Videos, a clip of 1280 × 720 |   1 |        190 |          2.6 s |  491 MiB |        93 MiB |        95 MiB |      95 MiB |
+  |                              |   4 |        271 |          3.7 s |  548 MiB |       304 MiB |       390 MiB |     100 MiB |
+  |                              |  16 |        508 |          7.7 s |  929 MiB |       1.2 GiB |       1.6 GiB |     111 MiB |
+  |                              |  32 |       1007 |         13.7 s |  1.1 GiB |       2.2 GiB |       3.1 GiB |     113 MiB |
+  | Custom HTML elements         |   1 |        146 |          1.2 s |  404 MiB |             — |             — |           — |
+  |                              |   4 |        159 |          1.1 s |  412 MiB |             — |             — |           — |
+  |                              |  16 |        190 |          1.4 s |  442 MiB |             — |             — |           — |
+  |                              |  32 |        212 |          1.7 s |  479 MiB |             — |             — |           — |
+  | Both, the clip of 1280 × 720 |   1 |        182 |          2.9 s |  512 MiB |        97 MiB |        99 MiB |      99 MiB |
+  |                              |   4 |        268 |          3.8 s |  610 MiB |       301 MiB |       392 MiB |      98 MiB |
+  |                              |  16 |        561 |          8.5 s |  937 MiB |       1.1 GiB |       1.5 GiB |     107 MiB |
+  |                              |  32 |        986 |         15.4 s |  1.2 GiB |       2.2 GiB |       3.1 GiB |     111 MiB |
+
+  A frame of the film costs about 146 ms with nothing placed (its capture at
+  1080 × 1920). Placed clips of 1280 × 720 cost about 20 ms a frame each
+  (the decode and the PNG of each frame, D50.4) and 70 MiB of decoder each;
+  placed elements about 2 ms and 2.4 MiB each.
+
+- **A page whose frames each hold 1 MiB**: elements with two `data` assets
+  of 512 KiB each, the limits of D94.3, rendered at time 0 by the Producer
+  (the least of three runs; the peak of Chromium over its idle) and loaded
+  and sought by the Player (its frames' `srcdoc`; Chromium after over
+  before). Every frame read the 1 048 572 characters of its data.
+
+  | Frames | Assets | Producer, first frame | Chromium | Player, load and seek | `srcdoc`, characters | Chromium |
+  | -----: | -----: | --------------------: | -------: | --------------------: | -------------------: | -------: |
+  |      1 |  1 MiB |                 0.6 s |  102 MiB |                 1.0 s |            1 411 179 |  241 MiB |
+  |      4 |  4 MiB |                 0.8 s |  199 MiB |                 1.3 s |            5 644 716 |  192 MiB |
+  |     16 | 16 MiB |                 1.4 s |  304 MiB |                 1.8 s |           22 578 876 |  279 MiB |
+  |     32 | 32 MiB |                 2.3 s |  483 MiB |                 2.8 s |           45 157 772 |  405 MiB |
+
+  A frame of 1 MiB is 1.41 million characters of `srcdoc` (the bytes as
+  base64, and the shell), and each MiB of a page adds about 12 MiB of
+  Chromium and 55 ms to its first frame in the Producer.
+
+- **The bounds proposed** (question 2). `MAX_PLACED_VIDEOS` = **16**: at 16
+  placed clips of 1280 × 720 a frame takes 2.7 times a frame with one, and
+  the decoders 1.2 GiB beside Chromium's 0.9 GiB; 32 doubles the time and
+  the memory again, to about 3.3 GiB for one render on a machine of four
+  processors, with no picture a host asked for that needs it.
+  `MAX_PLACED_CUSTOM_HTML` = **32**: 32 elements add 66 ms a frame and
+  75 MiB, well inside the cost of the videos. The bytes of a page: **32 MiB**
+  for the assets of every Custom HTML frame of a page, those of the scenes
+  and the placed ones together, counted as D94.3 counts an element's (the
+  decoded bytes, fonts excluded): 32 frames of 1 MiB render their first
+  frame in 2.3 s and take under 0.5 GiB more in either host; past that the
+  growth is linear and nothing measured here holds it. E3 and E5 write
+  these values with their tests; a host that needs more raises them by a
+  later decision with its own measurement.
+
 ## Questions for the owner, with recommendations
 
 1. **Values by asset ID.** Recommendation: yes, as 104.1. An instance never
@@ -546,7 +660,14 @@ inputId }` writes the value into one asset reference of the definition:
    measurement before E3; as a starting point for the measurement, 16
    placed videos and 32 placed Custom HTML elements per document, and 32 MiB
    for the bytes of all frames of a page. A host that needs more raises it
-   by a later decision with its own measurement.
+   by a later decision with its own measurement. Measured by PR-132 (its
+   Implementation notes): `MAX_PLACED_VIDEOS` = 16, where a frame of
+   1080 × 1920 with 16 placed clips of 1280 × 720 takes 508 ms in the
+   Producer (190 ms with one) and its decoders 1.2 GiB, and 32 would double
+   both; `MAX_PLACED_CUSTOM_HTML` = 32, where 32 elements add 66 ms a frame
+   and 75 MiB; and 32 MiB for the assets of all Custom HTML frames of a
+   page, counted as D94.3 counts them, which 32 frames of 1 MiB reach with
+   a first frame in 2.3 s and 0.5 GiB more of Chromium.
 3. **The seed of a placed element.** Recommendation: the node's document ID
    (104.4), so that placements look alike and a conversion keeps its
    pixels. The other way, a seed by path, makes every placement draw its

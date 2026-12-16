@@ -48,6 +48,7 @@ export const REQUIRED_PINNED_FILES: readonly string[] = Object.freeze([
   'tests/pinned/number.pinned.test.ts',
   'tests/pinned/opacity-history.pinned.test.ts',
   'tests/pinned/parity.pinned.test.ts',
+  'tests/pinned/placements-probe.pinned.test.ts',
   'tests/pinned/player-video.pinned.test.ts',
   'tests/pinned/player.pinned.test.ts',
   'tests/pinned/producer.pinned.test.ts',

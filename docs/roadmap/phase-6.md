@@ -1510,6 +1510,16 @@ out (D104.10).
   the same node placed directly, in the Producer and in the Player's sought
   frames; otherwise the series stops before PR-134 and D104 returns to the
   owner. It changes no package.
+  Status: done in this branch. The stop condition is not met: a placed video
+  at its own size, stood in for by the node placed directly with the
+  instance's times folded in and by an instance whose image holds the frame
+  the hosts decode, is 0 differing pixels in all 60 rows of the Producer and
+  the Player's sought frames, and the playing frames of 4 placements equal
+  the Producer's. It proposes `MAX_PLACED_VIDEOS` = 16,
+  `MAX_PLACED_CUSTOM_HTML` = 32, and 32 MiB for a page's frame bytes; the
+  numbers are in the implementation notes of D104. The measurement stays as
+  `tests/pinned/placements-probe.pinned.test.ts`, so `REQUIRED_PINNED_FILES`
+  and the Q14 artifact list grow by it; Q14 does not reopen by its rule‖.
 - **PR-133** (E2, D104.1 and D104.2, schema `0.38`): the input types `asset`
   and `time`, the list field type `time`, the bindings `asset-id` (image and
   video nodes, alpha, audio clips of a definition) and `cue`, the values of
