@@ -18,6 +18,7 @@ import {
   type PlayerVideoFacts,
 } from '@kadrion/player';
 import {
+  comparisonComposition,
   referenceComposition,
   templateComposition,
   VIDEO_FIXTURE,
@@ -663,5 +664,33 @@ describe('media facts from verified bytes (D49.6, D51.5)', () => {
     ).rejects.toMatchObject({ code: 'video-unsupported' });
     expect(recording.isDestroyed()).toBe(true);
     expect(recording.calls).toEqual([]);
+  });
+
+  it('reads the facts of every video a definition places, by the values of its instances (D104.6)', async () => {
+    const comparison = comparisonComposition as ValidatedComposition;
+    const videos = comparison.assets.filter(({ type }) => type === 'video');
+    const recording = recordingPlayer(
+      true,
+      Object.fromEntries(videos.map(({ contentHash }) => [contentHash, fixtureFacts])),
+    );
+    const editor = await createEditorSession({
+      document: comparison,
+      player: recording.player,
+      resolveAsset,
+      onListenerError: () => undefined,
+    });
+    // No scene holds a video, and asset-video-sound is named by a value of cmp-d alone.
+    expect([...new Set(recording.prepared.map(({ id }) => id))].sort()).toEqual(
+      videos.map(({ id }) => id).sort(),
+    );
+    // A value that gives a placement another video read at the load needs nothing more.
+    editor.bus.dispatch({
+      type: 'SetInstanceInput',
+      instanceId: 'cmp-a',
+      input: { inputId: 'left', type: 'asset', value: 'asset-video-sound' },
+    });
+    editor.bus.undo();
+    expect(JSON.stringify(editor.bus.getDocument())).toBe(JSON.stringify(comparison));
+    await editor.settled();
   });
 });

@@ -14,7 +14,8 @@ import {
   audioPlan,
   heardSourceRange,
   type AudioPlanEntry,
-  sampledSourceRange,
+  placedVideos,
+  placedVideoSourceRange,
   sourceRangeFits,
   type SourceRange,
   type ValidatedComposition,
@@ -81,31 +82,32 @@ export type MediaFacts = VideoFacts | AudioFacts | ImageFacts | SvgFacts;
 /** The facts of the bytes with this content hash, or `null` when the host has none. */
 export type MediaFactsLookup = (contentHash: string) => MediaFacts | null;
 
-/** A video node's sampled source range in a document, with the hash of its asset. */
+/** A placed video's sampled source range in a document, with the hash of its asset. */
 interface SampledVideo {
+  /** The node's ID in a scene, its path where a definition places it (D104.3). */
   readonly nodeId: string;
   readonly contentHash: string;
   readonly range: SourceRange | null;
 }
 
-/** Every video node of a document, group children included, in document order. */
+/**
+ * Every video a document places with the source range it samples, in document
+ * order: the video nodes of its scenes and their groups, and those of the
+ * definitions its instances place, at any depth, each named by its path and
+ * with the asset its instance's values give it (D104.3, D104.6).
+ */
 function sampledVideos(document: ValidatedComposition): SampledVideo[] {
   const hashes = new Map(document.assets.map((asset) => [asset.id, asset.contentHash]));
-  const videos: SampledVideo[] = [];
-  for (const scene of document.scenes) {
-    for (const node of scene.nodes) {
-      const members = node.type === 'group' ? node.children : [node];
-      for (const member of members) {
-        if (member.type !== 'video') continue;
-        videos.push({
-          nodeId: member.id,
-          contentHash: hashes.get(member.assetId) ?? '',
-          range: sampledSourceRange(member, scene.durationUs),
-        });
-      }
-    }
-  }
-  return videos;
+  return placedVideos(document).map((video) => ({
+    nodeId: video.node.id,
+    contentHash: hashes.get(video.node.assetId) ?? '',
+    range: placedVideoSourceRange(video),
+  }));
+}
+
+/** The document ID of a node or clip named by its ID or its path (D76.3): its last segment. */
+function documentIdOf(id: string): string {
+  return id.slice(id.lastIndexOf('/') + 1);
 }
 
 function sameRange(a: SourceRange | null, b: SourceRange | null): boolean {
@@ -180,10 +182,13 @@ function readsNothingNew(a: AudioPlanEntry, b: AudioPlanEntry, hashes: [string, 
 }
 
 /**
- * Checks every video node of `after` whose sampled source range or asset
- * differs from the node with its ID in `before`, or that `before` does not
- * have (D49.6). A node that samples nothing — its lifetime starts at or after
- * the end of its scene (D54.3) — needs no facts. Throws `media-facts-missing`
+ * Checks every video of `after` whose sampled source range or asset differs
+ * from the video with its ID in `before`, or that `before` does not have
+ * (D49.6): a video node of a scene by its ID, and one a definition places by
+ * its path, with the asset and the range of its placement, so another value
+ * of an instance is checked (D104.6). A video that samples nothing — its
+ * lifetime starts at or after the end of its scene (D54.3), or no instance
+ * shows it — needs no facts. Throws `media-facts-missing`
  * when the host has no facts for a checked asset, and `source-range-exceeded`
  * when a range does not lie in `[0, durationUs)` of its source; the details
  * name the nodes, in document order.
@@ -193,18 +198,18 @@ export function checkSourceRanges(
   after: ValidatedComposition,
   lookup: MediaFactsLookup | null,
 ): void {
-  const previous = new Map(sampledVideos(before).map((video) => [video.nodeId, video]));
+  const held = sampledVideos(before);
   const missing: string[] = [];
   const exceeded: string[] = [];
   for (const video of sampledVideos(after)) {
-    const old = previous.get(video.nodeId);
-    if (
-      old !== undefined &&
+    // A video that samples what the node of the same document ID sampled of the
+    // same source, under its ID or a path — a run made a definition, an instance
+    // expanded — reads nothing new (D104.6).
+    const same = (old: SampledVideo): boolean =>
+      documentIdOf(old.nodeId) === documentIdOf(video.nodeId) &&
       old.contentHash === video.contentHash &&
-      sameRange(old.range, video.range)
-    ) {
-      continue;
-    }
+      sameRange(old.range, video.range);
+    if (held.some(same)) continue;
     if (video.range === null) continue;
     const facts = lookup === null ? null : factsOf(lookup, video.contentHash);
     if (facts === null || facts.type === 'image' || facts.type === 'svg') {
@@ -239,29 +244,25 @@ interface AlphaPair {
   readonly alphaHash: string;
 }
 
-/** Every video node with alpha of the scenes, in document order. */
+/** Every placed video with alpha, a scene's or one a definition places, in document order (D104.6). */
 function alphaPairs(document: ValidatedComposition): AlphaPair[] {
   const hashes = new Map(document.assets.map((asset) => [asset.id, asset.contentHash]));
-  const pairs: AlphaPair[] = [];
-  for (const scene of document.scenes) {
-    for (const node of scene.nodes) {
-      const members = node.type === 'group' ? node.children : [node];
-      for (const member of members) {
-        if (member.type !== 'video' || member.alpha.kind !== 'video') continue;
-        pairs.push({
-          nodeId: member.id,
-          pictureHash: hashes.get(member.assetId) ?? '',
-          alphaHash: hashes.get(member.alpha.assetId) ?? '',
-        });
-      }
-    }
-  }
-  return pairs;
+  return placedVideos(document).flatMap(({ node }) =>
+    node.alpha.kind === 'video'
+      ? [
+          {
+            nodeId: node.id,
+            pictureHash: hashes.get(node.assetId) ?? '',
+            alphaHash: hashes.get(node.alpha.assetId) ?? '',
+          },
+        ]
+      : [],
+  );
 }
 
 /**
- * Checks every video node with alpha of `after` whose pair of picture and
- * alpha — the content hashes of both assets — no node of `before` has
+ * Checks every placed video with alpha of `after` (D104.6) whose pair of
+ * picture and alpha — the content hashes of both assets — no video of `before` has
  * (D99.8): a pair the document held already was judged when it came, so a
  * split, a copy, or a trim of such a node needs nothing. Throws
  * `media-facts-missing` when the host has no video facts for either asset,
@@ -329,13 +330,25 @@ function checkSounds(
   };
   const beforeHash = hashOf(before);
   const afterHash = hashOf(after);
-  const previous = new Map(
-    audioPlan(before).entries.map((entry) => [`${entry.kind}:${entry.id}`, entry]),
-  );
+  const heard = audioPlan(before).entries;
+  const previous = new Map(heard.map((entry) => [`${entry.kind}:${entry.id}`, entry]));
   for (const entry of audioPlan(after).entries) {
     const contentHash = afterHash(entry.assetId);
     const old = previous.get(`${entry.kind}:${entry.id}`);
     if (old !== undefined && readsNothingNew(old, entry, [beforeHash(old.assetId), contentHash])) {
+      continue;
+    }
+    // The sound of the same node under a path, or under its ID again, that heard
+    // as much of the same source already (D104.6).
+    if (
+      old === undefined &&
+      heard.some(
+        (other) =>
+          other.kind === entry.kind &&
+          documentIdOf(other.id) === documentIdOf(entry.id) &&
+          readsNothingNew(other, entry, [beforeHash(other.assetId), contentHash]),
+      )
+    ) {
       continue;
     }
     const length = soundLength(entry, lookup === null ? null : factsOf(lookup, contentHash));

@@ -24,7 +24,7 @@ import {
 } from '@kadrion/player';
 import {
   isTemplate,
-  type SceneNode,
+  placedVideos,
   type ValidatedComposition,
   type VideoNode,
 } from '@kadrion/schema';
@@ -131,20 +131,20 @@ const sameHistory = (a: SessionHistory, b: SessionHistory): boolean =>
   a.undoDepth === b.undoDepth &&
   a.redoDepth === b.redoDepth;
 
-/** The video nodes of a document, group children included. */
+/**
+ * The video nodes a document places, group children included: those of its
+ * scenes, and those of the definitions its instances place, at any depth,
+ * with the assets their values give them (D104.3, D104.6), which the bus
+ * checks by the same walk.
+ */
 function videoNodes(document: ValidatedComposition): VideoNode[] {
-  const found: VideoNode[] = [];
-  const visit = (node: SceneNode | VideoNode): void => {
-    if (node.type === 'video') found.push(node);
-    else if (node.type === 'group') node.children.forEach(visit);
-  };
-  for (const scene of document.scenes) scene.nodes.forEach(visit);
-  return found;
+  return placedVideos(document).map(({ node }) => node);
 }
 
 /**
- * Creates the bus over `document`, reads the media facts of every video its
- * nodes show, as a picture or as an alpha (D51.5, D99.8), loads it into the Player, and resolves with the session
+ * Creates the bus over `document`, reads the media facts of every video it
+ * places, as a picture or as an alpha, a placement of a definition included
+ * (D51.5, D99.8, D104.6), loads it into the Player, and resolves with the session
  * once frame 0 is shown. A document the bus refuses throws its `EditorError`;
  * a video that cannot be verified or read, or a failed load, rejects with the
  * `PlayerError`, and the Player is destroyed either way.

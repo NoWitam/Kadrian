@@ -1625,6 +1625,17 @@ out (D104.10).
   `describe_document`. No command or tool is added; the catalogue snapshot
   changes in those six tools alone, and the growth in characters is recorded
   in the amendment of D46.
+  Status: done in this branch. The bus checks the asset of a value
+  (`unknown-asset`, `asset-type-mismatch`), the facts, sampled range, and
+  alpha of every video a definition places, by its path, and refuses a
+  command over the bound of placements with `placements-exceeded`, its only
+  new code; `SetVideoAsset` on a bound video names its binding;
+  `describe_document` states `definitionTimes`; the session reads the facts
+  of placed videos. No command or tool is added; the catalogue grows by
+  3 040 characters in the six tools and, by the shared paragraph on
+  definitions, which lost two clauses no longer true, in four more. No
+  schema, runtime build (`sha256:50fc6c07…`), or Player dist tree changes.
+  The details are in the implementation notes of D104.
 - **PR-138** (E7): the host guide (a task "Put the host's media in an
   element", with a word cue and an envelope of loudness computed by the host,
   and the step from `v0.21.0`), a showcase, the README, and every package at

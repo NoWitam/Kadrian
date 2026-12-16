@@ -36,7 +36,9 @@ export interface NodeDescription {
    * `animations` and the `html` of a Custom HTML element included, since
    * `SetCustomHtml` edits it (D78) — except `children`, which `children` below
    * describes; a video node's speed is a multiplier, with its sampled source
-   * range and without its remainder (D82.9, D82.11).
+   * range and without its remainder (D82.9, D82.11); an instance that gives a
+   * `time` value has `definitionTimes` after its `inputs`, the definition time
+   * of each (D104.6).
    */
   readonly fields: Readonly<Record<string, unknown>>;
   /** A group's children, described the same way; present on groups only. */
@@ -180,6 +182,51 @@ function describeClip(
   return withSpeedShown(clip, clip, holderDurationUs);
 }
 
+type InstanceNode = Extract<SceneNode, { type: 'instance' }>;
+
+/** A time of an instance's holder as the definition time it converts to (D104.2): exact. */
+function definitionUs(instance: InstanceNode, timeUs: number): number {
+  return Number(BigInt(instance.sourceStartUs) + BigInt(timeUs) - BigInt(instance.startUs));
+}
+
+/**
+ * The fields of an instance as a model reads them (D104.6): its values as
+ * stored, and after them, when it gives a `time` value, `definitionTimes`,
+ * the definition time each converts to — `{ inputId, definitionUs }` for a
+ * `time` input, `{ inputId, item, key, definitionUs }` for a `time` field of
+ * an item of a list — so a model sees where a cue lands without computing it.
+ */
+function withDefinitionTimes(
+  fields: Readonly<Record<string, unknown>>,
+  instance: InstanceNode,
+): Record<string, unknown> {
+  const times: Record<string, unknown>[] = [];
+  for (const input of instance.inputs) {
+    if (input.type === 'time') {
+      times.push({ inputId: input.inputId, definitionUs: definitionUs(instance, input.value) });
+    } else if (input.type === 'list') {
+      input.value.forEach((item, at) => {
+        for (const entry of item) {
+          if (entry.type !== 'time') continue;
+          times.push({
+            inputId: input.inputId,
+            item: at,
+            key: entry.key,
+            definitionUs: definitionUs(instance, entry.value),
+          });
+        }
+      });
+    }
+  }
+  if (times.length === 0) return { ...fields };
+  const shown: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    shown[key] = value;
+    if (key === 'inputs') shown['definitionTimes'] = times;
+  }
+  return shown;
+}
+
 function describeNode(
   node: SceneNode | ChildNode,
   parentId: string,
@@ -190,7 +237,10 @@ function describeNode(
   for (const [key, value] of Object.entries(node)) {
     if (!OWN_FIELDS.includes(key)) own[key] = value;
   }
-  const fields = withSpeedShown(own, node, holderDurationUs);
+  const fields =
+    node.type === 'instance'
+      ? withDefinitionTimes(own, node)
+      : withSpeedShown(own, node, holderDurationUs);
   const described = {
     id: node.id,
     type: node.type,

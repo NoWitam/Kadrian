@@ -12,7 +12,9 @@
   PR-134). PR-135 brings 104.3 into force in the Player, with no change of
   schema or runtime build (Implementation notes of PR-135). PR-136 brings
   104.4 and 104.5 into force in schema `0.40` in the Producer and the Player
-  (Implementation notes of PR-136)
+  (Implementation notes of PR-136). PR-137 brings 104.6 into force in the
+  bus, the session, and the tools, with no change of schema or runtime build
+  (Implementation notes of PR-137)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -928,6 +930,77 @@ the reference, video, alpha, and comparison records. The runtime build is
 (632 398 bytes); the Player's dist tree
 `sha256:a2387b03023898e80c52c1816e98431db7cc2b4e63d71326cef769cc962625e2`
 (92 files).
+
+## Implementation notes (PR-137)
+
+PR-137 is E6: 104.6 in `@kadrion/editor-sdk`, `@kadrion/editor-session`, and
+`@kadrion/ai-sdk`. It changes no schema, runtime build, renderer, or Player
+dist tree. What it decided where the text above leaves room:
+
+- **The asset of a value.** `SetInstanceInput` with a value of the type
+  `asset` checks, before the document is validated, that the asset exists
+  and has the input's `assetType`, with the codes every command that names an
+  asset already gives, `unknown-asset` and `asset-type-mismatch`.
+  `instance-input-invalid` is a code of validation, not of the bus, and 104.6
+  adds `placements-exceeded` alone to the bus, so the refusal names the asset
+  with a code of the bus that exists.
+- **The media facts of a placed video.** `checkSourceRanges` and
+  `checkVideoAlphas` read `placedVideos`, so a video that a definition places
+  is checked by its path with the asset and the range of its placement: a
+  value that gives it another video needs that video's facts
+  (`media-facts-missing`), and is refused with `source-range-exceeded` or, for
+  an alpha slot, `video-alpha-invalid`, named by the path; a move of an
+  instance that makes a placement sample more is checked too. A video, or the
+  sound of a video, that samples exactly what the node of the same document ID
+  (the last segment of its path) sampled of the same source reads nothing new
+  and needs no facts, so `ConvertToDefinition` and `ExpandInstance` of a run
+  with a video need none; a copy under another ID still does, as before.
+- **The bound.** `placements-exceeded` of validation becomes the bus's code of
+  the same name for any command (an instance added or moved into its scene, a
+  value that shows another node, a node added to a definition), with the
+  messages of validation, which state each count and its maximum, as details.
+- **`binding-in-use`.** A bound alpha, a bound image, a bound parameter, and a
+  cued `startUs` were already refused by validation (`binding-value-mismatch`,
+  read back to the binding since D77). `SetVideoAsset` on a bound video names
+  its binding `asset-id` before it refuses a video with alpha, so a host is
+  sent to `SetInstanceInput` or `ReplaceDefinition`, not to `SetVideoAlpha`,
+  which the binding of the alpha would refuse in turn.
+- **`describe_document`.** An instance that gives a `time` value has
+  `definitionTimes` after its `inputs`, which stay as stored:
+  `{ inputId, definitionUs }` for a `time` input and
+  `{ inputId, item, key, definitionUs }` for a `time` field of a list, exact.
+  An instance without a `time` value is described as before.
+- **The session.** `createEditorSession` reads the facts of every video
+  `placedVideos` returns, as a picture or an alpha, and the sound of each above
+  volume 0, before the load, so an undo of a value finds them.
+- **The tools.** The paragraph on definitions that seven tools share said that
+  a definition holds no video or Custom HTML and that an element's inputs hold
+  no assets, which `main` no longer holds true since PR-133 and PR-136; it
+  loses both clauses, so four tools beside the six change by that alone
+  (−69 characters each), and `convert_to_definition` names
+  `placements-exceeded` in place of a node no definition could hold. No tool
+  is added; the catalogue keeps 116 entries and grows by 3 040 characters over
+  the snapshot of `0.40` after PR-136 (272 350 → 275 390): `describe_document`
+  107, `add_node` 289, `add_definition` 887, `set_instance_input` 684,
+  `replace_definition` 968, `set_custom_html` 369, `remove_definition`,
+  `expand_instance`, and `clear_instance_input` −69 each, and
+  `convert_to_definition` −57. `packages/ai-sdk/test/catalogue.test.ts`
+  states each.
+- **Tests.** `packages/editor-sdk/test/elements-media.test.ts` gains the
+  checks above on the comparison, element-media, and placed-html
+  compositions: the codes of an asset value; the facts, range, and alpha of a
+  video value, each refusal named by its path; a value accepted and undone to
+  the same bytes; a run with a video converted and expanded without facts;
+  `placements-exceeded` at the 17th and 18th placed video and the 33rd placed
+  element; `binding-in-use` on a bound video, alpha, cue, and parameter; and
+  `definitionTimes`. `packages/editor-session/test/session.test.ts` checks
+  that a session reads the facts of every video the comparison places.
+
+The runtime build is unchanged,
+`sha256:50fc6c0748eda15573e8c4764e2d2cec3a20f22f211a3c42c9a8309e3e3f23b4`
+(632 398 bytes), and no package the Player bundles changed, so Q14 does not
+reopen, no golden frame or parity record changes, and the pinned container
+was not run.
 
 ## Questions for the owner, with recommendations
 

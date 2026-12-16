@@ -58,6 +58,7 @@ export function executeCommand(
     // is told which (D56.7); every other failure is `invalid-result`.
     throw (
       edit.refine?.(result.errors) ??
+      placementsExceeded(parsed, result.errors) ??
       transitionsInUse(parsed, edit.document, result.errors) ??
       mattesInUse(parsed, edit.document, result.errors) ??
       bindingsInUse(parsed, edit.document, result.errors) ??
@@ -109,6 +110,26 @@ export function applyCommand(
     document: edited,
   } = executeCommand(document, command, options.mediaFacts ?? null);
   return Object.freeze({ document: edited, inverse, createdIds });
+}
+
+/**
+ * `placements-exceeded` when the edited document would place more videos or
+ * Custom HTML elements through its definitions than their bounds allow
+ * (D104.3, D104.4, D104.6), whatever command adds them — a new instance, a
+ * value that shows another node, a node added to a definition — with the
+ * counts and the maxima; `null` otherwise.
+ */
+function placementsExceeded(
+  command: Command,
+  errors: readonly ValidationError[],
+): EditorError | null {
+  const found = errors.filter(({ code }) => code === 'placements-exceeded');
+  if (found.length === 0) return null;
+  return new EditorError(
+    'placements-exceeded',
+    `The command \`${command.type}\` would make the definitions place more videos or Custom HTML elements than a document may hold (D104.3, D104.4).`,
+    found.map(({ message }) => message),
+  );
 }
 
 /** The commands that edit transitions themselves: their failures are theirs to report (D56.6). */
