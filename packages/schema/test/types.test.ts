@@ -556,14 +556,15 @@ type ExpectedListField =
   | { readonly key: string; readonly type: 'boolean'; readonly value: boolean }
   | { readonly key: string; readonly type: 'color'; readonly value: string };
 
-/** A parameter of a Custom HTML element (D78, D94.4). */
+/** A parameter of a Custom HTML element (D78, D94.4, D104.4). */
 type ExpectedCustomHtmlParameter =
   | ExpectedListField
   | {
       readonly key: string;
       readonly type: 'list';
       readonly value: readonly (readonly ExpectedListField[])[];
-    };
+    }
+  | { readonly key: string; readonly type: 'asset'; readonly value: string };
 
 interface ExpectedCustomHtmlNode extends ExpectedTransform {
   readonly id: string;
@@ -719,7 +720,7 @@ interface ExpectedInstanceNode extends ExpectedTransform {
   readonly blendMode: ExpectedBlendMode;
 }
 
-type ExpectedDefinitionNode = Exclude<ExpectedSceneNode, ExpectedCustomHtmlNode>;
+type ExpectedDefinitionNode = ExpectedSceneNode;
 
 interface ExpectedAsset {
   readonly id: string;
@@ -987,7 +988,7 @@ interface ExpectedDefinition {
 }
 
 interface ExpectedComposition {
-  readonly schemaVersion: '0.39';
+  readonly schemaVersion: '0.40';
   readonly width: number;
   readonly height: number;
   readonly safeArea: {

@@ -11,7 +11,10 @@
  * carries a copy of it (the page receives a structured clone), and every
  * message has exactly one frame per active node (D50.4). A seek, a pause, or an update ends every
  * stream (`close`); the next playing frame starts them again. Neither the
- * frames kept for seeks nor the runs of D82.4 are read or filled here.
+ * frames kept for seeks nor the runs of D82.4 are read or filled here. The
+ * streams are keyed by the node's ID, which for a video a definition places is
+ * its path, so every placement plays from a stream of its own at the source
+ * time of its holder (D104.3, amending D87.1).
  */
 import {
   frameToTimeUs,
@@ -202,6 +205,7 @@ export function createPlaybackFrameSource(
   pool: ConversionPool,
   fallback: VideoFrameSource,
 ): PlaybackFrameSource {
+  /** By the node's ID: its path for a video a definition places (D104.3). */
   const streams = new Map<string, Streamed>();
   const close = (): void => {
     for (const { reader } of streams.values()) reader.close();

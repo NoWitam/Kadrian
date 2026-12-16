@@ -8,6 +8,7 @@
 - Supersedes: —
 - Extends, with an `Amended by` line written in PR-101: D78 (78.6: a host's
   command line runs the check) and D48 (48.1: the job line `check`)
+- Amended by: PR-136 (D104) on 2026-12-16: the command and the render check of 78.6 read the Custom HTML of definitions once per placement, each with its instance's values, a problem named by the placement's path; `--node-id` names the node of a definition or the path of one placement (D104.4)
 - Related: D05, D12, D23, D26, D28, D36, D45, D48, D78, D92
 
 ## Context

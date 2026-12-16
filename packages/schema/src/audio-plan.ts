@@ -30,7 +30,6 @@ import {
 import type {
   AudioClip,
   Composition,
-  DefinitionNode,
   SceneNode,
   ValidatedComposition,
   VideoNode,
@@ -120,7 +119,7 @@ type GroupSpan = Pick<SceneNode, 'startUs' | 'durationUs'>;
 
 /** The video nodes of a scene or a definition with the lifetime of their group, if they have one. */
 function videosOf(
-  nodes: readonly (SceneNode | DefinitionNode)[],
+  nodes: readonly SceneNode[],
 ): { readonly node: VideoNode; readonly group: GroupSpan | null }[] {
   const found: { node: VideoNode; group: GroupSpan | null }[] = [];
   for (const node of nodes) {
@@ -282,7 +281,7 @@ interface Hearing {
  */
 function definitionEntries(
   composition: Pick<Composition, 'definitions'>,
-  nodes: readonly (SceneNode | DefinitionNode)[],
+  nodes: readonly SceneNode[],
   hearing: Hearing,
   entries: AudioPlanEntry[],
   videos: AudioPlanEntry[],

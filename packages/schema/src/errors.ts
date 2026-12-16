@@ -147,8 +147,9 @@ export type ValidationErrorCode =
   | 'invalid-number'
   /**
    * The definitions of a document place more videos than `MAX_PLACED_VIDEOS`,
-   * counted over every instance of every scene after instantiation; a video
-   * node of a scene itself does not count (D104.3).
+   * or more Custom HTML elements than `MAX_PLACED_CUSTOM_HTML`, counted over
+   * every instance of every scene after instantiation; a node of a scene itself
+   * does not count (D104.3, D104.4).
    */
   | 'placements-exceeded';
 

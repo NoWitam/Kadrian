@@ -6,13 +6,13 @@
  * fails when a generator and a hash drift apart.
  */
 import { generateAudio } from './audio.js';
-import { generateChartData, generateChartLibrary } from './custom-html.js';
+import { generateChartData, generateChartLibrary, generateSeries } from './custom-html.js';
 import { generateFont, generateNumeralFont, generateProportionalFont } from './font.js';
 import { generateImage } from './image.js';
 import { generateSvg } from './svg.js';
 
 export { AUDIO_SAMPLE_RATE, AUDIO_SECONDS } from './audio.js';
-export { CHART_DATA, CHART_LIBRARY } from './custom-html.js';
+export { CHART_DATA, CHART_LIBRARY, PLACED_SERIES } from './custom-html.js';
 export {
   FONT_FAMILY_NAME,
   FONT_GLYPHS,
@@ -97,6 +97,26 @@ export function generateCustomHtmlAssets(): readonly FixtureAsset[] {
   return [
     { id: 'asset-chart-data', mediaType: 'application/json', bytes: generateChartData() },
     { id: 'asset-chart-library', mediaType: 'text/javascript', bytes: generateChartLibrary() },
+  ];
+}
+
+/**
+ * The data assets of the composition of placed Custom HTML (D104.4,
+ * D104.11), apart from the reference assets: the two series of
+ * `PLACED_SERIES`, fresh bytes on every call.
+ */
+export function generatePlacedHtmlAssets(): readonly FixtureAsset[] {
+  return [
+    {
+      id: 'asset-series-a',
+      mediaType: 'application/json',
+      bytes: generateSeries('asset-series-a'),
+    },
+    {
+      id: 'asset-series-b',
+      mediaType: 'application/json',
+      bytes: generateSeries('asset-series-b'),
+    },
   ];
 }
 

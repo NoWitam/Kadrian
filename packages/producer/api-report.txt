@@ -84,6 +84,12 @@ export interface CustomHtmlCheckRequest extends RenderTimeouts {
     readonly runtime?: RuntimeBuild;
 }
 
+---- CustomHtmlPlacement (type only)
+export interface CustomHtmlPlacement {
+    readonly path: string;
+    readonly node: CustomHtmlNode;
+}
+
 ---- DEFAULT_ESTIMATE_SAMPLES
 export declare const DEFAULT_ESTIMATE_SAMPLES = 10;
 
@@ -1024,6 +1030,12 @@ export declare function contextOptions(width: number, height: number): BrowserCo
 
 ---- cornersWarnings
 export declare function cornersWarnings(composition: ValidatedComposition): CornersWarning[];
+
+---- customHtmlAssetIds
+export declare function customHtmlAssetIds(node: CustomHtmlNode): string[];
+
+---- customHtmlPlacements
+export declare function customHtmlPlacements(composition: ValidatedComposition, nodeId: string): CustomHtmlPlacement[];
 
 ---- environmentManifest
 export declare function environmentManifest(reportedVersion: string, viewport: {

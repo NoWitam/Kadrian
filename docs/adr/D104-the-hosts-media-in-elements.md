@@ -9,7 +9,10 @@
   into force in schema `0.38` (Implementation notes of PR-133). PR-134
   brings 104.3 into force in schema `0.39` in the Producer, the Player
   refusing a video in a definition until PR-135 (Implementation notes of
-  PR-134)
+  PR-134). PR-135 brings 104.3 into force in the Player, with no change of
+  schema or runtime build (Implementation notes of PR-135). PR-136 brings
+  104.4 and 104.5 into force in schema `0.40` in the Producer and the Player
+  (Implementation notes of PR-136)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -794,6 +797,137 @@ within 8 % of PR-132's in the time of a frame, none of them slower, and
 Chromium crashed at 16 placements of the clip
 with the container's disk all but full, so that row and the rest of the run
 are not measured again here.
+
+## Implementation notes (PR-135)
+
+PR-135 is E4: 104.3 in the Player. It changes no schema and no runtime
+build; the Player's dist tree changes. What it decided where the text above
+leaves room:
+
+- **The refusal of PR-134 is gone.** A document with a video in a
+  definition loads and updates as any other; `video-unsupported` is again
+  only a video the window cannot read or decode.
+- **Everything reads `placedVideos`.** The videos the Player resolves and
+  reads (`videoNodes`), the check of sampled ranges (`checkSourceRanges`,
+  through `placedVideoSourceRange`, so `source-range-exceeded` names the
+  path), the pair check of D99.3 (once per distinct pair of assets, as in
+  the Producer), the frames a run keeps (`sampledFrames`, each placement's
+  lifetime cut to `shown`), the sought frames, and the streams. An asset is
+  still asked for, verified, and read once, however many placements show it.
+- **What is keyed by what.** The PNG frames kept for a repeated seek (four
+  per key, D51.4) are kept by the node's ID, which for a placed video is its
+  path, no longer by the content hash of the picture or of the pair: two
+  placements of one source at other times keep their own frames, and a node
+  shows one picture and one alpha for the life of a frame source, which a
+  load or an update makes anew. The planes of the cache of runs stay keyed
+  by content hash (D82.4), so a source that two placements show is decoded
+  once for sought frames. The streams of D87.1 are keyed by the node's ID,
+  so by path, as PR-134 had already written them; the messages keep their
+  shape and protocol version 3 stays (D87.3).
+- **Tests.** The unit tests of the Player load the comparison composition
+  over stand-in sources and check the frames of all 8 placements by path at
+  the time of their holders, a source decoded once for two placements, the
+  frames kept per path, `source-range-exceeded` named by the path on a load
+  and an update, and a stream per placement while a film plays.
+  `tests/pinned/comparison.pinned.test.ts` gains three tests and the record
+  `comparison-parity/comparison-parity-measurement.json`, kept as
+  `docs/spike/comparison-parity-measurement.json` and checked by
+  `tests/repo/parity-record.test.ts`; the Q14 artifact list grows by it and
+  by `comparison/player-sought.json` and `comparison/player-playing.json`.
+
+Measured in the pinned container (the image of D26.2, Chromium
+153.0.8010.12) on 2026-12-16, with the affected pinned files alone
+(`comparison`, `player-video`, `parity`, `alpha`, `nested`), not the whole
+suite, 55 of 55 tests: the Player's sought frames of the comparison
+composition are the Producer's of the same run, 0 differing pixels and a
+maximum channel difference of 0, at 18 times (the golden times and both
+sides of the start and end of every card and of the video at speed 2),
+forwards and backwards, every one of the 8 placements shown at some of them;
+its parity record against the 4 golden frames is gated and 0 differing
+pixels in every row, the PNG of each row the golden PNG; its playing frames
+(D87.6) of each card at its own size, at 3 times each, every placed video a
+canvas, are its sought frames and the Producer's frames, 0 differing pixels,
+and those of the whole composition, which shows the videos at half their
+size, measured at 4 times, are 0 as well. Parity is 0 differing pixels in
+the reference, video, and alpha records, which change in the Player's dist
+tree alone. The runtime build is unchanged,
+`sha256:3f85c4a8f9dbea5acc706b438634996328bd120cb86694beedde40f2d7c6b4fc`
+(626 882 bytes), so no golden frame was rendered again; the Player's dist
+tree is
+`sha256:8cb222f9592245d4214096d1776324811dd39badef27349bfe208e2b6e35909e`
+(92 files).
+
+## Implementation notes (PR-136)
+
+PR-136 is E5: 104.4 and 104.5 in schema `0.40`, with the step from `0.39`
+(the version alone: no document of `0.39` holds a Custom HTML node in a
+definition or a parameter of the type `asset`) and the frozen `v0-39` schema.
+What it decided where the text above leaves room:
+
+- **One walk for both.** The walk of PR-134 is `placedOf(type)` in
+  `scenes.ts`; `placedVideos` and the new `placedCustomHtml` read it, so a
+  placed element has its path, the instances around it, `offsetUs`, and
+  `shown` as a placed video has. Unlike `placedVideos`, `placedCustomHtml`
+  lists the elements of the scenes too, with no instance and an offset of 0.
+- **The bound.** `MAX_PLACED_CUSTOM_HTML` (32) is judged beside the bound of
+  videos, for `0.40` alone, with the same code and path; an instance its
+  scene never shows counts nothing, an element of a scene nothing either.
+- **The seed.** The shell of a placed element hashes its document ID
+  literally (`hash("card-chart",…)`); in a scene, where that ID is the
+  instance ID, it keeps `hash(INSTANCE,…)`, so the shell of every element of
+  a scene keeps its bytes and the reference's expected tree does not change.
+- **The time of a value.** A `time` input is a time of the holder,
+  converted into definition time as in 104.2, then less the element's
+  `startUs` (exact in `BigInt`); the template's default is a definition time
+  already. A definition stores the parameter its default gives, so a
+  binding holds only if the stored number is `default − startUs`, and a list
+  stores its `time` fields as `number` fields. The conversion is written
+  after every binding of the instance, so it uses the element's final
+  `startUs` whatever the order of the bindings.
+- **Gated by version.** The new pairings of the binding `parameter` are
+  judged for a definition of `0.40` alone; a document of `0.38` or `0.39`
+  keeps its refusals, and its frozen schema has no asset parameter.
+- **The bytes of a page.** `MAX_CUSTOM_HTML_PAGE_BYTES` (32 MiB) is checked
+  by the trusted mount after every element's own check, over the frames of
+  the scenes, their groups, and their instances at any depth, each counted
+  as D94.3 counts it; the error is `custom-html-too-large` with the count of
+  frames. The Producer's count of frames (D29.7) counts every mounted
+  placement.
+- **The checks.** `customHtmlPlacements` of `@kadrion/producer` finds the
+  node of a scene or a group, else every placement of a node of a
+  definition (by its document ID or by a path), else the node of a
+  definition no instance shows. The render check renders each placement's
+  document alone under its document ID with its own values and assets and
+  prefixes a problem with `The placement "<path>": `; `timesUs` is the first
+  placement's. `kadrion check-custom-html` reads the assets of every
+  placement and counts the frames of each.
+- **Commands and tools are E6's.** `ConvertToDefinition` of a run with
+  Custom HTML now succeeds, because validation accepts its result; no
+  command, tool, or description changes here.
+- **The composition of placed Custom HTML.** `placed-html` (2 s, 640x360):
+  one element, a chart drawn from a data asset with a pulse at the times of
+  a list and a bar from a time, placed twice with other series, beats, and
+  times, the second from 300000 with `sourceStartUs` 100000.
+
+Measured in the pinned container (the image of D26.2, Chromium
+153.0.8010.12) on 2026-12-16, with the affected pinned files alone
+(`placed-html`, `custom-html`, `custom-html-ai`, `comparison`,
+`element-media`, `nested`, `parity`, `layout-facts`, `alpha`,
+`player-video`, `goldens`), not the whole suite, 116 of 116 tests: every
+existing golden PNG file keeps its bytes (136 of 136); the 28 golden
+manifests change in the three fields of D42 alone; the 4 golden frames of
+`placed-html` are new. Each placement, as an instance and as its definition
+instantiated and placed directly, is 0 differing pixels at 7 times each;
+the frames of the page are named `chart-a/card-chart` and
+`chart-b/card-chart` and hold the values of their instances; two runs of
+`inspectLayout` give the same file and each drawn placement answers `ok`
+with its runs; the Player's sought frames are the Producer's, 0 differing
+pixels at 10 times forwards and backwards; parity is 0 differing pixels in
+the reference, video, alpha, and comparison records. The runtime build is
+`sha256:50fc6c0748eda15573e8c4764e2d2cec3a20f22f211a3c42c9a8309e3e3f23b4`
+(632 398 bytes); the Player's dist tree
+`sha256:a2387b03023898e80c52c1816e98431db7cc2b4e63d71326cef769cc962625e2`
+(92 files).
 
 ## Questions for the owner, with recommendations
 

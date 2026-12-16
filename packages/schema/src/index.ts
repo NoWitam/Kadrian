@@ -1,8 +1,8 @@
 /**
  * @kadrion/schema — JSON Schema, TypeScript types, validation, migrations.
  *
- * Schema 0.39, as decided by D13–D17, D42, D50, D52, D54, D56, D57, D58, D59, D63, D66, D67,
- * D68, D69, D70, D71, D72, D73, D74, D75, D76, D77, D78, D82, D83, D85, D89, D91, D94, D96, D99, D102, and D104: the one version this build validates (D35.1). The schemas of 0.1 to 0.38 and the forward migration live behind
+ * Schema 0.40, as decided by D13–D17, D42, D50, D52, D54, D56, D57, D58, D59, D63, D66, D67,
+ * D68, D69, D70, D71, D72, D73, D74, D75, D76, D77, D78, D82, D83, D85, D89, D91, D94, D96, D99, D102, and D104: the one version this build validates (D35.1). The schemas of 0.1 to 0.39 and the forward migration live behind
  * the entry point `@kadrion/schema/migrate`, so that the render page, which imports this entry
  * only, carries none of them (D21, D42.8). The instantiation of a template is exported by
  * `@kadrion/schema/template`; its core lies in this entry since elements are instantiated
@@ -30,7 +30,9 @@ export {
 } from './definitions.js';
 export type { ValidationError, ValidationErrorCode, ValidationResult } from './errors.js';
 export {
+  MAX_PLACED_CUSTOM_HTML,
   MAX_PLACED_VIDEOS,
+  placedCustomHtml,
   placedVideos,
   placedVideoSourceRange,
   scenePlacements,
@@ -40,6 +42,7 @@ export {
   videosInDefinitions,
 } from './scenes.js';
 export type {
+  PlacedCustomHtml,
   PlacedVideo,
   PlacingInstance,
   SceneInstant,

@@ -1,16 +1,19 @@
 /**
  * The render check of `check_custom_html` (D78) on a fake render: the
  * document of the element alone, the sampled times, the two passes in opposite
- * orders, and what it reports. The pinned Chromium runs it in
+ * orders, and what it reports; once per placement of an element that
+ * definitions place, named by its path (D104.4). The pinned Chromium runs it in
  * tests/pinned/custom-html-ai.pinned.test.ts.
  */
-import { customHtmlComposition } from '@kadrion/test-fixtures';
+import { customHtmlComposition, placedHtmlComposition } from '@kadrion/test-fixtures';
 import { validateComposition, type ValidatedComposition } from '@kadrion/schema';
 import { describe, expect, it } from 'vitest';
 
 import {
   checkCustomHtmlWith,
+  customHtmlAssetIds,
   customHtmlCheckDocument,
+  customHtmlPlacements,
   sampledTimes,
   type CheckRender,
 } from '../src/custom-html-check.js';
@@ -153,5 +156,69 @@ describe('checkCustomHtmlWith (D78)', () => {
     expect(
       await code({ document: customHtmlComposition, nodeId: 'html-css', resolveAsset, samples: 0 }),
     ).toBe('invalid-document');
+  });
+});
+
+describe('the check of Custom HTML in a definition (D104.4)', () => {
+  function placed(): ValidatedComposition {
+    const result = validateComposition(placedHtmlComposition);
+    if (!result.ok) throw new Error('The fixture is invalid.');
+    return result.composition;
+  }
+
+  it('finds every placement of a node of a definition, by its document ID or by its path', () => {
+    const composition = placed();
+    const paths = (nodeId: string): string[] =>
+      customHtmlPlacements(composition, nodeId).map(({ path }) => path);
+    expect(paths('card-chart')).toEqual(['chart-a/card-chart', 'chart-b/card-chart']);
+    expect(paths('chart-b/card-chart')).toEqual(['chart-b/card-chart']);
+    // Each with the values of its instance (D104.5).
+    expect(
+      customHtmlPlacements(composition, 'card-chart').map(({ node }) => customHtmlAssetIds(node)),
+    ).toEqual([
+      ['asset-font', 'asset-series-a'],
+      ['asset-font', 'asset-series-b'],
+    ]);
+    expect(() => customHtmlPlacements(composition, 'card-background')).toThrow(ProducerError);
+    expect(() => customHtmlPlacements(composition, 'chart-c/card-chart')).toThrow(ProducerError);
+  });
+
+  it('renders the document of each placement alone, under its document ID, with its asset', async () => {
+    const { render, calls } = fakeRender(() => 0);
+    const check = await checkCustomHtmlWith(
+      { document: placedHtmlComposition, nodeId: 'card-chart', resolveAsset },
+      render,
+    );
+    expect(check.problems).toEqual([]);
+    // Two passes for each of the two placements.
+    expect(calls).toHaveLength(4);
+    const documents = calls.map(({ document }) => document as ValidatedComposition);
+    expect(documents.map(({ assets }) => assets.map(({ id }) => id))).toEqual([
+      ['asset-font', 'asset-series-a'],
+      ['asset-font', 'asset-series-a'],
+      ['asset-font', 'asset-series-b'],
+      ['asset-font', 'asset-series-b'],
+    ]);
+    for (const document of documents) {
+      expect(document.scenes[0]?.nodes[1]?.id).toBe('card-chart');
+      expect(validateComposition(document).ok).toBe(true);
+    }
+    // The element lasts 1900000: 57 frames at 30 fps.
+    expect(check.timesUs).toEqual([0, 466_666, 933_333, 1_400_000, 1_866_666]);
+  });
+
+  it('names the placement of every problem by its path', async () => {
+    const { render } = fakeRender((timeUs, pass) => (pass === 4 && timeUs === 0 ? 1 : 0));
+    const check = await checkCustomHtmlWith(
+      { document: placedHtmlComposition, nodeId: 'card-chart', resolveAsset },
+      render,
+    );
+    expect(check.problems.map(({ code, timeUs, message }) => [code, timeUs, message])).toEqual([
+      [
+        'frames-differ',
+        0,
+        expect.stringMatching(/^The placement "chart-b\/card-chart": /) as unknown,
+      ],
+    ]);
   });
 });

@@ -65,3 +65,17 @@ export function generateChartData(): Uint8Array {
 export function generateChartLibrary(): Uint8Array {
   return utf8(CHART_LIBRARY);
 }
+
+/**
+ * The two series of the composition of placed Custom HTML (D104.4, D104.11):
+ * a title of characters of the fixture font and four bars each, one data
+ * asset per placement, which an asset parameter chooses (D104.5).
+ */
+export const PLACED_SERIES = Object.freeze({
+  'asset-series-a': Object.freeze({ title: 'Kadrion', bars: Object.freeze([3, 7, 5, 9]) }),
+  'asset-series-b': Object.freeze({ title: 'Domain', bars: Object.freeze([8, 4, 6, 2]) }),
+});
+
+export function generateSeries(id: keyof typeof PLACED_SERIES): Uint8Array {
+  return utf8(JSON.stringify(PLACED_SERIES[id]));
+}

@@ -38,6 +38,7 @@ import {
   framedTextComposition,
   framedTextGoldenTimestamps,
   generateElementMediaAssets,
+  generatePlacedHtmlAssets,
   generateNumeralFontAsset,
   generateProportionalFontAsset,
   generateReferenceAssets,
@@ -77,6 +78,8 @@ import {
   speedGoldenTimestamps,
   elementMediaComposition,
   elementMediaGoldenTimestamps,
+  placedHtmlComposition,
+  placedHtmlGoldenTimestamps,
   elementsComposition,
   elementsGoldenTimestamps,
   shapesComposition,
@@ -109,6 +112,7 @@ const assets = Object.fromEntries(
   [
     ...generateReferenceAssets(),
     ...generateElementMediaAssets(),
+    ...generatePlacedHtmlAssets(),
     generateSvgAsset(),
     generateProportionalFontAsset(),
     generateNumeralFontAsset(),
@@ -498,6 +502,24 @@ try {
       `${JSON.stringify({ render: elementMediaResult.manifest, environment, frames: elementMediaFrames }, null, 2)}\n`,
     );
     for (const frame of elementMediaFrames) console.log(`${frame.file} ${frame.sha256}`);
+
+    // Custom HTML in a definition: a chart placed twice with other data and beats (D104.4).
+    const placedHtmlResult = await renderFrames({
+      document: placedHtmlComposition,
+      resolveAsset: ({ id }) => assets[id] ?? null,
+      timesUs: placedHtmlGoldenTimestamps.map(({ timeUs }) => timeUs),
+      chromium,
+    });
+    const placedHtmlFrames = placedHtmlResult.frames.map(({ index, timeUs, png }) => {
+      const file = `placed-html-${String(timeUs)}.png`;
+      writeFileSync(join(directory, file), png);
+      return { file, timeUs, index, sha256: sha256(png) };
+    });
+    writeFileSync(
+      join(directory, 'placed-html.golden-frames.json'),
+      `${JSON.stringify({ render: placedHtmlResult.manifest, environment, frames: placedHtmlFrames }, null, 2)}\n`,
+    );
+    for (const frame of placedHtmlFrames) console.log(`${frame.file} ${frame.sha256}`);
 
     // Custom HTML for AI authors: CSS animations and script on the managed clock (D78).
     const customHtmlResult = await renderFrames({

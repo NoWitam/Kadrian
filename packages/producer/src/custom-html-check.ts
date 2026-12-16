@@ -11,6 +11,7 @@
  */
 import {
   frameCount,
+  placedCustomHtml,
   frameToTimeUs,
   validateComposition,
   type CustomHtmlNode,
@@ -31,7 +32,11 @@ export const CUSTOM_HTML_CHECK_SAMPLES = 5;
 
 export interface CustomHtmlCheckRequest extends RenderTimeouts {
   readonly document: unknown;
-  /** The ID of a Custom HTML node of the document: of a scene, a group, or a definition. */
+  /**
+   * The ID of a Custom HTML node of the document: of a scene, a group, or a
+   * definition, whose every placement is checked, or the path of one placement
+   * (D104.4).
+   */
   readonly nodeId: string;
   /** Bytes for the element's fonts and assets (D14, D94.3). */
   readonly resolveAsset: ProducerAssetResolver;
@@ -57,7 +62,10 @@ export interface CustomHtmlCheckProblem {
 
 /** What the render check found (D78). */
 export interface CustomHtmlCheck {
-  /** The times of the element it rendered, from its start, in the order of the first render. */
+  /**
+   * The times of the element it rendered, from its start, in the order of the
+   * first render; of the first placement where definitions place it (D104.4).
+   */
   readonly timesUs: readonly number[];
   readonly problems: readonly CustomHtmlCheckProblem[];
 }
@@ -84,23 +92,58 @@ function findNode(nodes: readonly AnyNode[], nodeId: string): AnyNode | null {
   return null;
 }
 
-/** The Custom HTML node `nodeId` of a scene, a group, or a definition of the document. */
-function nodeOf(composition: ValidatedComposition, nodeId: string): CustomHtmlNode {
-  for (const nodes of [
+/** One frame of a Custom HTML element that the check renders: its path and its node (D104.4). */
+export interface CustomHtmlPlacement {
+  /** Its ID in a scene, its path where an instance places it (D76.3). */
+  readonly path: string;
+  /** The node, of the instance's instantiated definition where an instance places it (D77). */
+  readonly node: CustomHtmlNode;
+}
+
+/**
+ * The frames of the Custom HTML node `nodeId` that the check renders (D93,
+ * D104.4): the node of a scene or a group; else every placement that a
+ * definition makes of it, named by `nodeId` as its path or as the document ID
+ * of the node it places, each with the instance's values; else the node of a
+ * definition that no instance shows, as the definition holds it. Another type
+ * of node, or none, is `invalid-document`.
+ */
+export function customHtmlPlacements(
+  composition: ValidatedComposition,
+  nodeId: string,
+): CustomHtmlPlacement[] {
+  const holders = [
     ...composition.scenes.map((scene) => scene.nodes),
-    ...composition.definitions.map((definition) => definition.nodes),
-  ]) {
-    const node = findNode(nodes, nodeId);
-    if (node === null) continue;
-    if (node.type !== 'custom-html') {
-      throw new ProducerError(
-        'invalid-document',
-        `Node "${nodeId}" is a ${node.type} node, not Custom HTML.`,
-      );
-    }
-    return node;
+    ...composition.definitions.map((definition) => definition.nodes as readonly AnyNode[]),
+  ];
+  const found = holders.map((nodes) => findNode(nodes, nodeId)).find((node) => node !== null);
+  if (found != null && found.type !== 'custom-html') {
+    throw new ProducerError(
+      'invalid-document',
+      `Node "${nodeId}" is a ${found.type} node, not Custom HTML.`,
+    );
   }
+  const inScene = composition.scenes.some((scene) => findNode(scene.nodes, nodeId) !== null);
+  if (inScene && found?.type === 'custom-html') return [{ path: nodeId, node: found }];
+  const placed = placedCustomHtml(composition)
+    .filter(
+      ({ instances, node }) =>
+        instances.length > 0 &&
+        (node.id === nodeId || node.id.slice(node.id.lastIndexOf('/') + 1) === nodeId),
+    )
+    .map(({ node }) => ({ path: node.id, node }));
+  if (placed.length > 0) return placed;
+  if (found?.type === 'custom-html') return [{ path: nodeId, node: found }];
   throw new ProducerError('invalid-document', `No Custom HTML node has the ID "${nodeId}".`);
+}
+
+/** The fonts and assets of an element, an asset parameter's asset included, each once (D94.3, D104.5). */
+export function customHtmlAssetIds(node: CustomHtmlNode): string[] {
+  const ids = [...node.fontAssetIds, ...node.assetIds];
+  for (const parameter of node.parameters) {
+    if (parameter.type === 'asset' && !ids.includes(parameter.value)) ids.push(parameter.value);
+  }
+  return ids;
 }
 
 /**
@@ -115,7 +158,10 @@ export function customHtmlCheckDocument(
   composition: ValidatedComposition,
   node: CustomHtmlNode,
 ): unknown {
-  const own = new Set([...node.fontAssetIds, ...node.assetIds]);
+  const own = new Set(customHtmlAssetIds(node));
+  // A placed element is checked under its document ID, the last segment of its path, which
+  // seeds its clock as its path's frame does (D104.4); a scene holds no path.
+  const id = node.id.slice(node.id.lastIndexOf('/') + 1);
   return {
     schemaVersion: composition.schemaVersion,
     width: composition.width,
@@ -131,7 +177,7 @@ export function customHtmlCheckDocument(
         durationUs: node.durationUs,
         nodes: [
           {
-            id: node.id === CHECK_BACKGROUND ? `${CHECK_BACKGROUND}-1` : CHECK_BACKGROUND,
+            id: id === CHECK_BACKGROUND ? `${CHECK_BACKGROUND}-1` : CHECK_BACKGROUND,
             type: 'background',
             startUs: 0,
             durationUs: node.durationUs,
@@ -140,6 +186,7 @@ export function customHtmlCheckDocument(
           },
           {
             ...node,
+            id,
             startUs: 0,
             position: { x: 0, y: 0 },
             scale: { x: 1, y: 1 },
@@ -207,7 +254,7 @@ export async function checkCustomHtmlWith(
     throw new ProducerError('invalid-document', `The document is not valid: ${details}`);
   }
   const composition = result.composition;
-  const node = nodeOf(composition, request.nodeId);
+  const placements = customHtmlPlacements(composition, request.nodeId);
   const samples = request.samples ?? CUSTOM_HTML_CHECK_SAMPLES;
   if (!Number.isSafeInteger(samples) || samples < 1) {
     throw new ProducerError(
@@ -215,6 +262,30 @@ export async function checkCustomHtmlWith(
       `samples must be a whole number from 1, got ${String(samples)}.`,
     );
   }
+  // Once per placement, each with its own values, a problem named by its path (D104.4).
+  let timesUs: readonly number[] = [];
+  const problems: CustomHtmlCheckProblem[] = [];
+  for (const [index, { path, node }] of placements.entries()) {
+    const checked = await checkOne(request, render, composition, node, samples);
+    if (index === 0) timesUs = checked.timesUs;
+    const named = path.includes('/');
+    for (const problem of checked.problems) {
+      problems.push(
+        named ? { ...problem, message: `The placement "${path}": ${problem.message}` } : problem,
+      );
+    }
+  }
+  return Object.freeze({ timesUs, problems });
+}
+
+/** The check of one frame of an element: its document alone, forward and backward (D78). */
+async function checkOne(
+  request: CustomHtmlCheckRequest,
+  render: CheckRender,
+  composition: ValidatedComposition,
+  node: CustomHtmlNode,
+  samples: number,
+): Promise<CustomHtmlCheck> {
   const document = customHtmlCheckDocument(composition, node);
   const timesUs = sampledTimes(
     frameCount(node.durationUs, composition.fps),
@@ -243,9 +314,9 @@ export async function checkCustomHtmlWith(
     }
   };
   const forward = await pass(timesUs);
-  if (!(forward instanceof Map)) return Object.freeze({ timesUs, problems: [forward] });
+  if (!(forward instanceof Map)) return { timesUs, problems: [forward] };
   const backward = await pass([...timesUs].reverse());
-  if (!(backward instanceof Map)) return Object.freeze({ timesUs, problems: [backward] });
+  if (!(backward instanceof Map)) return { timesUs, problems: [backward] };
   const problems: CustomHtmlCheckProblem[] = [];
   for (const timeUs of timesUs) {
     const a = forward.get(timeUs);
@@ -258,15 +329,17 @@ export async function checkCustomHtmlWith(
       });
     }
   }
-  return Object.freeze({ timesUs, problems });
+  return { timesUs, problems };
 }
 
 /**
  * Renders one Custom HTML element of `document` alone at sampled times of its
  * lifetime, forward and then backward, and reports a time it did not answer, a
  * navigation, and every frame that differs between the two renders (D78).
- * An invalid document or a node that is not Custom HTML rejects with
- * `invalid-document`; a failed render is a problem of the report.
+ * An element that definitions place is checked once per placement, with each
+ * instance's values, and a problem of one names its path (D104.4). An invalid
+ * document or a node that is not Custom HTML rejects with `invalid-document`; a
+ * failed render is a problem of the report.
  */
 export function checkCustomHtml(request: CustomHtmlCheckRequest): Promise<CustomHtmlCheck> {
   return checkCustomHtmlWith(request, renderFrames);

@@ -8,9 +8,15 @@
  * among it, is the MP4 of the same nodes placed directly, byte for byte; a
  * range job of the composition renders the frames of the whole export; and the
  * frames of the composition, which places the element four times, meet their
- * golden frames in the pinned environment (D26.5). The Player refuses the
- * composition until PR-135, so there is no Player row. Skipped without
- * `KADRION_FFMPEG` and `KADRION_FFPROBE`; required where the run is pinned.
+ * golden frames in the pinned environment (D26.5). The Player shows every
+ * placed video by its path (D104.3, PR-135): its sought frames are the
+ * Producer's of the same run, to the pixel, forwards and backwards, at the
+ * golden times and around every edge of a placement (D51.4); its parity
+ * record against the golden frames is gated by D34.1 (D51.6); and its playing
+ * frames of each card, whose videos are at their own size, are its sought
+ * frames to the pixel (D87.6), those of the whole composition, which shows
+ * them scaled, measured. Skipped without `KADRION_FFMPEG` and
+ * `KADRION_FFPROBE`; required where the run is pinned.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -18,6 +24,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  awaitPresented,
+  captureFrame,
   exportMp4,
   launchChromium,
   PINNED_IMAGE,
@@ -27,17 +35,46 @@ import {
   type LaunchedChromium,
 } from '@kadrion/producer';
 import type { AssetResolver } from '@kadrion/renderer-dom';
-import { frameToTimeUs, instanceDefinition, validateComposition } from '@kadrion/schema';
+import {
+  frameToTimeUs,
+  instanceDefinition,
+  placedVideos,
+  timeUsToFrame,
+  validateComposition,
+  videoSceneTimeUs,
+} from '@kadrion/schema';
 import {
   ALPHA_FIXTURE,
   comparisonComposition,
   comparisonGoldenTimestamps,
+  generateReferenceAssets,
   GREEN_SCREEN_FIXTURE,
   VIDEO_FIXTURE,
   VIDEO_SOUND_FIXTURE,
 } from '@kadrion/test-fixtures';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import {
+  compareFrame,
+  distManifest,
+  goldenManifestPath,
+  measure,
+  parityMode,
+  parityRecord,
+  recordProblems,
+  sha256,
+  type GoldenManifest,
+  type ParityRow,
+} from '../parity/parity.js';
+
+import {
+  closeConformanceHost,
+  openConformanceHost,
+  playback,
+  playerWarnings,
+  seekAndCapture,
+  type ConformanceHost,
+} from './conformance-host.js';
 import {
   decodePng,
   difference,
@@ -62,6 +99,9 @@ const available = ffmpegPath !== undefined && ffprobePath !== undefined;
 const pinned = process.env[PINNED_IMAGE_VARIABLE] === PINNED_IMAGE;
 const FFMPEG = { ffmpegPath: ffmpegPath ?? '', ffprobePath: ffprobePath ?? '' };
 const MANIFEST = join(GOLDEN_DIRECTORY, 'comparison.golden-frames.json');
+const RECORD = join('comparison-parity', 'comparison-parity-measurement.json');
+const FAILED_RECORD = join('comparison-parity', 'comparison-parity-measurement.failed.json');
+const FPS = 30;
 
 /** The cards of the fixture, each with the source start of its instance. */
 const CARDS = [
@@ -380,4 +420,286 @@ describe.skipIf(!available)('videos in a definition in pinned Chromium (D104.3)'
       expect(found?.differingPixels, String(timeUs)).toBe(0);
     }
   }, 300_000);
+
+  // --- the Player (D104.3, PR-135) -------------------------------------------------
+
+  /** What the conformance host gives the Player: the reference assets and the four videos. */
+  const given = (): { id: string; mediaType: string; bytes: Uint8Array }[] => [
+    ...generateReferenceAssets(),
+    ...Object.entries(videos).map(([id, { bytes, mediaType }]) => ({ id, mediaType, bytes })),
+  ];
+
+  /** The paths of the placed videos of `document` that show a frame at `timeUs` (D104.3). */
+  const shownPaths = (document: unknown, timeUs: number): string[] => {
+    const validated = validateComposition(document);
+    if (!validated.ok) throw new Error('The document does not validate.');
+    return placedVideos(validated.composition)
+      .filter((placed) => videoSceneTimeUs(placed, timeUs) !== null)
+      .map(({ node }) => node.id);
+  };
+
+  /** The local names of the elements of `paths` in the render page: `img` sought, `canvas` playing. */
+  const tagsOf = (host: ConformanceHost, paths: readonly string[]) =>
+    host.renderFrame.evaluate(
+      (ids) =>
+        ids.map(
+          (id) => document.querySelector(`[data-kadrion-node="${CSS.escape(id)}"]`)?.localName,
+        ),
+      [...paths],
+    );
+
+  it("shows in the Player's sought frames what the Producer renders, forwards and backwards, at the golden times and around every edge of a placement (D51.4, D104.3)", async () => {
+    // The golden frames, and both sides of the start and the end of every card (cmp-b from
+    // frame 15 to 75, cmp-d from 30 to 66, cmp-a and cmp-c to 60) and of cmp-d's fast video.
+    const frames = [0, 14, 15, 18, 29, 30, 33, 34, 39, 45, 59, 60, 63, 65, 66, 74, 75, 89];
+    const times = frames.map((frame) => frameToTimeUs(frame, FPS));
+    const produced = await renderFrames({
+      document: comparisonComposition,
+      resolveAsset,
+      timesUs: times,
+      chromium,
+      ffmpeg: FFMPEG,
+    });
+    const host = await openConformanceHost(
+      chromium,
+      JSON.stringify(comparisonComposition),
+      given(),
+    );
+    const rows: {
+      order: string;
+      timeUs: number;
+      placements: string[];
+      differingPixels: number;
+      maxChannelDifference: number;
+    }[] = [];
+    try {
+      for (const [order, sequence] of [
+        ['forwards', times],
+        ['backwards', [...times].reverse()],
+      ] as const) {
+        for (const timeUs of sequence) {
+          const shown = await seekAndCapture(host, timeUs, null);
+          expect(shown.runtimeHash).toBe(produced.manifest.runtime.contentHash);
+          const placements = shownPaths(comparisonComposition, timeUs);
+          expect(await tagsOf(host, placements), String(timeUs)).toEqual(
+            placements.map(() => 'img'),
+          );
+          const reference = produced.frames.find((frame) => frame.timeUs === timeUs)?.png;
+          if (reference === undefined) throw new Error(`No frame of ${String(timeUs)}.`);
+          const metric = measure(decodePng(shown.png), decodePng(reference));
+          rows.push({
+            order,
+            timeUs,
+            placements,
+            differingPixels: metric.differingPixels,
+            maxChannelDifference: metric.maxChannelDifference,
+          });
+        }
+      }
+      expect(await playerWarnings(host)).toEqual([]);
+    } finally {
+      await closeConformanceHost(host);
+    }
+    writeReport('comparison/player-sought.json', { environment: pinnedRun(chromium), rows });
+    // The premise: every one of the eight placements was shown at some time tried.
+    expect(new Set(rows.flatMap(({ placements }) => placements)).size).toBe(8);
+    for (const row of rows) {
+      expect(row.differingPixels, `${row.order} ${String(row.timeUs)}`).toBe(0);
+      expect(row.maxChannelDifference, `${row.order} ${String(row.timeUs)}`).toBe(0);
+    }
+  }, 600_000);
+
+  it('measures parity against the committed comparison golden frames, gated in the pinned environment (D33, D34, D51.6, D104.3)', async () => {
+    rmSync(join(OUTPUT_DIRECTORY, RECORD), { force: true });
+    rmSync(join(OUTPUT_DIRECTORY, FAILED_RECORD), { force: true });
+    const manifestBytes = readFileSync(MANIFEST);
+    const manifest = JSON.parse(manifestBytes.toString('utf8')) as GoldenManifest;
+    const times = comparisonGoldenTimestamps.map(({ timeUs }) => timeUs);
+    const validated = validateComposition(comparisonComposition);
+    if (!validated.ok) throw new Error('The comparison composition does not validate.');
+    const { width, height } = validated.composition;
+    const host = await openConformanceHost(
+      chromium,
+      JSON.stringify(comparisonComposition),
+      given(),
+    );
+    const rows: ParityRow[] = [];
+    let playerDist: ReturnType<typeof distManifest>;
+    try {
+      for (const timeUs of times) {
+        const entry = manifest.frames.find((frame) => frame.timeUs === timeUs);
+        if (entry === undefined)
+          throw new Error(`No comparison golden frame of ${String(timeUs)}.`);
+        const shown = await seekAndCapture(host, timeUs, null);
+        rows.push(
+          compareFrame(
+            { width, height, frameIndex: timeUsToFrame(timeUs, FPS) },
+            { ...shown, compositionHash: host.compositionHash },
+            {
+              png: new Uint8Array(readFileSync(join(GOLDEN_DIRECTORY, entry.file))),
+              file: entry.file,
+              timeUs: entry.timeUs,
+              index: entry.index,
+              sha256: entry.sha256,
+              runtimeHash: manifest.render.runtime.contentHash,
+              compositionHash: manifest.render.compositionHash,
+              prefix: 'comparison',
+            },
+          ),
+        );
+      }
+      playerDist = distManifest(host.servedFiles);
+    } finally {
+      await closeConformanceHost(host);
+    }
+    const environment = pinnedRun(chromium);
+    const gate =
+      parityMode(
+        process.env[PINNED_IMAGE_VARIABLE],
+        PINNED_IMAGE,
+        environment,
+        manifest.environment,
+      ) === 'gate';
+    const record = parityRecord(
+      environment,
+      {
+        goldenManifest: goldenManifestPath('comparison'),
+        goldenManifestSha256: sha256(manifestBytes),
+        runtimeHash: manifest.render.runtime.contentHash,
+        compositionHash: manifest.render.compositionHash,
+        width,
+        height,
+      },
+      rows,
+      { gate, playerDist },
+    );
+    const problems = recordProblems(
+      JSON.parse(JSON.stringify(record)),
+      {
+        manifest,
+        manifestSha256: sha256(manifestBytes),
+        timestamps: times,
+        width,
+        height,
+        prefix: 'comparison',
+      },
+      { reference: false },
+    );
+    const file = writeReport(problems.length === 0 ? RECORD : FAILED_RECORD, record);
+    console.info(`Comparison parity record (${gate ? 'gated' : 'report only'}): ${file}`);
+    expect(problems).toEqual([]);
+    if (gate) {
+      // D34.1 holds inside placed videos too (D51.6, D104.3), stated here as literals.
+      for (const row of rows) {
+        expect(row.differingPixels, String(row.timeUs)).toBe(0);
+        expect(row.maxChannelDifference, String(row.timeUs)).toBe(0);
+      }
+    }
+  }, 300_000);
+
+  it('plays each placement from a stream of its own: a card at its own size as its sought frame, to the pixel, the whole composition scaled, measured (D87.6, D104.3)', async () => {
+    /**
+     * Film frames of 30 fps, each played from the frame before it, none the last of a
+     * card (cmp-d's is 50), where a film that plays ends and shows its sought frame.
+     */
+    const PLAYED = [14, 31, 45];
+    const subjects: { name: string; document: unknown; frames: number[]; gated: boolean }[] = [
+      ...CARDS.map(([id, sourceStartUs]) => ({
+        name: id,
+        document: card(id, 'instance', sourceStartUs),
+        frames: PLAYED,
+        gated: true,
+      })),
+      {
+        name: 'comparison',
+        document: comparisonComposition,
+        frames: [...PLAYED, 64],
+        gated: false,
+      },
+    ];
+    const rows: {
+      name: string;
+      timeUs: number;
+      placements: string[];
+      againstSought: { differingPixels: number; maxChannelDifference: number };
+      againstProducer: { differingPixels: number; maxChannelDifference: number };
+    }[] = [];
+    const compared = (a: Uint8Array, b: Uint8Array) => {
+      const { differingPixels, maxChannelDifference } = measure(decodePng(a), decodePng(b));
+      return { differingPixels, maxChannelDifference };
+    };
+    for (const { name, document, frames, gated } of subjects) {
+      const times = frames.map((frame) => frameToTimeUs(frame, FPS));
+      const produced = await framesOf(document, times);
+      const host = await openConformanceHost(chromium, JSON.stringify(document), given(), {
+        manualClock: true,
+      });
+      try {
+        for (const [position, frame] of frames.entries()) {
+          const timeUs = times[position] as number;
+          const placements = shownPaths(document, timeUs);
+          await host.page.evaluate(
+            (time) =>
+              (
+                window as unknown as { conformance: { seek(t: number): Promise<void> } }
+              ).conformance.seek(time),
+            frameToTimeUs(frame - 1, FPS),
+          );
+          await playback(host, 'play');
+          await playback(host, { advanceMs: 0 });
+          // More than one frame of 30 fps and less than two: the clock asks for the next frame.
+          await playback(host, { advanceMs: 40 });
+          await host.page.waitForFunction(
+            (time) =>
+              (
+                window as unknown as { conformance: { state(): { timeUs: number | null } } }
+              ).conformance.state().timeUs === time,
+            timeUs,
+          );
+          await awaitPresented(host.page, 5_000);
+          expect(await tagsOf(host, placements), `${name} ${String(timeUs)}`).toEqual(
+            placements.map(() => 'canvas'),
+          );
+          const playing = await captureFrame(host.page, host.width, host.height);
+          await playback(host, 'pause');
+          await host.page.waitForFunction(
+            () =>
+              (
+                window as unknown as { conformance: { state(): { status: string } } }
+              ).conformance.state().status === 'ready',
+          );
+          await expect
+            .poll(async () => (await tagsOf(host, placements)).every((tag) => tag === 'img'))
+            .toBe(true);
+          await awaitPresented(host.page, 5_000);
+          const sought = await captureFrame(host.page, host.width, host.height);
+          const reference = produced[position];
+          if (reference === undefined) throw new Error(`No frame of ${String(timeUs)}.`);
+          rows.push({
+            name,
+            timeUs,
+            placements,
+            againstSought: compared(playing, sought),
+            againstProducer: compared(playing, reference),
+          });
+        }
+        expect(await playerWarnings(host), name).toEqual([]);
+      } finally {
+        await closeConformanceHost(host);
+      }
+      if (!gated) continue;
+      for (const row of rows.filter((candidate) => candidate.name === name)) {
+        expect(row.placements.length, `${name} ${String(row.timeUs)}`).toBeGreaterThan(0);
+        expect(row.againstSought, `${name} ${String(row.timeUs)}`).toEqual({
+          differingPixels: 0,
+          maxChannelDifference: 0,
+        });
+      }
+    }
+    const file = writeReport('comparison/player-playing.json', {
+      environment: pinnedRun(chromium),
+      rows,
+    });
+    console.info(`Playing frames of the placed videos: ${file}`);
+  }, 900_000);
 });

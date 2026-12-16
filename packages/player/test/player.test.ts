@@ -2037,6 +2037,177 @@ describe('video in the host window (D51)', () => {
       }
     }
   });
+
+  // --- a video a definition places (D104.3) ----------------------------------------
+
+  /** A stand-in source of 75 frames at 25 fps whose luma is `base` + the frame's index. */
+  const sourceOf75 = (base: number) =>
+    testMp4({
+      width: 32,
+      height: 16,
+      timescale: 1000,
+      samples: Array.from({ length: 75 }, (_, at) => ({
+        data: new Uint8Array([base + at, at]),
+        duration: 40,
+        sync: at % 25 === 0,
+      })),
+    });
+  /** The lumas of the stand-ins: the fixture's video, the green screen, and the clip with sound. */
+  const GREEN = 100;
+  const SOUND = 50;
+  const placedBytes: Readonly<Record<string, PlayerAsset>> = {
+    ...bytesOf,
+    'asset-video': { bytes: mp4, mediaType: 'video/mp4' },
+    'asset-video-green': { bytes: sourceOf75(GREEN), mediaType: 'video/mp4' },
+    'asset-video-alpha': { bytes: matte, mediaType: 'video/mp4' },
+    'asset-video-sound': { bytes: sourceOf75(SOUND), mediaType: 'video/mp4' },
+  };
+  /** The eight placed videos of the comparison composition, in the order of `placedVideos`. */
+  const PLACED = [
+    'cmp-a/cmp-left',
+    'cmp-a/cmp-right',
+    'cmp-b/cmp-left',
+    'cmp-b/cmp-right',
+    'cmp-c/cmp-left-cut',
+    'cmp-c/cmp-right',
+    'cmp-d/cmp-left',
+    'cmp-d/cmp-right-fast',
+  ];
+  const placedDocument = () => pinnedTo(comparisonComposition, placedBytes);
+
+  /** The page's source of a flat frame of luma `luma` of the stand-in decoder. */
+  const flatPng = async (luma: number): Promise<string> => expectedPng(luma - 16);
+
+  it('shows every video a definition places, named by its path, at the source time of its holder (D104.3)', async () => {
+    const harness = createHarness();
+    installCodecs(harness.window);
+    const player = await started(harness);
+    const asked: PlayerAssetRequest[] = [];
+    await player.load(await placedDocument(), resolverOf(placedBytes, asked));
+    // Each asset is asked for once, however many placements show it; none reaches the page.
+    expect(asked.map(({ id }) => id).sort()).toEqual([
+      'asset-font',
+      'asset-video',
+      'asset-video-alpha',
+      'asset-video-green',
+      'asset-video-sound',
+    ]);
+    await player.seek(1_200_000);
+    const seekMessage = sent(harness).at(-1)?.data as {
+      videoFrames: { nodeId: string; mediaType: string }[];
+    };
+    expect(seekMessage.videoFrames.map(({ nodeId }) => nodeId)).toEqual(PLACED);
+    // cmp-a and cmp-c show their definition at 1.2 s, cmp-b from 0.5 s at 0.7 s, and cmp-d
+    // from 1 s with a source start of 0.3 s at 0.5 s, its right video at speed 2 at 1 s.
+    expect(sourceOf(harness, 'cmp-a/cmp-left')).toBe(await expectedPng(30));
+    expect(sourceOf(harness, 'cmp-a/cmp-right')).toBe(await flatPng(GREEN + 30));
+    expect(sourceOf(harness, 'cmp-b/cmp-left')).toBe(await flatPng(GREEN + 17));
+    expect(sourceOf(harness, 'cmp-b/cmp-right')).toBe(await expectedPng(17));
+    expect(sourceOf(harness, 'cmp-c/cmp-left-cut')).toBe(await expectedCutOut(30));
+    expect(sourceOf(harness, 'cmp-c/cmp-right')).toBe(await flatPng(GREEN + 30));
+    expect(sourceOf(harness, 'cmp-d/cmp-left')).toBe(await flatPng(GREEN + 12));
+    expect(sourceOf(harness, 'cmp-d/cmp-right-fast')).toBe(await flatPng(SOUND + 25));
+    // Before cmp-d starts, its placements ask for no frame and show none.
+    await player.seek(600_000);
+    const before = sent(harness).at(-1)?.data as { videoFrames: { nodeId: string }[] };
+    expect(before.videoFrames.map(({ nodeId }) => nodeId)).toEqual(PLACED.slice(0, 6));
+    expect(sourceOf(harness, 'cmp-d/cmp-left')).toBeNull();
+    expect(sourceOf(harness, 'cmp-d/cmp-right-fast')).toBeNull();
+    expect(sourceOf(harness, 'cmp-b/cmp-right')).toBe(await expectedPng(2));
+  });
+
+  it('decodes a source that two placements show once for sought frames, and keeps the frames of each placement by its path (D82.4, D104.3)', async () => {
+    const harness = createHarness();
+    const log = installCodecs(harness.window);
+    const player = await started(harness);
+    await player.load(await placedDocument(), resolverOf(placedBytes));
+    log.decoded.length = 0;
+    await player.seek(1_200_000);
+    /** How many samples of the fixture's video were decoded, by luma: 16 + the frame's index. */
+    const ofVideo = (from: number, to: number) =>
+      log.decoded.filter(({ first }) => first >= 16 + from && first <= 16 + to).length;
+    // cmp-a/cmp-left and cmp-c/cmp-left-cut show frame 30 of one source: one run from the IDR
+    // at 25; cmp-b/cmp-right shows its frame 17: one run from the IDR at 0.
+    expect(ofVideo(25, 30)).toBe(6);
+    expect(ofVideo(0, 17)).toBe(18);
+    // Elsewhere and back: the frames each placement showed are kept by its path.
+    await player.seek(1_240_000);
+    const decoded = log.decoded.length;
+    await player.seek(1_200_000);
+    expect(log.decoded).toHaveLength(decoded);
+    expect(sourceOf(harness, 'cmp-a/cmp-left')).toBe(await expectedPng(30));
+    expect(sourceOf(harness, 'cmp-b/cmp-right')).toBe(await expectedPng(17));
+    expect(sourceOf(harness, 'cmp-c/cmp-left-cut')).toBe(await expectedCutOut(30));
+  });
+
+  it('refuses a placement that samples past its source, named by its path, on a load and on an update (D49.6, D104.3)', async () => {
+    // A clip of 1.6 s, where cmp-d's video at speed 2 samples up to 2.8 s of its source.
+    const short = testMp4({
+      width: 32,
+      height: 16,
+      timescale: 1000,
+      samples: Array.from({ length: 40 }, (_, at) => ({
+        data: new Uint8Array([SOUND + at, at]),
+        duration: 40,
+        sync: at % 25 === 0,
+      })),
+    });
+    const bytes = { ...placedBytes, 'asset-video-sound': { bytes: short, mediaType: 'video/mp4' } };
+    const document = await pinnedTo(comparisonComposition, bytes);
+    const failure = {
+      code: 'source-range-exceeded',
+      message: expect.stringMatching(/^cmp-d\/cmp-right-fast: samples /) as string,
+      asset: { id: 'asset-video-sound', contentHash: nodeHash(short) },
+    };
+    const harness = createHarness();
+    installCodecs(harness.window);
+    const player = await started(harness);
+    await expect(player.load(document, resolverOf(bytes))).rejects.toMatchObject(failure);
+    await player.load(await placedDocument(), resolverOf(placedBytes));
+    await expect(player.update(document, resolverOf(bytes))).rejects.toMatchObject(failure);
+  });
+
+  it('plays every placement from a stream of its own, named by its path (D87.1, D104.3)', async () => {
+    const harness = createHarness();
+    installCodecs(harness.window);
+    installWorkers(harness.window);
+    const clock = manualScheduler();
+    const warnings: PlayerWarning[] = [];
+    const player = await started(harness, {
+      scheduler: clock.scheduler,
+      onWarning: (warning) => warnings.push(warning),
+    });
+    const drawn = drawnBitmaps(harness);
+    await player.load(await placedDocument(), resolverOf(placedBytes));
+    await playing(harness, player, clock, 5);
+    expect(warnings).toEqual([]);
+    const played = seeksOf(harness).filter(({ videoFrames }) =>
+      videoFrames.some((entry) => 'bitmap' in entry),
+    );
+    expect(played.length).toBeGreaterThan(0);
+    for (const { videoFrames } of played) {
+      expect(
+        videoFrames.map((entry) => [
+          (entry as { nodeId: string }).nodeId,
+          Object.keys(entry).sort().join(),
+        ]),
+      ).toEqual(PLACED.map((path) => [path, 'bitmap,nodeId']));
+    }
+    // One source at two times: cmp-a shows its definition at the film's time, cmp-b 0.5 s
+    // behind, each from its own stream.
+    const shownAt = player.getState().timeUs ?? -1;
+    const canvasOf = (path: string) =>
+      pageView(harness).document.querySelector(
+        `[data-kadrion-node="${path}"]`,
+      ) as HTMLCanvasElement;
+    expect(canvasOf('cmp-a/cmp-left').localName).toBe('canvas');
+    expect(drawn.get(canvasOf('cmp-a/cmp-left'))?.red).toBe(
+      expectedRed(Math.floor((shownAt * 25) / 1_000_000)),
+    );
+    expect(drawn.get(canvasOf('cmp-b/cmp-right'))?.red).toBe(
+      expectedRed(Math.floor(((shownAt - 500_000) * 25) / 1_000_000)),
+    );
+  });
 });
 
 interface VideoDraft {
@@ -2061,43 +2232,6 @@ function nodeOf(draft: VideoDraft, id: string): { sourceStartUs?: number } {
 function nodeHash(bytes: Uint8Array): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
-
-describe('a video in a definition, which this Player does not show yet (D104.3)', () => {
-  const PLACEMENTS = [
-    'cmp-a/cmp-left',
-    'cmp-a/cmp-right',
-    'cmp-b/cmp-left',
-    'cmp-b/cmp-right',
-    'cmp-c/cmp-left-cut',
-    'cmp-c/cmp-right',
-    'cmp-d/cmp-left',
-    'cmp-d/cmp-right-fast',
-  ].map((id) => `${id}: in a definition`);
-
-  it('refuses such a document on a load before any asset is asked for, naming each placement by its path', async () => {
-    const harness = createHarness();
-    installCodecs(harness.window);
-    const player = await started(harness);
-    const asked: PlayerAssetRequest[] = [];
-    await expect(player.load(comparisonComposition, resolverOf({}, asked))).rejects.toMatchObject({
-      code: 'video-unsupported',
-      details: PLACEMENTS,
-    });
-    expect(asked).toEqual([]);
-  });
-
-  it('refuses it on an update too, before any asset is asked for', async () => {
-    const harness = createHarness();
-    installCodecs(harness.window);
-    const player = await started(harness);
-    await player.load(pinned, resolve);
-    const asked: PlayerAssetRequest[] = [];
-    await expect(player.update(comparisonComposition, resolverOf({}, asked))).rejects.toMatchObject(
-      { code: 'video-unsupported', details: PLACEMENTS },
-    );
-    expect(asked).toEqual([]);
-  });
-});
 
 describe('playback events (D61)', () => {
   /** The frame duration at 30 fps, in milliseconds of the injected clock. */

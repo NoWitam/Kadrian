@@ -634,9 +634,8 @@ export interface MeasuredNode {
   readonly fontAssetId: string;
 }
 
-type AnyNode =
-  | Composition['scenes'][number]['nodes'][number]
-  | Composition['definitions'][number]['nodes'][number];
+/** A node of a scene; a definition holds the same types from 0.40 (D104.4). */
+type AnyNode = Composition['scenes'][number]['nodes'][number];
 
 /**
  * The measured nodes of a document, in document order: every text with a

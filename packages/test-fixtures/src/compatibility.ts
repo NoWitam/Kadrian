@@ -914,6 +914,49 @@ import textV039 from './compatibility/v0-39/text.json' with { type: 'json' };
 import transitionsV039 from './compatibility/v0-39/transitions.json' with { type: 'json' };
 import videoV039 from './compatibility/v0-39/video.json' with { type: 'json' };
 import volumeV039 from './compatibility/v0-39/volume.json' with { type: 'json' };
+import alphaV040 from './compatibility/v0-40/alpha.json' with { type: 'json' };
+import audioV040 from './compatibility/v0-40/audio.json' with { type: 'json' };
+import canvasV040 from './compatibility/v0-40/canvas.json' with { type: 'json' };
+import captionsMotionV040 from './compatibility/v0-40/captions-motion.json' with { type: 'json' };
+import captionsPagesV040 from './compatibility/v0-40/captions-pages.json' with { type: 'json' };
+import captionsV040 from './compatibility/v0-40/captions.json' with { type: 'json' };
+import clearV040 from './compatibility/v0-40/clear.json' with { type: 'json' };
+import comparisonV040 from './compatibility/v0-40/comparison.json' with { type: 'json' };
+import compositingV040 from './compatibility/v0-40/compositing.json' with { type: 'json' };
+import cornersV040 from './compatibility/v0-40/corners.json' with { type: 'json' };
+import customHtmlAssetsV040 from './compatibility/v0-40/custom-html-assets.json' with { type: 'json' };
+import customHtmlV040 from './compatibility/v0-40/custom-html.json' with { type: 'json' };
+import dashPxV040 from './compatibility/v0-40/dash-px.json' with { type: 'json' };
+import easingV040 from './compatibility/v0-40/easing.json' with { type: 'json' };
+import effectsSvgV040 from './compatibility/v0-40/effects-svg.json' with { type: 'json' };
+import effectsV040 from './compatibility/v0-40/effects.json' with { type: 'json' };
+import elementMediaV040 from './compatibility/v0-40/element-media.json' with { type: 'json' };
+import elementsV040 from './compatibility/v0-40/elements.json' with { type: 'json' };
+import extremesV040 from './compatibility/v0-40/extremes.json' with { type: 'json' };
+import flipV040 from './compatibility/v0-40/flip.json' with { type: 'json' };
+import focusV040 from './compatibility/v0-40/focus.json' with { type: 'json' };
+import framedTextV040 from './compatibility/v0-40/framed-text.json' with { type: 'json' };
+import headsV040 from './compatibility/v0-40/heads.json' with { type: 'json' };
+import inputsV040 from './compatibility/v0-40/inputs.json' with { type: 'json' };
+import lifetimeV040 from './compatibility/v0-40/lifetime.json' with { type: 'json' };
+import minimalV040 from './compatibility/v0-40/minimal.json' with { type: 'json' };
+import motionPathV040 from './compatibility/v0-40/motion-path.json' with { type: 'json' };
+import motionV040 from './compatibility/v0-40/motion.json' with { type: 'json' };
+import nestedV040 from './compatibility/v0-40/nested.json' with { type: 'json' };
+import numberV040 from './compatibility/v0-40/number.json' with { type: 'json' };
+import pairV040 from './compatibility/v0-40/pair.json' with { type: 'json' };
+import placedHtmlV040 from './compatibility/v0-40/placed-html.json' with { type: 'json' };
+import referenceV040 from './compatibility/v0-40/reference.json' with { type: 'json' };
+import repeatsV040 from './compatibility/v0-40/repeats.json' with { type: 'json' };
+import scenesV040 from './compatibility/v0-40/scenes.json' with { type: 'json' };
+import shapesV040 from './compatibility/v0-40/shapes.json' with { type: 'json' };
+import speedV040 from './compatibility/v0-40/speed.json' with { type: 'json' };
+import svgV040 from './compatibility/v0-40/svg.json' with { type: 'json' };
+import templateV040 from './compatibility/v0-40/template.json' with { type: 'json' };
+import textV040 from './compatibility/v0-40/text.json' with { type: 'json' };
+import transitionsV040 from './compatibility/v0-40/transitions.json' with { type: 'json' };
+import videoV040 from './compatibility/v0-40/video.json' with { type: 'json' };
+import volumeV040 from './compatibility/v0-40/volume.json' with { type: 'json' };
 
 /**
  * An entry of the compatibility corpus (D43.6): a saved document that must keep
@@ -1841,6 +1884,49 @@ const FILES: Readonly<Record<string, unknown>> = {
   'compatibility/v0-39/transitions.json': transitionsV039,
   'compatibility/v0-39/video.json': videoV039,
   'compatibility/v0-39/volume.json': volumeV039,
+  'compatibility/v0-40/alpha.json': alphaV040,
+  'compatibility/v0-40/audio.json': audioV040,
+  'compatibility/v0-40/canvas.json': canvasV040,
+  'compatibility/v0-40/captions-motion.json': captionsMotionV040,
+  'compatibility/v0-40/captions-pages.json': captionsPagesV040,
+  'compatibility/v0-40/captions.json': captionsV040,
+  'compatibility/v0-40/clear.json': clearV040,
+  'compatibility/v0-40/comparison.json': comparisonV040,
+  'compatibility/v0-40/compositing.json': compositingV040,
+  'compatibility/v0-40/corners.json': cornersV040,
+  'compatibility/v0-40/custom-html-assets.json': customHtmlAssetsV040,
+  'compatibility/v0-40/custom-html.json': customHtmlV040,
+  'compatibility/v0-40/dash-px.json': dashPxV040,
+  'compatibility/v0-40/easing.json': easingV040,
+  'compatibility/v0-40/effects-svg.json': effectsSvgV040,
+  'compatibility/v0-40/effects.json': effectsV040,
+  'compatibility/v0-40/element-media.json': elementMediaV040,
+  'compatibility/v0-40/elements.json': elementsV040,
+  'compatibility/v0-40/extremes.json': extremesV040,
+  'compatibility/v0-40/flip.json': flipV040,
+  'compatibility/v0-40/focus.json': focusV040,
+  'compatibility/v0-40/framed-text.json': framedTextV040,
+  'compatibility/v0-40/heads.json': headsV040,
+  'compatibility/v0-40/inputs.json': inputsV040,
+  'compatibility/v0-40/lifetime.json': lifetimeV040,
+  'compatibility/v0-40/minimal.json': minimalV040,
+  'compatibility/v0-40/motion-path.json': motionPathV040,
+  'compatibility/v0-40/motion.json': motionV040,
+  'compatibility/v0-40/nested.json': nestedV040,
+  'compatibility/v0-40/number.json': numberV040,
+  'compatibility/v0-40/pair.json': pairV040,
+  'compatibility/v0-40/placed-html.json': placedHtmlV040,
+  'compatibility/v0-40/reference.json': referenceV040,
+  'compatibility/v0-40/repeats.json': repeatsV040,
+  'compatibility/v0-40/scenes.json': scenesV040,
+  'compatibility/v0-40/shapes.json': shapesV040,
+  'compatibility/v0-40/speed.json': speedV040,
+  'compatibility/v0-40/svg.json': svgV040,
+  'compatibility/v0-40/template.json': templateV040,
+  'compatibility/v0-40/text.json': textV040,
+  'compatibility/v0-40/transitions.json': transitionsV040,
+  'compatibility/v0-40/video.json': videoV040,
+  'compatibility/v0-40/volume.json': volumeV040,
 };
 
 function fileOf(path: string): unknown {

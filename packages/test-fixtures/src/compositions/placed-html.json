@@ -1,0 +1,408 @@
+{
+  "schemaVersion": "0.40",
+  "width": 640,
+  "height": 360,
+  "safeArea": {
+    "fromTop": 0,
+    "fromRight": 0,
+    "fromBottom": 0,
+    "fromLeft": 0
+  },
+  "clear": "white",
+  "fps": 30,
+  "durationUs": 2000000,
+  "assets": [
+    {
+      "id": "asset-font",
+      "type": "font",
+      "contentHash": "sha256:8b9741fd276dd775769286861ad4ff14d651a01aee1fb927cb5a784d3872a4a4"
+    },
+    {
+      "id": "asset-series-a",
+      "type": "data",
+      "contentHash": "sha256:00dc771eb7a0d6b46d7435184b31fe6cefa2e0f41336b549d6b3377cb1d04f0e"
+    },
+    {
+      "id": "asset-series-b",
+      "type": "data",
+      "contentHash": "sha256:dfd09ad4f581c02efb111e3b79eb5613c8e0fab9b1a7375cf53094fde2072743"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-placed",
+      "durationUs": 2000000,
+      "nodes": [
+        {
+          "id": "placed-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 2000000,
+          "color": "#101828",
+          "animations": []
+        },
+        {
+          "id": "chart-a",
+          "type": "instance",
+          "startUs": 0,
+          "durationUs": 2000000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "chart-card",
+          "inputs": [],
+          "sourceStartUs": 0,
+          "width": 320,
+          "height": 180,
+          "fit": "fill",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        },
+        {
+          "id": "chart-b",
+          "type": "instance",
+          "startUs": 300000,
+          "durationUs": 1700000,
+          "position": {
+            "x": 320,
+            "y": 180
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "definitionId": "chart-card",
+          "inputs": [
+            {
+              "inputId": "beats",
+              "type": "list",
+              "value": [
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 700000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 1
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "time",
+                    "value": 1300000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.5
+                  }
+                ]
+              ]
+            },
+            {
+              "inputId": "series",
+              "type": "asset",
+              "value": "asset-series-b"
+            },
+            {
+              "inputId": "zero",
+              "type": "time",
+              "value": 0
+            }
+          ],
+          "sourceStartUs": 100000,
+          "width": 320,
+          "height": 180,
+          "fit": "fill",
+          "effects": [],
+          "mask": {
+            "kind": "none"
+          },
+          "matte": {
+            "kind": "none"
+          },
+          "blendMode": "normal"
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "effects": []
+    }
+  ],
+  "clips": [],
+  "transitions": [],
+  "definitions": [
+    {
+      "id": "chart-card",
+      "sourceHash": "",
+      "width": 640,
+      "height": 360,
+      "durationUs": 2000000,
+      "nodes": [
+        {
+          "id": "card-background",
+          "type": "background",
+          "startUs": 0,
+          "durationUs": 2000000,
+          "color": "#344054",
+          "animations": []
+        },
+        {
+          "id": "card-chart",
+          "type": "custom-html",
+          "startUs": 100000,
+          "durationUs": 1900000,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1
+          },
+          "rotation": 0,
+          "origin": {
+            "x": 0,
+            "y": 0
+          },
+          "flip": {
+            "x": false,
+            "y": false
+          },
+          "corners": {
+            "topLeft": {
+              "x": 0,
+              "y": 0
+            },
+            "topRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomRight": {
+              "x": 0,
+              "y": 0
+            },
+            "bottomLeft": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          "opacity": 1,
+          "animations": [],
+          "width": 640,
+          "height": 360,
+          "html": "<style>html,body{margin:0;height:100%;background:#1d2939;font-family:\"asset-font\";color:#fff}#title{position:absolute;left:24px;top:20px;font-size:40px}#chart{position:absolute;left:24px;bottom:24px;width:280px;height:200px}#pulse{position:absolute;left:420px;top:100px;width:120px;height:120px;border-radius:50%;background:#f79009}#clock{position:absolute;left:340px;bottom:24px;width:0;height:12px;background:#12b76a}.dot{position:absolute;width:8px;height:8px;background:#fec84b}</style><div id=\"title\"></div><div id=\"chart\"></div><div id=\"pulse\"></div><div id=\"clock\"></div><script>(function(){var k=window.kadrion,series=k.data[k.parameters.series],max=Math.max.apply(null,series.bars),dots=[];for(var i=0;i<6;i+=1){var dot=document.createElement(\"div\");dot.className=\"dot\";document.body.appendChild(dot);dots.push(dot)}document.getElementById(\"title\").textContent=series.title;function draw(t){var chart=document.getElementById(\"chart\"),progress=Math.min(1,t/800),level=0;chart.textContent=\"\";series.bars.forEach(function(value,index){var bar=document.createElement(\"div\");bar.style.position=\"absolute\";bar.style.bottom=\"0\";bar.style.left=String(index*70)+\"px\";bar.style.width=\"50px\";bar.style.height=String(Math.round((value/max)*200*progress))+\"px\";bar.style.background=\"#2e90fa\";chart.appendChild(bar)});k.parameters.beats.forEach(function(beat){var since=t-beat.timeUs/1000;if(since>=0&&since<300)level=Math.max(level,beat.level*(1-since/300))});document.getElementById(\"pulse\").style.transform=\"scale(\"+String(1+level)+\")\";var held=t-k.parameters.zero/1000;document.getElementById(\"clock\").style.width=String(Math.max(0,Math.min(280,Math.round((held/2000)*280))))+\"px\";dots.forEach(function(dot){dot.style.left=String(340+Math.round(Math.random()*280))+\"px\";dot.style.top=String(40+Math.round(Math.random()*40))+\"px\"});requestAnimationFrame(draw)}requestAnimationFrame(draw)})()</script>",
+          "fontAssetIds": ["asset-font"],
+          "assetIds": [],
+          "parameters": [
+            {
+              "key": "beats",
+              "type": "list",
+              "value": [
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 400000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 1
+                  }
+                ],
+                [
+                  {
+                    "key": "timeUs",
+                    "type": "number",
+                    "value": 1100000
+                  },
+                  {
+                    "key": "level",
+                    "type": "number",
+                    "value": 0.6
+                  }
+                ]
+              ]
+            },
+            {
+              "key": "series",
+              "type": "asset",
+              "value": "asset-series-a"
+            },
+            {
+              "key": "zero",
+              "type": "number",
+              "value": -100000
+            }
+          ]
+        }
+      ],
+      "clips": [],
+      "transitions": [],
+      "template": {
+        "inputs": [
+          {
+            "id": "series",
+            "type": "asset",
+            "assetType": "data",
+            "default": "asset-series-a"
+          },
+          {
+            "id": "beats",
+            "type": "list",
+            "minItems": 0,
+            "maxItems": 16,
+            "fields": [
+              {
+                "key": "timeUs",
+                "type": "time"
+              },
+              {
+                "key": "level",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            ],
+            "default": [
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 500000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 1
+                }
+              ],
+              [
+                {
+                  "key": "timeUs",
+                  "type": "time",
+                  "value": 1200000
+                },
+                {
+                  "key": "level",
+                  "type": "number",
+                  "value": 0.6
+                }
+              ]
+            ]
+          },
+          {
+            "id": "zero",
+            "type": "time",
+            "default": 0
+          }
+        ],
+        "bindings": [
+          {
+            "id": "chart-series",
+            "kind": "parameter",
+            "nodeId": "card-chart",
+            "key": "series",
+            "inputId": "series"
+          },
+          {
+            "id": "chart-beats",
+            "kind": "parameter",
+            "nodeId": "card-chart",
+            "key": "beats",
+            "inputId": "beats"
+          },
+          {
+            "id": "chart-zero",
+            "kind": "parameter",
+            "nodeId": "card-chart",
+            "key": "zero",
+            "inputId": "zero"
+          }
+        ],
+        "conditions": [],
+        "repeats": []
+      }
+    }
+  ],
+  "template": {
+    "inputs": [],
+    "bindings": [],
+    "conditions": [],
+    "repeats": []
+  }
+}

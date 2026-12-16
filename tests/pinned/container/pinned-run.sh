@@ -127,6 +127,8 @@ reference() {
     cp .kadrion-out/video-parity/video-parity-measurement.json /out/video-parity-measurement-1.json
     # And for the rows of the composition of alpha (D99.6), against its golden frames.
     cp .kadrion-out/alpha-parity/alpha-parity-measurement.json /out/alpha-parity-measurement-1.json
+    # And for the placed videos of the comparison composition (D104.3), against its golden frames.
+    cp .kadrion-out/comparison-parity/comparison-parity-measurement.json /out/comparison-parity-measurement-1.json
     node --run goldens:update 2>&1 | tee /out/goldens-update-1.log
     cp -r '"$GOLDENS"' /out/goldens-1
     node --run test:pinned 2>&1 | tee /out/test-pinned-2.log
