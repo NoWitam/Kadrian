@@ -1,0 +1,572 @@
+# D104 — The host's media in elements: asset and time inputs, video and Custom HTML in a definition
+
+- Status: Accepted (the owner approved the start on 2026-12-16 at 09:31,
+  Europe/Warsaw; the questions at the end are open, each with a
+  recommendation, and the pull requests follow the recommendations until the
+  owner answers otherwise)
+- Date: 2026-12-16
+- Supersedes: —
+- Extends, each with an `Amended by` line written in the pull request that
+  brings it into force, so that no accepted ADR states more than `main` does:
+  - D76 (76.1: a definition may hold a video node and a Custom HTML node;
+    76.10: the item "Video and Custom HTML inside a definition" leaves the
+    list) and D77 (77.1: an element may have inputs of the type `asset` and
+    `time`, and the bindings `asset-id` and `cue`; 77.8: the item "Inputs of
+    an asset type in an element" is answered by 104.1) (E2, E3, E5).
+  - D35: the steps from `0.37` to `0.38`, from `0.38` to `0.39`, and from
+    `0.39` to `0.40`, and the frozen schemas of `0.37`, `0.38`, and `0.39`
+    (E2, E3, E5).
+  - D49 (49.6: the sampled range of a placed video) and D50 (50.5: one
+    decoder of the Producer per placed video, named by its path) (E3); D51
+    (51.4: the sought frames of a placed video) and D87 (87.1: a stream per
+    placed video) (E4); D85 (the sound of a placed video is heard once per
+    placement) (E3).
+  - D23 (23.2 and 23.3: the instance ID of an element is its path), D78
+    (78.1: the seed of the managed clock hashes the node's document ID; 78.3:
+    a parameter of the type `asset`, and a `time` input bound to a number
+    parameter), D94 (94.3: the asset of an asset parameter is one of the
+    element's assets, and the limits hold for each placed element), and D93
+    (the command reads the Custom HTML of definitions) (E5).
+  - D46: the descriptions and input schemas of `set_instance_input`,
+    `add_node`, `add_definition`, `replace_definition`, `set_custom_html`,
+    and `describe_document` (E6).
+- Related: D04, D05, D14, D16, D19, D21, D23, D24, D33, D34, D36, D42, D46,
+  D49, D50, D51, D57, D58, D59, D65, D76, D77, D78, D79, D82, D85, D86, D87,
+  D88, D92, D93, D94, D95, D97, D99, D101, D102, D103
+
+## Context
+
+A host's editor builds a visual once and places it many times in a film: a
+comparison with one video on the left and another on the right, a card with a
+photo and a title, a chart drawn by Custom HTML from data, a word that pops
+when a voice says it. Each placement shows the host's own media, chosen per
+placement, and keeps the visual's native keyframes. Kadrion has the reuse
+(definitions and instances, D76) and the values per placement (elements,
+D77), but not the media.
+
+What the repository fixes, read from `main` at `85731f3` (every package at
+`0.21.0`, schema `0.37`) on 2026-12-16:
+
+- **A definition holds no video and no Custom HTML.** `definitionNodeSchema`
+  (`packages/schema/src/composition-schema.ts`) is every node of a scene
+  except `video` and `custom-html`, because "a video needs the frame plan of
+  the Producer per placed source (D51), and a Custom HTML element is one
+  isolated frame per node (D23), neither of which this step multiplies"
+  (D76.1).
+- **An element has no input of an asset type.** `checkElements`
+  (`packages/schema/src/validate-semantics.ts`) refuses an input of the type
+  `image`, `video`, or `audio`, and the bindings `asset` and `item-asset`,
+  with `element-asset-input` (D77.1): a template's asset input rewrites the
+  `contentHash` of an asset of the document (D58.2), and per placement that
+  would make the set of assets of a document depend on the values of its
+  instances.
+- **Every video is found in the scenes only.** `placedVideos`
+  (`packages/schema/src/scenes.ts`), `videoNodes` of the Producer
+  (`packages/producer/src/video.ts`) and of the Player
+  (`packages/player/src/video.ts`), and the session's own walk
+  (`packages/editor-session/src/session.ts`) visit scenes and groups, not
+  instances. The Producer decodes one node with one process of the pinned
+  FFmpeg (D50.5); the Player keys its sought frames by content hash (D82.4)
+  and its streams by node (D87.1); `applyVideoFrames`
+  (`packages/renderer-dom/src/video.ts`) matches frames to the IDs of the
+  state, which inside an instance are already paths (D76.3).
+- **An element's frame is named by its node ID.** The shell writes the ID
+  into the frame unescaped, since the schema restricts it to
+  `[A-Za-z0-9_-]` (`sandboxShell`, `packages/renderer-dom/src/sandbox.ts`),
+  seeds the managed clock with a hash of it (D78.1), and subtracts the node's
+  `startUs` from the time the parent posts, which is the time of the node's
+  holder (`synchronize.ts`). The assets of an element are a list of IDs,
+  `assetIds`, given as `kadrion.assets` and `kadrion.data` by ID, at most
+  512 KiB each and 1 MiB per element (`MAX_CUSTOM_HTML_ASSET_BYTES`,
+  `MAX_CUSTOM_HTML_ELEMENT_BYTES`, D94.3).
+- **The keys of segments already see an element's values.** A frame's record
+  holds the definitions its instances place and every asset whose ID is a
+  string anywhere in it, "an element's asset input included"
+  (`packages/producer/src/segment-keys.ts`, D92.1).
+- **Times inside a definition are definition times.** A node's `startUs` and
+  its keyframes' `timeUs` are in the time of what holds it (D49.3); an
+  instance shows definition time `sourceStartUs + (t − startUs)` at time `t`
+  of its holder, with speed 1 (D76.2). Words of captions are scene times
+  (D57).
+
+A host asked for two more things: a time in the film at which a spoken word
+starts, given to an element so that a step of its animation starts on the
+word; and the loudness of a sound over time, given to an element so that it
+pulses with it. Nothing was measured for this ADR; E1 measures before any
+package changes (104.10).
+
+## Decision
+
+> D104: An element takes the host's media per placement by asset ID, never by content hash: an input of the type `asset` names an asset of the document, of one asset type, and the bindings `asset-id` and `parameter` write it into an image, a video, its alpha, an audio clip, or a Custom HTML parameter. A definition may hold video nodes and Custom HTML nodes; every placement is its own video and its own isolated frame, named by its path, timed by the instance's offset, which is an integer, and bounded by a count of placements. An input of the type `time` is a time of the instance's holder that Kadrion converts into definition time, so that a binding `cue` starts a node on a word and stays there when the instance moves. The loudness of a sound is the host's to compute; it reaches an element as a list or a data asset. Every document of `0.37` renders byte for byte.
+
+### 104.1 Asset inputs of an element (schema `0.38`, E2)
+
+- **The input.** A definition's template may declare
+  `{ id, type: 'asset', assetType, default }`: `assetType` is `image`,
+  `svg`, `video`, `audio`, or `data`; `default` is the ID of an asset of the
+  document of that type (`unresolved-asset-reference`,
+  `asset-type-mismatch`). A bound target holds the default, so a definition
+  stays valid and renderable as it stands (D58.3).
+- **The value.** An instance's value is `{ inputId, type: 'asset', value }`,
+  `value` the ID of an asset of the document of the input's `assetType`,
+  checked at `…/inputs/<n>/value` with the same two codes. The value is never
+  a content hash and never a URL: every asset an instance can show is in the
+  document's one list, which the host resolves and the engine verifies before
+  any frame (D14). That is the reason of D77.1, kept: the set of assets does
+  not depend on the values, only the choice among them does.
+- **The binding `asset-id`.** `{ id, kind: 'asset-id', targetId, slot,
+inputId }` writes the value into one asset reference of the definition:
+  `slot: 'asset'` is the `assetId` of an image node (`image` or `svg`), of a
+  video node (`video`), or of an audio clip of the definition (`audio`);
+  `slot: 'alpha'` is the alpha asset of a video node whose `alpha` is
+  `{ kind: 'video', … }` (D99.1). Another target or slot, or an input of
+  another asset type, is `binding-type-mismatch`; one slot bound twice is
+  `duplicate-binding-target`.
+- **Custom HTML** takes an asset through a parameter (104.5).
+- **What stays as it was.** The inputs `image`, `video`, and `audio` and the
+  bindings `asset` and `item-asset` stay a document template's (D58, D59),
+  and an element still refuses them with `element-asset-input`. An input of
+  the type `asset` in a document's template is refused with
+  `template-input-invalid`: a document template already replaces an asset's
+  bytes, and two ways to one result would disagree. A list field of the type
+  `asset` is not included.
+- **Use.** Validation counts an asset named by a default or a value as used,
+  so `RemoveAsset` refuses it with `asset-in-use` and its users.
+
+### 104.2 Time inputs of an element and the binding `cue` (schema `0.38`, E2)
+
+- **The input.** `{ id, type: 'time', default }`, `default` a definition
+  time in integer microseconds (D04). A list field may have the type `time`
+  too.
+- **The value is a time of the holder.** An instance gives
+  `{ inputId, type: 'time', value }`, a time of what holds the instance:
+  scene time for an instance in a scene (D49.3), the definition time of the
+  outer definition for an instance in one. Instantiation converts it once,
+  by the instance's own fields: `d = sourceStartUs + (value − startUs)`, an
+  integer that may be negative. A time the instance does not give takes the
+  default, which is already a definition time. So a host gives the time of a
+  word as the scene states it (D57), and the cue stays on the word when a
+  command moves the instance on the timeline.
+- **The binding `cue`.** `{ id, kind: 'cue', nodeId, inputId }` moves a node
+  of the definition, and everything under it, by `d − default`: the
+  `startUs` of the node and of its descendants and the `timeUs` of every
+  keyframe of their animations, masks included. Source times
+  (`sourceStartUs`) and durations do not move, so a cued video starts
+  playing from the same source frame at the cue. The bound node's `startUs`
+  holds the default (`binding-value-mismatch`); a captions node is not a
+  target (`binding-type-mismatch`), since its words are bound by `words`
+  (D77.4).
+- **No silent clamp.** A moved node is validated as every node of the
+  instantiated definition (D77.3): a time below 0, or a clip transition
+  whose sides no longer meet, is `instance-input-invalid`. A command that
+  moves an instance so that a cue leaves the definition is refused with
+  `instance-inputs-mismatch` (D77.5), and the host sets or clears the value
+  in the same transaction (question 4).
+- **Into Custom HTML**, a `time` input or a `time` field becomes a number in
+  the element's own time (104.5).
+
+### 104.3 Video in a definition (schema `0.39`, E3 and E4)
+
+- **Schema.** `definitionNodeSchema` gains `video`; a definition's group may
+  hold one, as a scene's does. Every rule of a video node holds inside a
+  definition: the time map of D82 (speed, reverse, freeze), the fades and
+  volume curve of its sound (D85), `fit`, `focus`, `crop`, `alpha` (D99),
+  and the rest.
+- **One placement, one video.** A placed video is a video node of an
+  instance's instantiated definition, named by its path (D76.3):
+  `cmp-left/clip-a`, or `row/cmp-left/clip-a` two instances deep. Two
+  instances of one definition with different values are two placed videos
+  with their own assets; two without values are two placed videos of one
+  asset. `placedVideos` of `@kadrion/schema` walks instances at any depth and
+  returns, for each placed video, its path, its instantiated node, and the
+  integer offset from scene time to its holder's time, the sum of
+  `sourceStartUs − startUs` of the instances around it. The Producer, the
+  Player, the session, and the bus read this one function; none walks
+  instances on its own.
+- **Time.** At scene time `t` a placed video's holder is at
+  `d = t + offset`, and its source time is the node's time map at `d`
+  (D82.1); the frame is `sourceFrameIndex` over the picture's timestamps
+  (D49, D101). The offset is an integer and an instance has speed 1 (D76.2),
+  so the source time of a placed video is the source time of the same node
+  placed directly at `d`: the exact time of D101 and the frame rate of D87
+  hold unchanged.
+- **Sampled range (amends D49.6).** A placed video samples its node's range
+  cut to the part of the definition the instance shows, and that cut to the
+  instance's own holder, at every level. A range outside the source is
+  `source-range-exceeded`, named by the path, in the Producer before a page
+  opens, in the Player on load and on every update, and in the bus where it
+  has the media facts (104.6).
+- **The Producer (amends D50.5).** `prepareVideos` probes every asset a
+  placed video names, as picture or alpha, and starts one decoder per placed
+  video, keyed by its path, which starts, seeks back, starts late, and skips
+  ahead by the rules of D82.5, D88.3, and D97 in its own source time. A
+  placed video with alpha has its second decoder and its pair check (D99.3,
+  D99.5) per placement; the pair is checked once per distinct pair of
+  assets. The manifest names a placed video by its path where it names a
+  node today; E3 states, with its tests, whether `MANIFEST_VERSION` changes.
+  A document without a video in a definition writes the frames, sound, and
+  manifests of `v0.21.0`.
+- **Sound (amends D85).** The sound of a placed video is heard once per
+  placement, cut to what the instance shows by the rule of 76.5 for a
+  definition's clip, with its fades and curve in definition time; its entry
+  of the audio plan carries the path.
+- **The Player (E4, amends D51.4 and D87.1).** From E3 to E4 the Player
+  refuses a document with a video in a definition, by the precedent of D99.6
+  and D50.6, so a preview never shows a placed video wrong. E4 keys the
+  sought frames kept for a repeated seek and the streams by path, keeps the
+  planes of the cache keyed by content hash (D82.4), so a source shown by
+  two placements is decoded once for sought frames, and sends frames named
+  by path. The messages keep their shape; protocol version 3 stays (D87.3).
+- **Bound.** At most `MAX_PLACED_VIDEOS` placed videos in a document, counted
+  over every instance of every scene after instantiation; more is
+  `placements-exceeded`, a new code of `@kadrion/schema`, with the count and
+  the maximum. Only a video that a definition places counts; a video node
+  of a scene itself does not, so a film with many clips of its own is never
+  refused by this bound, which guards against the multiplication alone. The
+  value comes from E1's measurement (question 2); a nesting of 8 levels
+  (D76.4) could otherwise multiply decoders without a bound.
+
+### 104.4 Custom HTML in a definition (schema `0.40`, E5)
+
+- **Schema.** `definitionNodeSchema` gains `custom-html`. Every rule of D23,
+  D78, D94, and D95 holds inside a definition.
+- **One placement, one frame.** Each placed element is one `iframe` of its
+  own, with the shell, policy, capability lock, and WebRTC block of an
+  element in a scene (D05, D23.1, D36, D95). Nothing is shared between two
+  placements, and a placement learns nothing of the instance that holds it
+  but its own path.
+- **Its name is its path (amends D23.2 and D23.3).** The instance ID of the
+  frame, `kadrion.instanceId`, and the `instanceId` of `kadrion:time`,
+  `kadrion:layout`, and their answers are the placed element's path. A path
+  adds `/` to the characters of D23.2 and still needs no escaping. In a
+  scene the path is the node ID, so every existing element keeps its bytes.
+- **Its time.** The parent posts the time of the element's holder, the
+  definition time of its instance (D76.7), and the shell subtracts the
+  node's `startUs` as it does in a scene, so `kadrion.timeUs` is the
+  element's own time wherever it is placed.
+- **Its seed (amends D78.1).** The managed clock's random source is seeded by
+  a hash of the node's document ID, the last segment of its path, not of the
+  instance ID: every placement with the same values draws the same numbers,
+  and `ConvertToDefinition` of an element keeps its pixels (D76.8). In a
+  scene the two strings are equal.
+- **Its bytes.** The limits of D94.3 hold for each placed element after
+  instantiation: its fonts and assets, the asset of every asset parameter
+  included, at most 1 MiB, one asset at most 512 KiB; the mount refuses more
+  with `custom-html-too-large`, named by the path. At most
+  `MAX_PLACED_CUSTOM_HTML` placed elements in a document, counted as videos
+  are (104.3), with `placements-exceeded`; the value and a bound of the bytes
+  of all frames of a page come from E1 (question 2).
+- **The checks.** `kadrion check-custom-html` (D93) and the render check of
+  D78.6 read the Custom HTML of definitions, once per placement, so that a
+  value that makes one placement too large is reported with its path.
+
+### 104.5 What a Custom HTML element receives per placement (schema `0.40`, E5)
+
+- **An asset parameter (amends D78.3 and D94.3).** A parameter may be
+  `{ key, type: 'asset', value }`, `value` the ID of an `image`, `svg`, or
+  `data` asset of the document. The asset joins the element's assets as if
+  `assetIds` listed it (once, whichever lists it), so it is in
+  `kadrion.assets` or `kadrion.data` by its ID and the policy grows as D94.3
+  says; `kadrion.parameters.<key>` is the ID, so a script reads
+  `kadrion.data[kadrion.parameters.series]` without knowing which asset a
+  placement chose. An asset parameter is no CSS property. A `script` or
+  `font` asset is not a parameter: an element's code and fonts are its
+  definition's, the same in every placement.
+- **Bindings.** The binding `parameter` (D78.3) writes an `asset` input of
+  the type `image`, `svg`, or `data` into an asset parameter; a `time` input
+  into a `number` parameter as `d − startUs` of the element, a number in the
+  element's own time that may be negative; and a list input with `time`
+  fields into a list parameter, each `time` field as a number in the
+  element's time (D94.4). Any other pairing is `binding-type-mismatch`.
+- **Nothing else.** No video, audio, or live stream enters a frame; no URL,
+  host API, credential, or message channel of the host is given (D05). A
+  placement's values reach it only through its shell, before any byte of
+  the author's (D78.1).
+
+### 104.6 Commands and tools (E6)
+
+- **No new command.** The values go through `SetInstanceInput` and
+  `ClearInstanceInput` (D77.5), which take the types `asset` and `time`; the
+  template of an element is edited by `ReplaceDefinition`, the one way to
+  edit it (D77.5). `AddNode` takes a video or a Custom HTML node under a
+  definition or its group, and the node, clip, and Custom HTML commands
+  (`SetVideoSource`, `SetClipSpeed`, `SetClipReverse`, `SetVideoAlpha`,
+  `SetCustomHtml`, and the rest) work inside a definition by its document
+  IDs (D76.8); `ConvertToDefinition` and `ExpandInstance` take runs and
+  definitions with them.
+- **Checks of the bus.** `SetInstanceInput` with an asset checks that the
+  asset exists and has the input's asset type (`instance-input-invalid`);
+  with a video for a slot it needs the media facts of the asset
+  (`media-facts-missing`) and refuses a sampled range outside it
+  (`source-range-exceeded`), and for an alpha slot a duration other than the
+  picture's (`video-alpha-invalid`), the necessary part of D99.8. A command
+  that would push the count of placements over its bound is refused with
+  `placements-exceeded`. A command that changes a bound slot, a bound
+  parameter, or a cued node's `startUs` inside the definition is refused
+  with `binding-in-use` (D77.5), so `SetVideoAsset` on a bound video names
+  the binding. New codes of the bus: `placements-exceeded` only.
+- **`describe_document`** lists, for each instance, its values as stored
+  and, for each `time` value, the definition time it converts to, so a model
+  sees where a cue lands without computing it.
+- **Tools (amends D46).** No tool is added. The input schemas and
+  descriptions of `set_instance_input`, `add_node`, `add_definition`,
+  `replace_definition`, `set_custom_html`, and `describe_document` state the
+  new types, the binding kinds, the time of the holder, and the bound; E6
+  records the growth of the catalogue in characters, as D99.8 did. A person
+  and a model reach the same commands (D09).
+
+### 104.7 Word cues and the loudness of a sound
+
+- **A word cue is Kadrion's (104.2).** Only the engine applies the
+  instance's offset at every frame, so only a time of the holder stays right
+  when the instance moves, splits, or is trimmed. A host that wrote
+  definition times would have to rewrite every value after every timeline
+  command, and an undone move would leave them wrong. The smallest surface
+  is one scalar type, `time`, one conversion, and one binding, `cue`; the
+  word itself stays the host's choice: it reads the word's `startUs` from
+  its captions or its transcription and gives it as the value.
+- **The loudness is the host's to compute.** Kadrion does not analyse
+  sound: the Player mixes with Web Audio and the Producer with FFmpeg
+  (D52.5, D53), and an envelope measured twice would need its own parity;
+  what is loud, how it is smoothed, and at which rate it is sampled are the
+  host's, as making a matte is (D99.10). The host computes the envelope of
+  the asset it placed and gives it in one of two forms, both already
+  carried by this ADR:
+  - **A list input** with the fields `timeUs` (`time`) and `level`
+    (`number`), at most 10 000 items (D58.1), bound into a list parameter of
+    a Custom HTML element; Kadrion converts each `timeUs` into the element's
+    time, so the samples stay on the sound when the instance moves. At 30
+    samples a second this covers 5 min 33 s.
+  - **A `data` asset** of the host's JSON, bound through an asset parameter,
+    for a longer or denser envelope (at most 512 KiB, D94.3), with a `time`
+    input of value 0 bound to a number parameter: it is the element's time
+    at the holder's 0, so the element maps its time to the holder's by one
+    subtraction.
+- **Not a native binding yet.** A binding that writes a list into the
+  keyframes of a native animation would let a shape pulse without Custom
+  HTML, but needs a rule for samples outside the part an instance shows and
+  measured costs of thousands of keyframes per placement. It is not
+  included (question 5).
+
+### 104.8 Determinism
+
+- The instantiation stays one pure function in the main entry of
+  `@kadrion/schema` (D77.3), the conversion of 104.2 included: no clock, no
+  cache, no state, and the same values give the same bytes.
+- The state of a frame is a function of `(composition, timeUs)` (D19): a
+  placed video's source time and a placed element's time come from integer
+  offsets of the document, never from the order of rendering, the frames
+  before, or the playback.
+- The assets are the document's list, verified before any frame (D14); an
+  input names one of them and adds none.
+- An element's randomness is seeded by the document (104.4); its time is
+  posted, never read from a clock (D23.4, D78.1).
+- The keys of segments (D92.1) cover a value without change: a frame's
+  record holds the definitions and every asset whose ID appears in the
+  instances, so another value changes the keys of the segments that show
+  it, and no others. E2 adds the test.
+
+### 104.9 What stays forbidden
+
+- A value by content hash, a URL, or an asset an instance declares: values
+  are IDs of the document's assets (104.1).
+- The bindings `asset` and `item-asset` and the inputs `image`, `video`, and
+  `audio` in an element (`element-asset-input`); an `asset` or `time` input
+  in a document's template; a list field of the type `asset`.
+- A script or a font chosen per placement (104.5).
+- Video, audio, or a stream inside Custom HTML; any host capability in a
+  frame (D05, D36, D95).
+- A binding of a document's input into an instance's values (D77.8), a
+  binding into the values of an instance nested in a definition, and `time`
+  fields in the binding `words`.
+- An instance that loops or plays at another speed (D76.10).
+- A video as a mask or a matte (D75, D99.10).
+- An envelope computed by Kadrion, and a native binding of a list into
+  keyframes (104.7).
+
+### 104.10 The series and its condition
+
+- **E1 measures first** and changes no package, like PR-114 (D99.11): in the
+  pinned container, a reference definition with a video and a Custom HTML
+  element placed 1, 4, 16, and 32 times. It records the wall time per frame
+  and the memory of the Producer's decoders and of the render page with the
+  frames of the placements; the Player's sought and playing frames of 4
+  placements against the Producer's; and the bytes of a page whose frames
+  each hold 1 MiB. It proposes `MAX_PLACED_VIDEOS`, `MAX_PLACED_CUSTOM_HTML`,
+  and the bound of a page's frame bytes, and writes the numbers into this
+  ADR. **If a placed video at its own size is not pixel for pixel the
+  frame of the same node placed directly, in the Producer or in the
+  Player's sought frames, the series stops before E3 and the decision
+  returns to the owner.**
+- **E2** schema `0.38`: 104.1 and 104.2. **E3** schema `0.39`: 104.3 in the
+  schema and the Producer, the Player refusing. **E4**: 104.3 in the
+  Player. **E5** schema `0.40`: 104.4 and 104.5. **E6**: 104.6. **E7**: the
+  host guide, a showcase, the README, and every package at `0.22.0`.
+- Their rows and acceptance criteria are in the
+  [roadmap of phase six](../roadmap/phase-6.md), as PR-131 to PR-138. The
+  owner approves each pull request on its own, before it starts and again
+  before its commit and push.
+
+## Alternatives considered
+
+- **Asset values by content hash, the element's own asset list.** An
+  instance would declare bytes the document does not list; a host's
+  resolver, the Player's load, the Producer's probe, and `RemoveAsset` would
+  each need a second list, and two instances could name one hash under two
+  types. The document already holds one list of verified assets (D14); a
+  value that chooses from it keeps every reader of assets as it is.
+- **The binding `asset` of D58 inside an element.** It rewrites the
+  `contentHash` of an asset of the document, so two instances with two values
+  would need two copies of the asset made by instantiation: the set of
+  assets would depend on the values, the reason of D77.1.
+- **Expand each placement into the scene (the host instantiates).** It loses
+  the element, its updates by `ReplaceDefinition`, and the one edit that
+  changes every placement; the host would maintain copies.
+- **One decoder per asset in the Producer, shared by placements.** A decoder
+  reads one timeline forwards (D50.5, D88); two placements of one asset at
+  two source times would need a shared window and a merge of two seek plans.
+  A decoder per placement keeps the existing rules and is bounded by
+  `MAX_PLACED_VIDEOS`; sharing can come later with a measurement.
+- **One frame for all placements of an element.** The placements could see
+  each other's values and time, and a placement's failure or refusal (D95.3)
+  would take the others with it; isolation per node is D05's.
+- **A seed by path.** Every placement would draw other numbers, and
+  `ConvertToDefinition` would change an element's pixels.
+- **A `time` value in definition time, or as a number.** It goes stale with
+  every move of the instance (104.7); a number input cannot say which clock
+  it is in.
+- **A `time` value in composition time.** The instantiation would need the
+  scene's place in the film and every instance above, so it would no longer
+  read the instance alone; the holder's time is the time every other time of
+  the document is written in (D49.3).
+- **An envelope computed by Kadrion from an audio asset.** Two decoders of
+  sound, two envelopes, and a parity of their own (104.7).
+- **A native `keyframes` binding now.** See 104.7 and question 5.
+
+## Consequences
+
+- `@kadrion/schema`: schema `0.38`, `0.39`, and `0.40`, each with its step and
+  frozen reader (D35); each step sets `schemaVersion` alone, since every
+  addition is a new member of a union or a new node allowed where none was,
+  so every document of `0.37` is a document of `0.40` that renders byte for
+  byte. The input types `asset` and `time`, the field type `time`, the
+  bindings `asset-id` and `cue`, the parameter type `asset`, the conversion of
+  104.2 in `template-fill.ts`, `placedVideos` through instances, the audio plan
+  of placed videos, `MAX_PLACED_VIDEOS`, `MAX_PLACED_CUSTOM_HTML`, and the code
+  `placements-exceeded`.
+- `@kadrion/runtime`: no new rule; it evaluates video and Custom HTML nodes
+  of definitions through `instanceDefinition`, as it evaluates the others.
+- `@kadrion/renderer-dom`: the mount of video and Custom HTML in an
+  instance's canvas, the frame named by its path, the seed by document ID,
+  the asset parameter, the limits per placement, `synchronizeCustomHtml` and
+  `applyVideoFrames` over paths. The runtime build changes in E2, E3, and E5.
+- `@kadrion/player` (E3 refusing, E4 showing): `placedVideos` from the
+  schema, the sought frames and streams by path, the source ranges per
+  placement, the pair check per placement.
+- `@kadrion/producer` (E3): the decoders per placed video, the manifests by
+  path, the sound of placed videos; the job limits of D48 unchanged.
+- `@kadrion/editor-sdk` and `@kadrion/editor-session` (E6): the values,
+  checks, and descriptions of 104.6; the session's walk of videos for media
+  facts through instances. `@kadrion/ai-sdk`: descriptions and schemas, no
+  new tool.
+- `@kadrion/cli`: `check-custom-html` over definitions (E5); no new job.
+- `@kadrion/test-fixtures`: three compositions, each with golden frames and
+  a pinned file (104.11), the corpora of `0.38`, `0.39`, and `0.40`, and the
+  negative cases of every new rule.
+- The change of the API is additive (types, codes, constants) and breaking
+  (three schema versions in `SCHEMA_VERSION`; the unions of inputs, values,
+  fields, bindings, parameters, and definition nodes gain members), so the
+  release is `v0.22.0`.
+- Cost: a placed video costs what a video node in a scene costs, a decoder in
+  the Producer and a stream while the Player plays; a placed element costs
+  an `iframe` and its bytes. Both grow with the placements, up to their
+  bounds.
+- No package edge changes (D12).
+
+## Verification
+
+- **Schema** (`packages/schema/test/elements.test.ts`, a new
+  `elements-media.test.ts`, the migration and invalid corpora): each step
+  with its migration pair; an asset value of each type and each refusal; the
+  binding `asset-id` on every slot and its refusals; `element-asset-input`
+  still for the old types; the conversion of a time at both ends of an
+  instance, nested, and negative; a cue that moves a group, its children,
+  and their keyframes, and one that is refused; `placedVideos` two instances
+  deep with the offsets; the count of placements and `placements-exceeded`;
+  the same instantiation whatever was instantiated before.
+- **Runtime and renderer**: every placed video and element of the fixtures
+  has the state and tree of its definition instantiated and placed directly
+  (the property of D77's tests); the frame's instance ID and seed; the asset
+  parameter in the shell; the limits per placement.
+- **Commands** (`packages/editor-sdk/test/elements-media.test.ts`): each value
+  set and cleared and undone to the same bytes, the checks of 104.6, and a
+  move of an instance refused by a cue and accepted in one transaction with
+  the new value.
+- **AI**: the catalogue snapshot changes in the six tools of 104.6 alone,
+  with no tool added.
+- **Segment keys**: another asset value changes the keys of the segments
+  that show the instance, and no others.
+
+### 104.11 Golden frames and the pinned container
+
+- **E2**: a composition of an element with a photo, an audio clip, and a
+  cued title, placed three times with other photos, sounds, and cues; its 4
+  golden frames; a pinned file, so `REQUIRED_PINNED_FILES` and the Q14
+  artifact list grow.
+- **E3**: a comparison element (640×360: two videos left and right, a
+  divider shape, a label), placed twice with other video pairs, once with an
+  alpha pair (D99), once trimmed and at speed 2 (D82), and once in a range
+  job that starts inside it; its golden frames; in the pinned container, an
+  instance that fills its canvas renders the pixels of its nodes placed
+  directly, video frames included, at five times, and its MP4 and frame
+  hashes equal those of the same document with the nodes placed directly.
+- **E4**: the parity of D33 on the composition of E3 at its golden times,
+  with the thresholds of D34.1 and D51.6 for sought frames (zero differing
+  pixels) and the rule of D87.6 for playing frames.
+- **E5**: a composition of a Custom HTML element that draws a chart from a
+  data asset and pulses from a list with `time` fields, placed twice with
+  other data; its golden frames; the frames of both placements in the
+  pinned container, their `kadrion.instanceId`, and the same pixels as the
+  element placed directly; `layout-facts` (D103) of the composition run
+  twice gives the same file, with the text runs of both placements.
+- **Every existing golden PNG file keeps its bytes**, and golden manifests
+  change in the three fields of D42 alone. Q14 reopens in E2, E3, and E5,
+  which change the schema and the runtime build; parity is measured again in
+  each of them and in E4, which changes the Player's dist tree and is
+  expected not to change the runtime build, and says so with the hash, as
+  PR-116 did. E1 changes no package; its pinned run is its evidence.
+
+## Questions for the owner, with recommendations
+
+1. **Values by asset ID.** Recommendation: yes, as 104.1. An instance never
+   carries a content hash; a host that brings new media adds the asset to
+   the document first (`AddAsset`) and then sets the value, in one
+   transaction.
+2. **The bounds of placements.** Recommendation: fix them by E1's
+   measurement before E3; as a starting point for the measurement, 16
+   placed videos and 32 placed Custom HTML elements per document, and 32 MiB
+   for the bytes of all frames of a page. A host that needs more raises it
+   by a later decision with its own measurement.
+3. **The seed of a placed element.** Recommendation: the node's document ID
+   (104.4), so that placements look alike and a conversion keeps its
+   pixels. The other way, a seed by path, makes every placement draw its
+   own numbers; an author who wants that can bind a `number` input.
+4. **A cue that leaves the definition.** Recommendation: refuse
+   (`instance-input-invalid`, and `instance-inputs-mismatch` on a command
+   that moves the instance), as D77.5 refuses values that no longer fit; the
+   host updates the cue in the same transaction. The other way, a clamp to
+   the definition's span, would show a step at a time nobody gave.
+5. **A native binding of a list into keyframes.** Recommendation: not in
+   this series. Custom HTML covers a pulse now (104.7); a later ADR adds a
+   `keyframes` binding if a host needs a native node to pulse, with a rule
+   for samples outside the instance and a measurement of its cost.
+6. **The Player between E3 and E4.** Recommendation: it refuses a document
+   with a video in a definition, as from PR-115 to PR-116 it refused a
+   video with alpha, so no preview shows a placed video wrong.
+7. **An audio slot.** Recommendation: yes, the binding `asset-id` takes the
+   `assetId` of a definition's audio clip, so an element brings its own
+   sound per placement (a whoosh, a voice line); its plan is that of 76.5.
+8. **Three schema versions in one release.** Recommendation: yes, one per
+   schema change as the phase's rule says (`0.38`, `0.39`, `0.40`), and one
+   release, `v0.22.0`, at E7, as `v0.7.0` carried `0.24` and `0.25`; an
+   intermediate release only if the host asks.

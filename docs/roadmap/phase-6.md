@@ -154,6 +154,14 @@ first, so that the schema step only wires what is already proven.
 |    71 | PR-128 | D103 KL3: runs of text of Custom HTML§                       | —      | yes           | yes         | yes | M    |
 |    72 | PR-129 | D103 KL4: pixel statistics of regions§                       | —      | —             | —           | —   | M    |
 |    73 | PR-130 | D103 KL5: the host guide and `v0.21.0`§                      | —      | —             | —           | —   | S    |
+|    74 | PR-131 | D104 and its roadmap rows (documents only)¶                  | —      | —             | —           | —   | S    |
+|    75 | PR-132 | D104 E1: placements of video and HTML, measured¶             | —      | —             | —           | —‖  | M    |
+|    76 | PR-133 | D104 E2: schema `0.38`, asset and time inputs¶               | `0.38` | yes           | yes         | yes | L    |
+|    77 | PR-134 | D104 E3: schema `0.39`, video in a definition¶               | `0.39` | yes           | yes         | yes | L    |
+|    78 | PR-135 | D104 E4: placed videos in the Player, parity¶                | —      | no (checked)  | yes         | —   | M    |
+|    79 | PR-136 | D104 E5: schema `0.40`, Custom HTML in a definition¶         | `0.40` | yes           | yes         | yes | L    |
+|    80 | PR-137 | D104 E6: commands, checks, and tool descriptions¶            | —      | —             | —           | —   | M    |
+|    81 | PR-138 | D104 E7: the host guide, a showcase, and `v0.22.0`¶          | —      | —             | —           | —   | S    |
 
 Sizes are rough, tests included: S under 500 changed lines, M 800 to 1 500, L
 2 000 to 3 000 (most of it the step, the corpus, and fixtures).
@@ -174,6 +182,17 @@ grows in its diff.
 rendered frame), KL1 to KL5 of D103.7, which add no edit of a clip and change
 no schema. The owner placed them after PR-124 (question 5 of D103) and
 approves each on its own.
+
+¶ Outside the plan of D82: PR-131 to PR-138 are the pull requests of
+[D104](../adr/D104-the-hosts-media-in-elements.md) (the host's media in
+elements), E1 to E7 of D104.10, which add no edit of a clip. The owner
+approved the start of D104 on 2026-12-16 and approves each pull request on
+its own.
+
+‖ PR-132 changes no schema, runtime build, renderer, or Player dist tree, so
+Q14 does not reopen by its rule; it measures in the pinned container, and its
+pinned run is the evidence (D104.10). If its measurement stays as a pinned
+file, `REQUIRED_PINNED_FILES` grows in its diff.
 
 PR-64 to PR-68 are the pull requests of
 [D83](../adr/D83-a-text-frame-and-lines-measured-from-the-font.md) (a text
@@ -1466,6 +1485,91 @@ captions over another element, low contrast) from the frame Kadrion renders.
   package at `0.21.0` for the release `v0.21.0`, whose tag the owner pushes
   from `main` after this PR merges.
 
+### PR-131 to PR-138 — the host's media in elements: D104
+
+[D104](../adr/D104-the-hosts-media-in-elements.md) (the owner approved its
+start on 2026-12-16, with its questions open, each with a recommendation)
+joined after `v0.21.0`, outside the plan of D82, at a host's request: an
+element defined once and placed many times shows the host's media chosen per
+placement (videos side by side, images, sounds, and Custom HTML with its
+data), and a step of its animation starts on a spoken word. The series
+follows the recommendations of D104 until the owner answers otherwise, and
+stops before PR-134 if the measurement of PR-132 does not bear the decision
+out (D104.10).
+
+- **PR-131**: D104, its row in the index of ADRs, and these rows (documents
+  only).
+- **PR-132** (E1, a measurement only): in the pinned container, a reference
+  definition with a video and a Custom HTML element placed 1, 4, 16, and 32
+  times: the wall time per frame, the memory of the Producer's decoders and
+  of the render page, the bytes of a page whose frames each hold 1 MiB, and
+  the Player's sought and playing frames of 4 placements against the
+  Producer's. It proposes `MAX_PLACED_VIDEOS`, `MAX_PLACED_CUSTOM_HTML`, and
+  the bound of a page's frame bytes, and writes the numbers into D104.
+  Acceptance: a placed video at its own size is pixel for pixel the frame of
+  the same node placed directly, in the Producer and in the Player's sought
+  frames; otherwise the series stops before PR-134 and D104 returns to the
+  owner. It changes no package.
+- **PR-133** (E2, D104.1 and D104.2, schema `0.38`): the input types `asset`
+  and `time`, the list field type `time`, the bindings `asset-id` (image and
+  video nodes, alpha, audio clips of a definition) and `cue`, the values of
+  an instance, the conversion of a time of the holder in `template-fill.ts`,
+  the refusals in a document's template, the step from `0.37` and the frozen
+  `v0-37`. The slots of a video node and of its alpha take effect with
+  PR-134, when a definition can hold one. `SetInstanceInput` and
+  `ClearInstanceInput` take the two types, checked by the validator as every
+  command is (D30.6); the checks of their own come with PR-137. A composition
+  of an element with a photo, a sound, and a cued title placed three times,
+  with golden frames and a pinned file. Acceptance: every document of `0.37`
+  renders byte for byte; the keys of segments change only for the segments
+  that show another value (D92.1). The runtime build changes, so Q14 reopens
+  and parity is measured again.
+- **PR-134** (E3, D104.3, schema `0.39`): `video` in a definition,
+  `placedVideos` through instances with paths and integer offsets, the
+  sampled range per placement, the Producer's decoder per placed video, the
+  pair of D99 per placement, the sound of a placed video in the audio plan,
+  `MAX_PLACED_VIDEOS` and `placements-exceeded`, the step from `0.38` and the
+  frozen `v0-38`. The Player refuses a document with a video in a definition
+  until PR-135. The comparison composition (two videos left and right, one
+  pair with alpha, one trimmed at speed 2) with golden frames and a pinned
+  file. Acceptance: an instance that fills its canvas renders the pixels,
+  the frame hashes, and the MP4 of its nodes placed directly; a range job
+  that starts inside an instance writes the frames of a full render; a
+  document without a video in a definition writes the frames, sound, and
+  manifests of `v0.21.0` but for the three fields of D42.
+- **PR-135** (E4, D104.3): the Player's sought frames and streams keyed by
+  path, the planes of the cache still by content hash, the refusal of
+  PR-134 replaced. A parity record of the comparison composition. Acceptance:
+  sought frames at zero differing pixels (D34.1, D51.6), playing frames by
+  the rule of D87.6. Expected not to change the runtime build, and says so
+  with the hash.
+- **PR-136** (E5, D104.4 and D104.5, schema `0.40`): `custom-html` in a
+  definition, one frame per placement named by its path, the seed by the
+  node's document ID, the parameter type `asset`, the binding `parameter`
+  of `asset` and `time` inputs and of lists with `time` fields, the limits of
+  D94.3 per placement, `MAX_PLACED_CUSTOM_HTML` and the bound of a page's
+  frame bytes, `check-custom-html` over definitions, the step from `0.39` and
+  the frozen `v0-39`. A composition of a chart drawn from a data asset and
+  pulsing from a list, placed twice, with golden frames and a pinned file;
+  `layout-facts` of it twice gives the same file. Acceptance: every existing
+  element keeps its bytes (a path in a scene is its node ID); each placement
+  renders the pixels of the element placed directly.
+- **PR-137** (E6, D104.6): the checks of the bus on a value (asset type,
+  media facts, sampled range, the duration of an alpha pair), the bound of
+  placements in the bus, `binding-in-use` on a bound slot, parameter, or cue,
+  the definition time of each `time` value in `describe_document`, the
+  session's walk of videos for media facts through instances, and the
+  descriptions and input schemas of `set_instance_input`, `add_node`,
+  `add_definition`, `replace_definition`, `set_custom_html`, and
+  `describe_document`. No command or tool is added; the catalogue snapshot
+  changes in those six tools alone, and the growth in characters is recorded
+  in the amendment of D46.
+- **PR-138** (E7): the host guide (a task "Put the host's media in an
+  element", with a word cue and an envelope of loudness computed by the host,
+  and the step from `v0.21.0`), a showcase, the README, and every package at
+  `0.22.0` for the release `v0.22.0`, whose tag the owner pushes from `main`
+  after this PR merges.
+
 ## Impact on Q14, parity, and golden frames
 
 - PR-60 and PR-61 change the Player's dist tree, so parity is measured again in
@@ -1561,6 +1665,18 @@ captions over another element, low contrast) from the frame Kadrion renders.
   is measured again in each; every golden PNG file keeps its bytes, and the
   golden manifests change in `render.runtime.contentHash` alone. PR-126 adds
   a pinned file, so `REQUIRED_PINNED_FILES` grows in its diff.
+- PR-133, PR-134, and PR-136 (D104, E2, E3, and E5) are schema steps and
+  change the runtime build and the Player's dist tree, so Q14 reopens in each
+  and parity is measured again; every existing golden PNG file keeps its
+  bytes, and golden manifests change in the three fields of D42 alone. Each
+  adds a reference composition with golden frames and a pinned file, so
+  `REQUIRED_PINNED_FILES` and the Q14 artifact list grow in its diff. PR-135
+  changes the Player's dist tree, so parity is measured again, with a record
+  of the comparison composition; it is expected not to change the runtime
+  build, and says so with the hash. PR-132 changes no package; if its
+  measurement stays as a pinned file, `REQUIRED_PINNED_FILES` grows in its
+  diff. PR-131, PR-137, and PR-138 change no runtime build or Player dist
+  tree.
 
 ## Debts carried into this phase
 
@@ -1602,4 +1718,4 @@ plan:
    the phase after that; by question 5 of D86 PR-81 sets every package to
    `0.9.1`, and by question 6 of D87 PR-84 makes the next release. D90 joined the
    phase after `v0.12.0`; by its question 2 PR-93 sets every package to
-   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it. D103 joined after `v0.20.0`, outside the plan of D82; PR-130 sets every package to `0.21.0`, and the owner pushes the tag `v0.21.0` from `main` after it.
+   `0.12.1`. D91 joined the phase after `v0.12.1`; PR-97 sets every package to `0.13.0`, and the owner pushes the tag `v0.13.0` from `main` after it. D92 and D93 joined the phase after `v0.13.0`; PR-101 sets every package to `0.14.0`, and the owner pushes the tag `v0.14.0` from `main` after it. D94 joined the phase after `v0.14.0`; PR-105 sets every package to `0.15.0`, and the owner pushes the tag `v0.15.0` from `main` after it. D95 joined the phase after `v0.15.0`; PR-106 sets every package to `0.16.0`, and the owner pushes the tag `v0.16.0` from `main` after it. D96 joined the phase after `v0.16.0`; PR-111 sets every package to `0.17.0`, and the owner pushes the tag `v0.17.0` from `main` after it. D97 joined the phase after `v0.17.0`; PR-112 sets every package to `0.17.1`, and the owner pushes the tag `v0.17.1` from `main` after it. D99 joined the phase after `v0.17.1`; PR-119 sets every package to `0.18.0`, and the owner pushes the tag `v0.18.0` from `main` after it. D100 joined the phase after `v0.18.0`; PR-120 sets every package to `0.19.0`, and the owner pushes the tag `v0.19.0` from `main` after it. PR-121 and D101 joined the phase after `v0.19.0`; PR-122 sets every package to `0.19.1`, and the owner pushes the tag `v0.19.1` from `main` after it. D102 joined the phase after `v0.19.1`; PR-124 sets every package to `0.20.0`, and the owner pushes the tag `v0.20.0` from `main` after it. D103 joined after `v0.20.0`, outside the plan of D82; PR-130 sets every package to `0.21.0`, and the owner pushes the tag `v0.21.0` from `main` after it. D104 joined after `v0.21.0`, outside the plan of D82; PR-138 sets every package to `0.22.0`, and the owner pushes the tag `v0.22.0` from `main` after it (question 8 of D104).
