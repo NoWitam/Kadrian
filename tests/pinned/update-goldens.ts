@@ -6,7 +6,7 @@
  * easing composition (D67), of the motion composition (D68), of the text
  * composition (D69), of the animated captions composition (D70), and of the
  * effects composition (D71), of the SVG effects composition (D72), of the composition of shapes (D73), of the heads of strokes (D96.4), of the SVG composition (D74), and of the
- * composition of compositing (D75), of the nested composition (D76), of the elements (D77), of Custom HTML for AI authors (D78), of clips at another speed, frozen, and reversed (D82), of texts in frames and captions broken by width (D83), of the transparent clear (D89.2), of the four corners of a node (D91.1), of a number in a text (D91.2), and of a video node with alpha (D99) with the
+ * composition of compositing (D75), of the nested composition (D76), of the elements (D77), of Custom HTML for AI authors (D78), of clips at another speed, frozen, and reversed (D82), of texts in frames and captions broken by width (D83), of the transparent clear (D89.2), of the four corners of a node (D91.1), of a number in a text (D91.2), of a video node with alpha (D99), and of an element with the host's media (D104) with the
  * Producer and writes the golden frames and their manifests into
  * `packages/test-fixtures/src/golden-frames/`. The video needs the pinned
  * FFmpeg of `KADRION_FFMPEG` and `KADRION_FFPROBE`. It refuses
@@ -37,6 +37,7 @@ import {
   cornersGoldenTimestamps,
   framedTextComposition,
   framedTextGoldenTimestamps,
+  generateElementMediaAssets,
   generateNumeralFontAsset,
   generateProportionalFontAsset,
   generateReferenceAssets,
@@ -72,6 +73,8 @@ import {
   customHtmlGoldenTimestamps,
   speedComposition,
   speedGoldenTimestamps,
+  elementMediaComposition,
+  elementMediaGoldenTimestamps,
   elementsComposition,
   elementsGoldenTimestamps,
   shapesComposition,
@@ -103,6 +106,7 @@ const directory = fileURLToPath(
 const assets = Object.fromEntries(
   [
     ...generateReferenceAssets(),
+    ...generateElementMediaAssets(),
     generateSvgAsset(),
     generateProportionalFontAsset(),
     generateNumeralFontAsset(),
@@ -474,6 +478,24 @@ try {
       `${JSON.stringify({ render: elementsResult.manifest, environment, frames: elementsFrames }, null, 2)}\n`,
     );
     for (const frame of elementsFrames) console.log(`${frame.file} ${frame.sha256}`);
+
+    // An element with the host's media: photos, sounds, and cued titles per instance (D104).
+    const elementMediaResult = await renderFrames({
+      document: elementMediaComposition,
+      resolveAsset: ({ id }) => assets[id] ?? null,
+      timesUs: elementMediaGoldenTimestamps.map(({ timeUs }) => timeUs),
+      chromium,
+    });
+    const elementMediaFrames = elementMediaResult.frames.map(({ index, timeUs, png }) => {
+      const file = `element-media-${String(timeUs)}.png`;
+      writeFileSync(join(directory, file), png);
+      return { file, timeUs, index, sha256: sha256(png) };
+    });
+    writeFileSync(
+      join(directory, 'element-media.golden-frames.json'),
+      `${JSON.stringify({ render: elementMediaResult.manifest, environment, frames: elementMediaFrames }, null, 2)}\n`,
+    );
+    for (const frame of elementMediaFrames) console.log(`${frame.file} ${frame.sha256}`);
 
     // Custom HTML for AI authors: CSS animations and script on the managed clock (D78).
     const customHtmlResult = await renderFrames({

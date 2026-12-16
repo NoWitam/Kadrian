@@ -469,6 +469,8 @@ export const ARTIFACT_FILES = Object.freeze([
   'easing/node-vs-chromium.json',
   'effects-svg/golden-comparison.json',
   'effects/golden-comparison.json',
+  'element-media/golden-comparison.json',
+  'element-media/placed.json',
   'elements/golden-comparison.json',
   'export-memory.json',
   'export-report.json',

@@ -151,9 +151,25 @@ describe('schema conventions', () => {
     expect(named.filter(({ schema }) => !isTime(schema)).map(({ location }) => location)).toEqual(
       [],
     );
-    expect(
-      locationsWhere(({ name, schema }) => isTime(schema) && name?.endsWith('Us') !== true),
-    ).toEqual([]);
+    // The value and the default of a time input or field are times by their tag, type
+    // 'time', which D104.2 names default and value as for every other input (D104.2).
+    const tagged = new Set(
+      all
+        .filter(({ schema }) => {
+          const properties = isObject(schema.properties) ? schema.properties : {};
+          const tag = properties['type'];
+          return isObject(tag) && tag['const'] === 'time';
+        })
+        .flatMap(({ location }) => [
+          `${location}/properties/value`,
+          `${location}/properties/default`,
+        ]),
+    );
+    const untagged = locationsWhere(
+      ({ name, schema }) => isTime(schema) && name?.endsWith('Us') !== true,
+    );
+    expect(untagged.filter((location) => !tagged.has(location))).toEqual([]);
+    expect(untagged).toHaveLength(8);
   });
 
   /** Whether an array holds the values an instance gives its inputs, each with an inputId (D77). */

@@ -33,6 +33,7 @@ export const REQUIRED_PINNED_FILES: readonly string[] = Object.freeze([
   'tests/pinned/editor.pinned.test.ts',
   'tests/pinned/effects-svg.pinned.test.ts',
   'tests/pinned/effects.pinned.test.ts',
+  'tests/pinned/element-media.pinned.test.ts',
   'tests/pinned/export.pinned.test.ts',
   'tests/pinned/flip.pinned.test.ts',
   'tests/pinned/focus.pinned.test.ts',

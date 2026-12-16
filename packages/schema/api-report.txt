@@ -267,7 +267,7 @@ export type Quadrilateral = readonly [
 ];
 
 ---- SCHEMA_VERSION
-export declare const SCHEMA_VERSION = "0.37";
+export declare const SCHEMA_VERSION = "0.38";
 
 ---- SVG_IDENTITY
 export declare const SVG_IDENTITY: SvgMatrix;
@@ -603,7 +603,7 @@ export declare const compositionSchema: {
     readonly properties: {
         readonly schemaVersion: {
             readonly type: "string";
-            readonly const: "0.37";
+            readonly const: "0.38";
         };
         readonly width: {
             readonly type: "integer";
@@ -6045,6 +6045,17 @@ export declare const compositionSchema: {
                                                             readonly type: "string";
                                                             readonly const: "audio";
                                                         };
+                                                    }>,
+                                                    import("./json-schema.js").ClosedObject<{
+                                                        readonly key: {
+                                                            readonly type: "string";
+                                                            readonly description: "The key of a field of the items of a list input, unique among its fields; the name of the field in a value (D58.1).";
+                                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                        };
+                                                        readonly type: {
+                                                            readonly type: "string";
+                                                            readonly const: "time";
+                                                        };
                                                     }>
                                                 ];
                                             };
@@ -6168,10 +6179,71 @@ export declare const compositionSchema: {
                                                                 readonly type: "string";
                                                                 readonly pattern: "^sha256:[0-9a-f]{64}$";
                                                             };
+                                                        }>,
+                                                        import("./json-schema.js").ClosedObject<{
+                                                            readonly key: {
+                                                                readonly type: "string";
+                                                                readonly description: "The key of a field of the items of a list input, unique among its fields; the name of the field in a value (D58.1).";
+                                                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                            };
+                                                            readonly type: {
+                                                                readonly type: "string";
+                                                                readonly const: "time";
+                                                            };
+                                                            readonly value: {
+                                                                readonly type: "integer";
+                                                                readonly description: "A time in integer microseconds: in a definition's template a definition time, in an instance's value a time of what holds the instance, which instantiation converts into definition time (D04, D104.2).";
+                                                                readonly minimum: 0;
+                                                                readonly maximum: 9007199254740991;
+                                                            };
                                                         }>
                                                     ];
                                                 };
                                             };
+                                        };
+                                    }>,
+                                    import("./json-schema.js").ClosedObject<{
+                                        readonly id: {
+                                            readonly type: "string";
+                                            readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                        readonly type: {
+                                            readonly type: "string";
+                                            readonly const: "asset";
+                                        };
+                                        readonly assetType: {
+                                            readonly type: "string";
+                                            readonly description: "The type of the asset the input names (D104.1).";
+                                            readonly enum: readonly [
+                                                "image",
+                                                "svg",
+                                                "video",
+                                                "audio",
+                                                "data"
+                                            ];
+                                        };
+                                        readonly default: {
+                                            readonly description: "The ID of an asset of the document of the assetType, which the input holds when an instance gives none; every bound slot holds it (D58.3, D104.1).";
+                                            readonly type: "string";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                    }>,
+                                    import("./json-schema.js").ClosedObject<{
+                                        readonly id: {
+                                            readonly type: "string";
+                                            readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                        readonly type: {
+                                            readonly type: "string";
+                                            readonly const: "time";
+                                        };
+                                        readonly default: {
+                                            readonly description: "A definition time, which the input holds when an instance gives none; the startUs of a cued node holds it (D58.3, D104.2).";
+                                            readonly type: "integer";
+                                            readonly minimum: 0;
+                                            readonly maximum: 9007199254740991;
                                         };
                                     }>
                                 ];
@@ -6181,7 +6253,7 @@ export declare const compositionSchema: {
                             readonly type: "array";
                             readonly description: "The bindings; their order has no meaning (D58.2).";
                             readonly items: {
-                                readonly description: "Where the value of an input or of a field of an item goes (D58.2, D59.3).";
+                                readonly description: "Where the value of an input or of a field of an item goes (D58.2, D59.3, D104).";
                                 readonly oneOf: readonly [
                                     import("./json-schema.js").ClosedObject<{
                                         readonly id: {
@@ -6349,6 +6421,56 @@ export declare const compositionSchema: {
                                             readonly type: "string";
                                             readonly description: "The name of the parameter: a letter, then letters, digits, or underscores, so that it is a name in a script and in CSS alike (D78).";
                                             readonly pattern: "^[A-Za-z][A-Za-z0-9_]*$";
+                                        };
+                                        readonly inputId: {
+                                            readonly type: "string";
+                                            readonly description: "ID of an input of the template (D58).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                    }>,
+                                    import("./json-schema.js").ClosedObject<{
+                                        readonly id: {
+                                            readonly type: "string";
+                                            readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                        readonly kind: {
+                                            readonly type: "string";
+                                            readonly const: "asset-id";
+                                        };
+                                        readonly targetId: {
+                                            readonly type: "string";
+                                            readonly description: "ID of a node or an audio clip of the definition (D104.1).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                        readonly slot: {
+                                            readonly type: "string";
+                                            readonly description: "Which asset reference of the target the value goes into (D104.1).";
+                                            readonly enum: readonly [
+                                                "asset",
+                                                "alpha"
+                                            ];
+                                        };
+                                        readonly inputId: {
+                                            readonly type: "string";
+                                            readonly description: "ID of an input of the template (D58).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                    }>,
+                                    import("./json-schema.js").ClosedObject<{
+                                        readonly id: {
+                                            readonly type: "string";
+                                            readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
+                                        };
+                                        readonly kind: {
+                                            readonly type: "string";
+                                            readonly const: "cue";
+                                        };
+                                        readonly nodeId: {
+                                            readonly type: "string";
+                                            readonly description: "ID of a node of any scene of the composition (D58.2).";
+                                            readonly pattern: "^[A-Za-z0-9_-]+$";
                                         };
                                         readonly inputId: {
                                             readonly type: "string";
@@ -6835,6 +6957,17 @@ export declare const compositionSchema: {
                                                 readonly type: "string";
                                                 readonly const: "audio";
                                             };
+                                        }>,
+                                        import("./json-schema.js").ClosedObject<{
+                                            readonly key: {
+                                                readonly type: "string";
+                                                readonly description: "The key of a field of the items of a list input, unique among its fields; the name of the field in a value (D58.1).";
+                                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                                            };
+                                            readonly type: {
+                                                readonly type: "string";
+                                                readonly const: "time";
+                                            };
                                         }>
                                     ];
                                 };
@@ -6958,10 +7091,71 @@ export declare const compositionSchema: {
                                                     readonly type: "string";
                                                     readonly pattern: "^sha256:[0-9a-f]{64}$";
                                                 };
+                                            }>,
+                                            import("./json-schema.js").ClosedObject<{
+                                                readonly key: {
+                                                    readonly type: "string";
+                                                    readonly description: "The key of a field of the items of a list input, unique among its fields; the name of the field in a value (D58.1).";
+                                                    readonly pattern: "^[A-Za-z0-9_-]+$";
+                                                };
+                                                readonly type: {
+                                                    readonly type: "string";
+                                                    readonly const: "time";
+                                                };
+                                                readonly value: {
+                                                    readonly type: "integer";
+                                                    readonly description: "A time in integer microseconds: in a definition's template a definition time, in an instance's value a time of what holds the instance, which instantiation converts into definition time (D04, D104.2).";
+                                                    readonly minimum: 0;
+                                                    readonly maximum: 9007199254740991;
+                                                };
                                             }>
                                         ];
                                     };
                                 };
+                            };
+                        }>,
+                        import("./json-schema.js").ClosedObject<{
+                            readonly id: {
+                                readonly type: "string";
+                                readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                            readonly type: {
+                                readonly type: "string";
+                                readonly const: "asset";
+                            };
+                            readonly assetType: {
+                                readonly type: "string";
+                                readonly description: "The type of the asset the input names (D104.1).";
+                                readonly enum: readonly [
+                                    "image",
+                                    "svg",
+                                    "video",
+                                    "audio",
+                                    "data"
+                                ];
+                            };
+                            readonly default: {
+                                readonly description: "The ID of an asset of the document of the assetType, which the input holds when an instance gives none; every bound slot holds it (D58.3, D104.1).";
+                                readonly type: "string";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                        }>,
+                        import("./json-schema.js").ClosedObject<{
+                            readonly id: {
+                                readonly type: "string";
+                                readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                            readonly type: {
+                                readonly type: "string";
+                                readonly const: "time";
+                            };
+                            readonly default: {
+                                readonly description: "A definition time, which the input holds when an instance gives none; the startUs of a cued node holds it (D58.3, D104.2).";
+                                readonly type: "integer";
+                                readonly minimum: 0;
+                                readonly maximum: 9007199254740991;
                             };
                         }>
                     ];
@@ -6971,7 +7165,7 @@ export declare const compositionSchema: {
                 readonly type: "array";
                 readonly description: "The bindings; their order has no meaning (D58.2).";
                 readonly items: {
-                    readonly description: "Where the value of an input or of a field of an item goes (D58.2, D59.3).";
+                    readonly description: "Where the value of an input or of a field of an item goes (D58.2, D59.3, D104).";
                     readonly oneOf: readonly [
                         import("./json-schema.js").ClosedObject<{
                             readonly id: {
@@ -7139,6 +7333,56 @@ export declare const compositionSchema: {
                                 readonly type: "string";
                                 readonly description: "The name of the parameter: a letter, then letters, digits, or underscores, so that it is a name in a script and in CSS alike (D78).";
                                 readonly pattern: "^[A-Za-z][A-Za-z0-9_]*$";
+                            };
+                            readonly inputId: {
+                                readonly type: "string";
+                                readonly description: "ID of an input of the template (D58).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                        }>,
+                        import("./json-schema.js").ClosedObject<{
+                            readonly id: {
+                                readonly type: "string";
+                                readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                            readonly kind: {
+                                readonly type: "string";
+                                readonly const: "asset-id";
+                            };
+                            readonly targetId: {
+                                readonly type: "string";
+                                readonly description: "ID of a node or an audio clip of the definition (D104.1).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                            readonly slot: {
+                                readonly type: "string";
+                                readonly description: "Which asset reference of the target the value goes into (D104.1).";
+                                readonly enum: readonly [
+                                    "asset",
+                                    "alpha"
+                                ];
+                            };
+                            readonly inputId: {
+                                readonly type: "string";
+                                readonly description: "ID of an input of the template (D58).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                        }>,
+                        import("./json-schema.js").ClosedObject<{
+                            readonly id: {
+                                readonly type: "string";
+                                readonly description: "Stable ID, unique across the whole document whatever the kind of entity (D16).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
+                            };
+                            readonly kind: {
+                                readonly type: "string";
+                                readonly const: "cue";
+                            };
+                            readonly nodeId: {
+                                readonly type: "string";
+                                readonly description: "ID of a node of any scene of the composition (D58.2).";
+                                readonly pattern: "^[A-Za-z0-9_-]+$";
                             };
                             readonly inputId: {
                                 readonly type: "string";
@@ -7381,7 +7625,7 @@ export declare function hasCorners(corners: CornerOffsets): boolean;
 export declare function heardSourceRange(entry: AudioPlanEntry): TimeRange;
 
 ---- instanceDefinition
-export declare function instanceDefinition(composition: Pick<Composition, 'definitions'>, instance: Pick<InstanceNode, 'id' | 'definitionId'> & Partial<Pick<InstanceNode, 'inputs'>>): Definition | null;
+export declare function instanceDefinition(composition: Pick<Composition, 'definitions'>, instance: Pick<InstanceNode, 'id' | 'definitionId' | 'startUs' | 'sourceStartUs'> & Partial<Pick<InstanceNode, 'inputs'>>): Definition | null;
 
 ---- isConvexQuadrilateral
 export declare function isConvexQuadrilateral(points: Quadrilateral): boolean;
@@ -7498,7 +7742,7 @@ export type ParseCompositionResult = ParseOutcome<SchemaVersion>;
 export declare const SUPPORTED_SCHEMA_VERSIONS: readonly SchemaVersion[];
 
 ---- SchemaVersion
-export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32' | '0.33' | '0.34' | '0.35' | '0.36' | '0.37';
+export type SchemaVersion = '0.1' | '0.2' | '0.3' | '0.4' | '0.5' | '0.6' | '0.7' | '0.8' | '0.9' | '0.10' | '0.11' | '0.12' | '0.13' | '0.14' | '0.15' | '0.16' | '0.17' | '0.18' | '0.19' | '0.20' | '0.21' | '0.22' | '0.23' | '0.24' | '0.25' | '0.26' | '0.27' | '0.28' | '0.29' | '0.30' | '0.31' | '0.32' | '0.33' | '0.34' | '0.35' | '0.36' | '0.37' | '0.38';
 
 ---- SerializeCompositionResult (type only)
 export type SerializeCompositionResult = {

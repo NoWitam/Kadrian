@@ -55,6 +55,7 @@ import type {
   TextNode,
   Definition,
   InstanceInput,
+  TemplateBinding,
   TemplateCondition,
   TemplateFieldValue,
   TemplateInput,
@@ -98,6 +99,7 @@ import type { CompositionV033 } from './v0-33/composition-schema.js';
 import type { CompositionV034 } from './v0-34/composition-schema.js';
 import type { CompositionV035 } from './v0-35/composition-schema.js';
 import type { CompositionV036 } from './v0-36/composition-schema.js';
+import type { CompositionV037 } from './v0-37/composition-schema.js';
 
 /** A node of a scene of 0.9, whose images and videos have no focus (D63). */
 type SceneNodeV09 = CompositionV09['scenes'][number]['nodes'][number];
@@ -135,6 +137,7 @@ type SceneNodeV033 = CompositionV033['scenes'][number]['nodes'][number];
 type SceneNodeV034 = CompositionV034['scenes'][number]['nodes'][number];
 type SceneNodeV035 = CompositionV035['scenes'][number]['nodes'][number];
 type SceneNodeV036 = CompositionV036['scenes'][number]['nodes'][number];
+type SceneNodeV037 = CompositionV037['scenes'][number]['nodes'][number];
 
 /**
  * Generic on purpose: every `id` anywhere in the document takes part, so a new
@@ -757,7 +760,8 @@ export function validateSemantics(
     | CompositionV033
     | CompositionV034
     | CompositionV035
-    | CompositionV036,
+    | CompositionV036
+    | CompositionV037,
   options: SemanticOptions = CHECK_EVERYTHING,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
@@ -827,6 +831,7 @@ export function validateSemantics(
       | SceneNodeV034
       | SceneNodeV035
       | SceneNodeV036
+      | SceneNodeV037
     )[];
     readonly transitions?: readonly { readonly fromNodeId: string; readonly toNodeId: string }[];
     readonly effects?: Composition['scenes'][number]['effects'];
@@ -1056,6 +1061,7 @@ export function validateSemantics(
   // The elements of 0.22 (D77): the templates of definitions and the values of instances.
   if (
     composition.schemaVersion === SCHEMA_VERSION ||
+    composition.schemaVersion === '0.37' ||
     composition.schemaVersion === '0.36' ||
     composition.schemaVersion === '0.35' ||
     composition.schemaVersion === '0.34' ||
@@ -1120,7 +1126,8 @@ function checkDefinitions(
     | CompositionV033
     | CompositionV034
     | CompositionV035
-    | CompositionV036,
+    | CompositionV036
+    | CompositionV037,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const definitions = new Map(
@@ -1590,7 +1597,8 @@ function checkElements(
     | CompositionV033
     | CompositionV034
     | CompositionV035
-    | CompositionV036,
+    | CompositionV036
+    | CompositionV037,
   options: SemanticOptions,
 ): ValidationError[] {
   // The definitions of 0.22 to 0.26 are those of 0.27 without the time maps of their
@@ -1644,7 +1652,7 @@ function checkElements(
       });
     }
     const holder = definitionHolder(composition, definition, [], template);
-    for (const error of checkTemplate(holder)) {
+    for (const error of checkTemplate(holder, true)) {
       errors.push({ ...error, path: heldPath(error.path, base) });
     }
   });
@@ -1674,16 +1682,19 @@ function checkElements(
     const definition = definitions.get(node.definitionId);
     if (definition === undefined) return;
     const inputsPath = pointer(path, 'inputs');
-    const own = instanceValueErrors(node.inputs, definition, inputsPath);
+    const own = instanceValueErrors(node.inputs, definition, inputsPath, composition.assets);
     if (own.length > 0) {
       errors.push(...own);
       return;
     }
     if (!isTemplate(definition)) return;
-    const key = `${definition.id}\u0000${JSON.stringify(node.inputs)}`;
+    // The values with every time of the holder converted into definition time (D104.2), so
+    // two instances whose times land alike share one verdict.
+    const values = valuesOf(node.inputs, node);
+    const key = `${definition.id}\u0000${JSON.stringify(values)}`;
     let verdict = verdicts.get(key);
     if (verdict === undefined) {
-      const made = instantiateDefinition(definition, valuesOf(node.inputs));
+      const made = instantiateDefinition(definition, values);
       if (!made.ok) {
         verdict = {
           problems: made.errors.map((error) => ({
@@ -1722,9 +1733,14 @@ function checkElements(
         );
         const found = [...validateStructure(compositionSchema, instantiated)];
         if (found.length === 0) {
+          // An asset the instantiation names is the definition's own, a default, or a
+          // value, each judged where it is written; judged again here, it would hide
+          // the users of a removed asset behind its instances (D40.4, D104.1).
           found.push(
             ...validateSemantics(instantiated, { instanceValues: false }).filter(
-              (error) => heldPath(error.path, '') !== error.path,
+              (error) =>
+                heldPath(error.path, '') !== error.path &&
+                !ASSET_REFERENCE_CODES.includes(error.code),
             ),
           );
         }
@@ -1763,11 +1779,18 @@ function checkElements(
   return errors;
 }
 
+/** The codes of an asset reference, judged where the reference is written (D104.1). */
+const ASSET_REFERENCE_CODES: readonly string[] = Object.freeze([
+  'unresolved-asset-reference',
+  'asset-type-mismatch',
+]);
+
 /** The errors of the values of one instance against the inputs of its definition (D77). */
 function instanceValueErrors(
   inputs: readonly InstanceInput[],
   definition: Definition,
   path: string,
+  assets: readonly Asset[],
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const invalid = (at: string, message: string): ValidationError => ({
@@ -1822,6 +1845,25 @@ function instanceValueErrors(
     if (input.type === 'list') return;
     const problem = valueProblem(input, given.value);
     if (problem !== null) errors.push(invalid(pointer(at, 'value'), problem));
+    // An asset value names an asset of the document of the input's type (D104.1), and the
+    // asset counts as used: RemoveAsset finds the instance by this error (D40.4).
+    if (input.type === 'asset' && given.type === 'asset') {
+      const asset = assets.find(({ id }) => id === given.value);
+      const valuePath = pointer(at, 'value');
+      if (asset === undefined) {
+        errors.push({
+          code: 'unresolved-asset-reference',
+          path: valuePath,
+          message: `No asset has the ID "${given.value}".`,
+        });
+      } else if (asset.type !== input.assetType) {
+        errors.push({
+          code: 'asset-type-mismatch',
+          path: valuePath,
+          message: `Asset "${asset.id}" is of type ${asset.type}, expected ${input.assetType}.`,
+        });
+      }
+    }
   });
   return errors;
 }
@@ -1939,6 +1981,90 @@ const WORD_FIELDS: readonly (readonly [string, 'text' | 'number'])[] = [
 /** The field types an item binding of a property takes (D59.3), as `BOUND_PROPERTIES`. */
 const ITEM_FIELD_TYPES = { text: 'text', color: 'color' } as const;
 
+/** What `checkTemplate` lends the rule of one asset-id binding. */
+interface BindingContext {
+  readonly inputOf: (inputId: string) => TemplateInput | undefined;
+  readonly claim: (target: string) => boolean;
+  readonly push: (code: ValidationError['code'], at: string, message: string) => void;
+  readonly nodes: ReadonlyMap<string, Located['node']>;
+  readonly clips: ReadonlyMap<string, { readonly assetId: string }>;
+}
+
+/**
+ * The rule of the binding asset-id (D104.1): an asset input written into one
+ * asset reference of the definition, the slot `asset` of an image node (an
+ * image or an svg), of a video node (a video), or of an audio clip (a sound),
+ * or the slot `alpha` of a video node with an alpha video (a video); each slot
+ * bound once, and holding the input's default.
+ */
+function checkAssetIdBinding(
+  binding: Extract<TemplateBinding, { kind: 'asset-id' }>,
+  path: string,
+  element: boolean,
+  { inputOf, claim, push, nodes, clips }: BindingContext,
+): void {
+  const input = inputOf(binding.inputId);
+  if (!element) {
+    push('binding-type-mismatch', path, 'Only an element binds an asset by its ID (D104.1).');
+    return;
+  }
+  const node = nodes.get(binding.targetId);
+  const clip = clips.get(binding.targetId);
+  if (node === undefined && clip === undefined) {
+    push(
+      'unresolved-target-reference',
+      pointer(path, 'targetId'),
+      `No node or audio clip has the ID "${binding.targetId}".`,
+    );
+  }
+  if (input === undefined || (node === undefined && clip === undefined)) return;
+  if (input.type !== 'asset') {
+    push(
+      'binding-type-mismatch',
+      pointer(path, 'inputId'),
+      `The binding asset-id reads an asset input, and "${input.id}" is of type ${input.type}.`,
+    );
+    return;
+  }
+  /** The asset types the slot takes and the ID it holds, or `null` when the target has no such slot. */
+  const slot = ((): { types: readonly string[]; holds: string } | null => {
+    if (clip !== undefined)
+      return binding.slot === 'asset' ? { types: ['audio'], holds: clip.assetId } : null;
+    if (node?.type === 'image' && binding.slot === 'asset') {
+      return { types: ['image', 'svg'], holds: node.assetId };
+    }
+    if (node?.type !== 'video') return null;
+    if (binding.slot === 'asset') return { types: ['video'], holds: node.assetId };
+    return 'alpha' in node && node.alpha.kind === 'video'
+      ? { types: ['video'], holds: node.alpha.assetId }
+      : null;
+  })();
+  if (slot === null) {
+    push(
+      'binding-type-mismatch',
+      pointer(path, 'slot'),
+      `"${binding.targetId}" has no asset reference in the slot ${binding.slot}.`,
+    );
+    return;
+  }
+  if (!slot.types.includes(input.assetType)) {
+    push(
+      'binding-type-mismatch',
+      pointer(path, 'inputId'),
+      `The slot ${binding.slot} of "${binding.targetId}" takes an asset of type ${slot.types.join(' or ')}, and "${input.id}" names one of type ${input.assetType}.`,
+    );
+    return;
+  }
+  if (!claim(`slot:${binding.targetId}/${binding.slot}`)) return;
+  if (slot.holds !== input.default) {
+    push(
+      'binding-value-mismatch',
+      path,
+      `The slot ${binding.slot} of "${binding.targetId}" must hold the default of input "${input.id}".`,
+    );
+  }
+}
+
 /** The input types each test of a condition reads (D59.1). */
 const TESTED_TYPES: Readonly<Record<TemplateCondition['test'], readonly string[]>> = {
   empty: ['text', 'list'],
@@ -1985,12 +2111,14 @@ function checkTemplate(
     | CompositionV034
     | CompositionV035
     | CompositionV036
+    | CompositionV037
     | CompositionV014
     | CompositionV013
     | CompositionV011
     | CompositionV010
     | CompositionV09
     | CompositionV08,
+  element = false,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const { inputs, bindings } = composition.template;
@@ -2000,18 +2128,53 @@ function checkTemplate(
   const repeats: readonly TemplateRepeat[] = flow ? composition.template.repeats : [];
   const structure = templateStructure(composition);
   const inputById = new Map<string, TemplateInput>();
+  const assets = new Map(composition.assets.map((asset) => [asset.id, asset]));
   inputs.forEach((input, index) => {
     if (!inputById.has(input.id)) inputById.set(input.id, input);
-    errors.push(...inputErrors(input, pointer(pointer('/template', 'inputs'), index)));
+    const inputPath = pointer(pointer('/template', 'inputs'), index);
+    // An asset or a time input, and a time field, are an element's (D104.1, D104.2).
+    const elementOnly =
+      input.type === 'asset' ||
+      input.type === 'time' ||
+      (input.type === 'list' && input.fields.some((field) => field.type === 'time'));
+    if (elementOnly && !element) {
+      errors.push({
+        code: 'template-input-invalid',
+        path: inputPath,
+        message: `Input "${input.id}" holds an asset by its ID or a time; only an element has such inputs, and a document's template replaces an asset's bytes instead (D104.1, D104.2).`,
+      });
+      return;
+    }
+    errors.push(...inputErrors(input, inputPath));
+    // The default of an asset input names an asset of the document of its type (D104.1).
+    if (input.type === 'asset') {
+      const asset = assets.get(input.default);
+      const at = pointer(inputPath, 'default');
+      if (asset === undefined) {
+        errors.push({
+          code: 'unresolved-asset-reference',
+          path: at,
+          message: `No asset has the ID "${input.default}".`,
+        });
+      } else if (asset.type !== input.assetType) {
+        errors.push({
+          code: 'asset-type-mismatch',
+          path: at,
+          message: `Asset "${asset.id}" is of type ${asset.type}, expected ${input.assetType}.`,
+        });
+      }
+    }
   });
   const nodes = new Map<string, Located['node']>();
+  /** The audio clips of the scenes, of a definition's holder its clips (D104.1). */
+  const clips = new Map<string, { readonly assetId: string }>();
   for (const scene of composition.scenes) {
     for (const node of scene.nodes) {
       nodes.set(node.id, node);
       if (node.type === 'group') for (const child of node.children) nodes.set(child.id, child);
     }
+    if ('clips' in scene) for (const clip of scene.clips) clips.set(clip.id, clip);
   }
-  const assets = new Map(composition.assets.map((asset) => [asset.id, asset]));
   const targets = new Set<string>();
   /** The field `key` of the list input `inputId`, or why there is none (D59). */
   const fieldOf = (
@@ -2127,6 +2290,10 @@ function checkTemplate(
       }
       return;
     }
+    if (binding.kind === 'asset-id') {
+      checkAssetIdBinding(binding, path, element, { inputOf, claim, push, nodes, clips });
+      return;
+    }
     const node = nodes.get(binding.nodeId);
     if (node === undefined) {
       push(
@@ -2134,6 +2301,44 @@ function checkTemplate(
         pointer(path, 'nodeId'),
         `No node has the ID "${binding.nodeId}".`,
       );
+    }
+    if (binding.kind === 'cue') {
+      const input = inputOf(binding.inputId);
+      if (!element) {
+        push(
+          'binding-type-mismatch',
+          path,
+          'Only an element moves a node to a time input (D104.2).',
+        );
+        return;
+      }
+      if (node === undefined || input === undefined) return;
+      if (input.type !== 'time') {
+        push(
+          'binding-type-mismatch',
+          pointer(path, 'inputId'),
+          `A cue reads a time input, and "${input.id}" is of type ${input.type}.`,
+        );
+        return;
+      }
+      // The words of captions are bound by words, not moved by a cue (D77.4, D104.2).
+      if (node.type === 'captions') {
+        push(
+          'binding-type-mismatch',
+          pointer(path, 'nodeId'),
+          `A captions node is no target of a cue; its words take a list by the binding words.`,
+        );
+        return;
+      }
+      if (!claim(`node:${node.id}/cue`)) return;
+      if (node.startUs !== input.default) {
+        push(
+          'binding-value-mismatch',
+          path,
+          `The startUs of "${node.id}" must hold the default of input "${input.id}".`,
+        );
+      }
+      return;
     }
     // A text with a number shows no text, so nothing may write one (D91.2).
     if (
@@ -2311,7 +2516,7 @@ function checkTemplate(
         push(
           'binding-type-mismatch',
           pointer(path, 'inputId'),
-          `The list parameter "${parameter.key}" takes text, number, boolean, and colour fields, and "${input.id}" has a field of an asset type.`,
+          `The list parameter "${parameter.key}" takes text, number, boolean, and colour fields, and "${input.id}" has a field of another type.`,
         );
         return;
       }
@@ -2553,6 +2758,7 @@ function subtreeOf(
     | CompositionV034
     | CompositionV035
     | CompositionV036
+    | CompositionV037
     | CompositionV014
     | CompositionV013
     | CompositionV011
@@ -2657,7 +2863,9 @@ interface Located {
     | SceneNodeV035
     | Extract<SceneNodeV035, { type: 'group' }>['children'][number]
     | SceneNodeV036
-    | Extract<SceneNodeV036, { type: 'group' }>['children'][number];
+    | Extract<SceneNodeV036, { type: 'group' }>['children'][number]
+    | SceneNodeV037
+    | Extract<SceneNodeV037, { type: 'group' }>['children'][number];
   readonly parentId: string | null;
 }
 
@@ -2702,7 +2910,8 @@ function checkTransitions(
     | CompositionV033
     | CompositionV034
     | CompositionV035
-    | CompositionV036,
+    | CompositionV036
+    | CompositionV037,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const sceneIndex = new Map(composition.scenes.map((scene, index) => [scene.id, index]));

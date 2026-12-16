@@ -5,7 +5,8 @@
   recommendation, and the pull requests follow the recommendations until the
   owner answers otherwise). PR-132 measured on 2026-12-16: the stop condition
   of D104.10 is not met, and the bounds of question 2 are proposed from its
-  numbers (Implementation notes of PR-132)
+  numbers (Implementation notes of PR-132). PR-133 brings 104.1 and 104.2
+  into force in schema `0.38` (Implementation notes of PR-133)
 - Date: 2026-12-16
 - Supersedes: —
 - Extends, each with an `Amended by` line written in the pull request that
@@ -649,6 +650,63 @@ times and memory are of that one run.
   growth is linear and nothing measured here holds it. E3 and E5 write
   these values with their tests; a host that needs more raises them by a
   later decision with its own measurement.
+
+## Implementation notes (PR-133)
+
+PR-133 is E2: 104.1 and 104.2 in schema `0.38`, with the step from `0.37`
+(the version alone: no document of `0.37` holds an input of the type `asset`
+or `time`, or a binding `asset-id` or `cue`) and the frozen `v0-37` schema.
+What it decided where the text above leaves room:
+
+- **Where a time is converted.** `valuesOf` in `template-fill.ts` converts
+  every `time` value and every `time` field of a list of an instance by
+  `holderToDefinitionUs` (`d = sourceStartUs + (value − startUs)`, exact in
+  `BigInt`) before instantiation, so the instantiation and its verdict see
+  definition times alone, and two instances whose times land alike share one
+  verdict. `instanceDefinition` and `shownDefinition` read the instance's
+  `startUs` and `sourceStartUs` for it.
+- **No silent clamp.** A cue that moves its node, a descendant, or a
+  keyframe below 0 is `instance-input-invalid` at `…/inputs`, one error for
+  each field of the instantiated definition the schema refuses; the bus
+  turns it into `instance-inputs-mismatch` for a command other than the
+  instance's own, as D77.5 does. A cue that moves the node past the
+  definition's end is not refused: a node of a definition may outlast it
+  today, and is not shown after it.
+- **What judges an asset reference.** The verdict of an instantiation leaves
+  out `unresolved-asset-reference` and `asset-type-mismatch`, which are
+  judged where the reference is written: at the default
+  (`…/template/inputs/<n>/default`), at the value (`…/inputs/<n>/value`), or
+  at the node. So `RemoveAsset` of an asset that a value names is
+  `asset-in-use` with the instance, and of a default with the definition and
+  its bound node, never `instance-inputs-mismatch`. The binding `asset-id`
+  writes only into a slot its target has, and only an ID.
+- **The bus.** `SetInstanceInput` and `ClearInstanceInput` take both types
+  through the validator (D30.6). Another sound for a placed audio clip reads
+  other source time, so it needs the media facts of its asset as any clip
+  does (`media-facts-missing`, D49.6); the checks of 104.6 come with E6.
+- **The keys of segments.** The record of a frame holds every node of its
+  scene whole, the values of an instance included, so another value changes
+  the keys of every segment of the scene that shows the instance, another
+  sound too, and of no other scene. A sound that changes keys renders
+  nothing again that a host could not reuse otherwise: it is the price of a
+  record that does not interpret values.
+- **Not yet in force.** The slot `asset` of a video node and the slot
+  `alpha` are validated as 104.1 states, but no definition can hold a video
+  before E3. The tool descriptions and input schemas of 104.6 are E6's; the
+  catalogue snapshot does not change.
+
+Measured in the pinned container (the image of D26.2, Chromium
+153.0.8010.12) on 2026-12-16, with the affected pinned files alone
+(`element-media`, `nested`, `parity`, `player-video`, `alpha`), not the
+whole suite: every existing golden PNG file keeps its bytes (128 of 128);
+the 26 golden manifests change in the three fields of D42 alone; each of the
+three cards is 0 differing pixels from its definition instantiated and
+placed directly, at 6 times each; the 4 golden frames of `element-media`
+are new; parity is 0 differing pixels in the reference, video, and alpha
+records. The runtime build is
+`sha256:e10e08eb75f0943ea628edf05d375afa2ac26f20567fb543fc0949d07a2dd020`
+(622 942 bytes); the Player's dist tree
+`sha256:f101027068e23f03204f76d8f0887e57e75e89cfbfdbd7f97c594d45217e031d`.
 
 ## Questions for the owner, with recommendations
 

@@ -11,6 +11,12 @@
   `0.21` schema), and D76 (76.6: a definition may carry a template of its own;
   76.8: `ExpandInstance` refuses an element), each with an
   `Amended by: PR-55b (D77)` line
+- Amended by: PR-133 (D104) on 2026-12-16: 77.1: an element may have inputs
+  of the types `asset` (the ID of an asset of the document) and `time` (a
+  time of the instance's holder, converted into definition time), and the
+  bindings `asset-id` and `cue`; the types `image`, `video`, and `audio` and
+  the bindings `asset` and `item-asset` stay refused; 77.8: the item "Inputs
+  of an asset type in an element" is answered by D104.1 (D104.1, D104.2)
 - Related: D16, D30, D39, D46, D57, D58, D59, D76,
   [phase five](../roadmap/phase-5.md) PR-55b
 

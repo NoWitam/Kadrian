@@ -1534,6 +1534,19 @@ out (D104.10).
   renders byte for byte; the keys of segments change only for the segments
   that show another value (D92.1). The runtime build changes, so Q14 reopens
   and parity is measured again.
+  Status: done in this branch. Schema `0.38` with the step from `0.37`, the
+  frozen `v0-37`, a compatibility corpus of `0.38` with an entry for every
+  saved document of `0.37`, and `element-media` (three cards of one element
+  with other photos, sounds, and cues) with 4 golden frames and
+  `tests/pinned/element-media.pinned.test.ts`, so `REQUIRED_PINNED_FILES`
+  and the Q14 artifact list grow by it. In the pinned container every
+  existing golden PNG file keeps its bytes, the 26 golden manifests change in
+  the three fields of D42 alone, each card is 0 differing pixels from its
+  definition instantiated and placed directly at 6 times, and parity is 0
+  differing pixels in the reference, video, and alpha records; the runtime
+  build is `sha256:e10e08eb…`. The keys of segments change for the segments
+  of the scene that shows an instance with another value, a sound included,
+  and for no other. The details are in the implementation notes of D104.
 - **PR-134** (E3, D104.3, schema `0.39`): `video` in a definition,
   `placedVideos` through instances with paths and integer offsets, the
   sampled range per placement, the Producer's decoder per placed video, the

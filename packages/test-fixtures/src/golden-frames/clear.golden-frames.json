@@ -1,10 +1,10 @@
 {
   "render": {
     "manifestVersion": 3,
-    "compositionHash": "sha256:aee4f29cc680dbe3a460dce954ca66d1a9a7784b85bb2309d2362522529cfc41",
-    "schemaVersion": "0.37",
+    "compositionHash": "sha256:c0614c3a5cb69113b68bd7f11c11c3513ea154434b77ed7802cfb0ada874e5b8",
+    "schemaVersion": "0.38",
     "runtime": {
-      "contentHash": "sha256:1a9f16dc0f8db07036ffed385471df0aa12354ee85dcc7dfddfc004693bdce02",
+      "contentHash": "sha256:e10e08eb75f0943ea628edf05d375afa2ac26f20567fb543fc0949d07a2dd020",
       "bundler": "esbuild@0.28.2",
       "compiler": "typescript@6.0.3"
     },

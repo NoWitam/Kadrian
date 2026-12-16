@@ -351,6 +351,12 @@ export declare const effectsSvgComposition: unknown;
 ---- effectsSvgGoldenTimestamps
 export declare const effectsSvgGoldenTimestamps: readonly GoldenTimestamp[];
 
+---- elementMediaComposition
+export declare const elementMediaComposition: unknown;
+
+---- elementMediaGoldenTimestamps
+export declare const elementMediaGoldenTimestamps: readonly GoldenTimestamp[];
+
 ---- elementsComposition
 export declare const elementsComposition: unknown;
 
@@ -374,6 +380,9 @@ export declare const framedTextGoldenTimestamps: readonly GoldenTimestamp[];
 
 ---- generateCustomHtmlAssets
 export declare function generateCustomHtmlAssets(): readonly FixtureAsset[];
+
+---- generateElementMediaAssets
+export declare function generateElementMediaAssets(): readonly FixtureAsset[];
 
 ---- generateNumeralFont
 export declare function generateNumeralFont(): Uint8Array;
@@ -504,6 +513,9 @@ export declare const invalidCompositionCasesV035: readonly InvalidCompositionCas
 ---- invalidCompositionCasesV036
 export declare const invalidCompositionCasesV036: readonly InvalidCompositionCase[];
 
+---- invalidCompositionCasesV037
+export declare const invalidCompositionCasesV037: readonly InvalidCompositionCase[];
+
 ---- invalidCompositionCasesV04
 export declare const invalidCompositionCasesV04: readonly InvalidCompositionCase[];
 
@@ -614,6 +626,9 @@ export declare const migrationPair035To036: MigrationPair;
 
 ---- migrationPair036To037
 export declare const migrationPair036To037: MigrationPair;
+
+---- migrationPair037To038
+export declare const migrationPair037To038: MigrationPair;
 
 ---- migrationPair03To04
 export declare const migrationPair03To04: MigrationPair;
@@ -752,6 +767,9 @@ export declare const referenceCompositionV035: unknown;
 
 ---- referenceCompositionV036
 export declare const referenceCompositionV036: unknown;
+
+---- referenceCompositionV037
+export declare const referenceCompositionV037: unknown;
 
 ---- referenceCompositionV04
 export declare const referenceCompositionV04: unknown;

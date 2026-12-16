@@ -25,6 +25,7 @@ import {
   easingComposition,
   effectsComposition,
   effectsSvgComposition,
+  elementMediaComposition,
   elementsComposition,
   focusComposition,
   framedTextComposition,
@@ -391,6 +392,57 @@ describe('segmentKeys (D92.1)', () => {
     ).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
+  it('changes the keys of the segments that show an instance with another value, and of no other (D104)', () => {
+    /*
+     * The composition of element media at 30 fps on segments of 15 frames, a
+     * second scene after it with one more card of the same element at its
+     * defaults: scene-cards holds segments 0 to 5, scene-more 6 to 11.
+     */
+    const card = ['scenes', 0, 'nodes', 2] as const;
+    expect(valueAt(elementMediaComposition, [...card, 'id'])).toBe('card-b');
+    const [background, first] = valueAt(elementMediaComposition, ['scenes', 0, 'nodes']) as Record<
+      string,
+      unknown
+    >[];
+    const more = {
+      id: 'scene-more',
+      durationUs: 3_000_000,
+      nodes: [
+        { ...background, id: 'more-background' },
+        { ...first, id: 'card-d' },
+      ],
+      clips: [],
+      transitions: [],
+      effects: [],
+    };
+    const scenes = valueAt(elementMediaComposition, ['scenes']) as unknown[];
+    const document = at720(
+      edited(elementMediaComposition, [['scenes'], [...scenes, more]], [['durationUs'], 6_000_000]),
+    );
+    const keys = (given: unknown) => keysOf(given, {}, SCENES);
+    const base = keys(document);
+    expect(base).toHaveLength(12);
+    const value = (index: number, input: unknown) =>
+      keys(edited(document, [[...card, 'inputs', index], input]));
+    const CARDS = [0, 1, 2, 3, 4, 5];
+    // Another photo and another cue: the segments of the scene that shows card-b.
+    expect(
+      changed(base, value(1, { inputId: 'photo', type: 'asset', value: 'asset-photo-c' })),
+    ).toEqual(CARDS);
+    expect(changed(base, value(0, { inputId: 'cue', type: 'time', value: 600_000 }))).toEqual(
+      CARDS,
+    );
+    // Another sound too: the values are the instance node's, which the record of
+    // every frame of its scene holds whole (D92.1), though the audio pass plays it.
+    expect(
+      changed(base, value(2, { inputId: 'sound', type: 'asset', value: 'asset-tone-c' })),
+    ).toEqual(CARDS);
+    // A change of the other scene's card changes the keys of that scene alone.
+    expect(
+      changed(base, keys(edited(document, [['scenes', 1, 'nodes', 1, 'opacity'], 0.5]))),
+    ).toEqual([6, 7, 8, 9, 10, 11]);
+  });
+
   it('changes the keys of every segment that shows a changed gradient', () => {
     const shapes = at720(shapesComposition);
     const base = keysOf(shapes, {}, { segmentFrames: 15 });
@@ -708,6 +760,7 @@ describe('every field of the fixture documents reaches the key, or is listed wit
     effects: effectsComposition,
     effectsSvg: effectsSvgComposition,
     elements: elementsComposition,
+    elementMedia: elementMediaComposition,
     focus: focusComposition,
     framedText: framedTextComposition,
     lifetime: lifetimeComposition,

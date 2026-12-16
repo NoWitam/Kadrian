@@ -74,8 +74,12 @@
  * the end of an open outline (D96.3); 0.36 is 0.35 plus the alpha of a video
  * node, none or a second video asset whose luma is the alpha of the picture,
  * frame for frame (D99.1); 0.37 is 0.36 plus the page start of a word of
- * captions, which starts a new page at that word (D102). The schemas of 0.1 to
- * 0.36 are kept as data in `v0-1` to `v0-36` (D35.4).
+ * captions, which starts a new page at that word (D102); 0.38 is 0.37 plus the
+ * inputs of the types asset and time of an element, the list field of the type
+ * time, the values of an instance of those types, and the bindings asset-id,
+ * which writes an asset input into an asset reference of a definition, and cue,
+ * which moves a node of a definition to a time input (D104.1, D104.2). The
+ * schemas of 0.1 to 0.37 are kept as data in `v0-1` to `v0-37` (D35.4).
  */
 import {
   closedObject,
@@ -88,7 +92,7 @@ import {
   type UnionSchema,
 } from './json-schema.js';
 
-export const SCHEMA_VERSION = '0.37';
+export const SCHEMA_VERSION = '0.38';
 
 const MAX_SAFE_INTEGER = 9_007_199_254_740_991;
 
@@ -2627,6 +2631,26 @@ const assetValue = {
     'The content hash of the bytes of an asset, which the host resolves like those of any asset (D14, D58.1).',
 } as const satisfies StringSchema;
 
+/**
+ * The ID of an asset of the document (D104.1): what an asset input of an element
+ * holds, never a content hash or a URL, so that the set of assets of a document
+ * never depends on the values of its instances.
+ */
+const assetIdValue = {
+  type: 'string',
+  description:
+    'The ID of an asset of the document of the type of the input; never a content hash or a URL (D14, D104.1).',
+  pattern: '^[A-Za-z0-9_-]+$',
+} as const satisfies StringSchema;
+/** A time of an input or a field, in integer microseconds (D04, D104.2). */
+const timeValue = {
+  type: 'integer',
+  description:
+    "A time in integer microseconds: in a definition's template a definition time, in an instance's value a time of what holds the instance, which instantiation converts into definition time (D04, D104.2).",
+  minimum: 0,
+  maximum: MAX_SAFE_INTEGER,
+} as const satisfies NumberSchema;
+
 const textConstraints = {
   minLength: {
     ...textLength,
@@ -2676,6 +2700,13 @@ export const templateFieldSchema = {
       key: fieldKey,
       type: fieldType('audio'),
     }),
+    closedObject(
+      "A field that holds a time in integer microseconds, of an element's list only: a definition time in a default, a time of the instance's holder in a value (D104.2).",
+      {
+        key: fieldKey,
+        type: fieldType('time'),
+      },
+    ),
   ],
 } as const satisfies UnionSchema;
 
@@ -2719,6 +2750,11 @@ export const templateFieldValueSchema = {
       type: fieldType('audio'),
       value: assetValue,
     }),
+    closedObject('The value of a time field of one item (D104.2).', {
+      key: fieldKey,
+      type: fieldType('time'),
+      value: timeValue,
+    }),
   ],
 } as const satisfies UnionSchema;
 
@@ -2731,7 +2767,9 @@ const instanceInputReference = {
 /**
  * The value an instance gives one input of its element (D77), tagged with the
  * input's type, as a list's default is stored (D58.1). An element has no
- * inputs of an asset type, so no value is a content hash.
+ * inputs of the asset types of a document's template, so no value is a content
+ * hash: an asset input names an asset of the document by its ID (D104.1), and a
+ * time input gives a time of the instance's holder (D104.2).
  */
 export const instanceInputSchema = {
   description:
@@ -2771,6 +2809,22 @@ export const instanceInputSchema = {
         },
       },
     }),
+    closedObject(
+      "The value of an asset input: the ID of an asset of the document of the input's assetType (D104.1).",
+      {
+        inputId: instanceInputReference,
+        type: fieldType('asset'),
+        value: assetIdValue,
+      },
+    ),
+    closedObject(
+      "The value of a time input: a time of what holds the instance, scene time in a scene and the outer definition's time in a definition, which instantiation converts into definition time as sourceStartUs + (value - startUs) (D104.2).",
+      {
+        inputId: instanceInputReference,
+        type: fieldType('time'),
+        value: timeValue,
+      },
+    ),
   ],
 } as const satisfies UnionSchema;
 
@@ -3187,6 +3241,35 @@ export const templateInputSchema = {
       default: { ...assetValue, description: DEFAULT },
     }),
     listInputSchema,
+    closedObject(
+      "An asset of the document of one type, named by its ID, of an element's template only; the binding asset-id writes it into an asset reference of the definition (D104.1).",
+      {
+        id,
+        type: fieldType('asset'),
+        assetType: {
+          type: 'string',
+          description: 'The type of the asset the input names (D104.1).',
+          enum: ['image', 'svg', 'video', 'audio', 'data'],
+        },
+        default: {
+          ...assetIdValue,
+          description:
+            'The ID of an asset of the document of the assetType, which the input holds when an instance gives none; every bound slot holds it (D58.3, D104.1).',
+        },
+      },
+    ),
+    closedObject(
+      "A time of an element's template only; the binding cue moves a node of the definition to it (D104.2).",
+      {
+        id,
+        type: fieldType('time'),
+        default: {
+          ...timeValue,
+          description:
+            'A definition time, which the input holds when an instance gives none; the startUs of a cued node holds it (D58.3, D104.2).',
+        },
+      },
+    ),
   ],
 } as const satisfies UnionSchema;
 
@@ -3302,8 +3385,39 @@ export const parameterBindingSchema = closedObject(
   },
 );
 
+/** A binding of an asset input of an element into one asset reference of its definition (D104.1). */
+export const assetIdBindingSchema = closedObject(
+  "The asset reference of the slot of the target holds the ID of the asset input's value: slot asset is the assetId of an image node (an image or svg input), of a video node (a video input), or of an audio clip of the definition (an audio input); slot alpha is the asset of the alpha of a video node with an alpha video (a video input) (D99.1, D104.1).",
+  {
+    id,
+    kind: { type: 'string', const: 'asset-id' },
+    targetId: {
+      type: 'string',
+      description: 'ID of a node or an audio clip of the definition (D104.1).',
+      pattern: '^[A-Za-z0-9_-]+$',
+    },
+    slot: {
+      type: 'string',
+      description: 'Which asset reference of the target the value goes into (D104.1).',
+      enum: ['asset', 'alpha'],
+    },
+    inputId: inputReference,
+  },
+);
+
+/** A binding of a time input of an element to the start of a node of its definition (D104.2). */
+export const cueBindingSchema = closedObject(
+  "The node, with everything under it, moves by the input's value in definition time less its default: the startUs of the node and of its descendants and the times of their keyframes; its source times and durations stay (D104.2).",
+  {
+    id,
+    kind: { type: 'string', const: 'cue' },
+    nodeId: boundNode,
+    inputId: inputReference,
+  },
+);
+
 export const templateBindingSchema = {
-  description: 'Where the value of an input or of a field of an item goes (D58.2, D59.3).',
+  description: 'Where the value of an input or of a field of an item goes (D58.2, D59.3, D104).',
   oneOf: [
     propertyBindingSchema,
     placeholdersBindingSchema,
@@ -3312,6 +3426,8 @@ export const templateBindingSchema = {
     itemAssetBindingSchema,
     wordsBindingSchema,
     parameterBindingSchema,
+    assetIdBindingSchema,
+    cueBindingSchema,
   ],
 } as const satisfies UnionSchema;
 
