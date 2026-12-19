@@ -13,6 +13,9 @@
   - D80 (80.1 to 80.4, 80.6): spans inside the grid of a span (PR-100). D80
     was accepted on the same day, with PR-98, as written and implemented.
   - D48 (48.5): `estimate` counts the segments of a grid of spans (PR-100).
+- Amended: 2026-12-19 by D92.6 (a frame's record holds only what it draws,
+  `keyVersion` 2), approved by the project owner on 2026-12-19 (12:13
+  Europe/Warsaw), brought in by PR-139
 - Related: D04, D12, D13, D14, D19, D21, D26, D28, D29, D54, D78, D83, D88,
   D89, D90, D93
 
@@ -206,6 +209,40 @@ PR-99 brings the keys and `segment-keys`, PR-100 the grid of spans and the
 join by keys, PR-101 the command of D93, the host guide, and `v0.14.0`. No
 schema, runtime, renderer, or Player change: the runtime build, the Player's
 dist tree, golden frames, and parity records keep their bytes.
+
+### D92.6 Only what a frame draws (amendment, 2026-12-19)
+
+- **The problem.** The state mirrors the document: every node of a scene is
+  evaluated at every instant, active or not (D42.3). So the record of every
+  frame held every node of its scene, and a change of any node changed the key
+  of every segment of that scene. A host whose films are one scene (Taskio:
+  every film it renders has the one span `0`) reused no segment after any
+  edit: measured on 2026-12-19, a 60-second film of 30 segments kept 0 of
+  them after one caption at its end changed. The time of the keys grew with
+  the nodes of the scene times the frames (30, 120, and 400 text nodes over
+  60 seconds: 2.3, 10.7, and 34.5 seconds on one host core), so a large film
+  ran out of the host's time for the command and lost every key.
+- **The decision.** A frame's record holds, of each scene of its state, only
+  the nodes the frame draws (`drawnNodes`): each active node; of an active
+  group its active children, and of an active instance its drawn nodes, at
+  any depth; and the sibling shape that mattes a kept node (D75), whose own
+  `active` decides what the mask holds, active or not. The record's `state`
+  lists the same nodes; `nodes`, `definitions`, and `assets` follow from
+  them as before. A group's own object still holds all its children, as the
+  document does.
+- **Why it keeps the promise of D92.1.** An inactive node draws nothing: the
+  renderer hides it (`visibility: hidden`), an inactive group hides its
+  children, and a hidden node takes no place in the layout of another. Its
+  mask and its Custom HTML frame stay hidden too; a segment that draws Custom
+  HTML is still never reused by keys (question 9).
+- **The version.** `SEGMENT_KEY_VERSION` is 2, so no key of `v0.22.0` or
+  earlier matches one of `v0.23.0`: a host's stored segments are not reused
+  across the release, and a host that keys its store by the key itself needs
+  nothing else.
+- **What it changes for a host.** A change of a node changes the keys of the
+  segments that draw it, and of no other; a node moved changes the segments
+  it left and those it reached. The keys of a film cost time in proportion to
+  the nodes drawn, not to all nodes.
 
 ## Questions for the owner, with recommendations (all accepted on 2026-11-26)
 
@@ -531,3 +568,18 @@ the estimate, and the join, and the join by keys of D92.3.
   are those of PR-96 and of `v0.13.0`; no golden file, parity record, or
   pinned file changes. A job without spans writes the bytes of `v0.13.0`,
   and its manifests carry no key.
+
+## Implementation notes (PR-139)
+
+- `drawnNodes(nodes)` of `@kadrion/producer` keeps the nodes a frame draws
+  (D92.6), and `frameRecord` builds the record from the scenes of the state
+  with their drawn nodes only; `SEGMENT_KEY_VERSION` is 2.
+- Tests: a node of one scene changes only the segments that draw it (the
+  text of a node of the first 15 frames changes segment 0 alone, one moved
+  later changes the segment it left and the one it reached); a matte before
+  its own lifetime still reaches the keys of the node it mattes; the alpha
+  asset of a clip changes the segments that draw that clip; every field of
+  the fixtures reaches a key, a node no frame draws excepted.
+- The release. Every package is `0.23.0` for `v0.23.0`. No schema, runtime,
+  renderer, or Player change: the runtime build (`sha256:50fc6c07…`), the
+  Player's dist tree, golden frames, and parity records keep their bytes.

@@ -850,7 +850,7 @@ export interface RuntimeBuild {
 }
 
 ---- SEGMENT_KEY_VERSION
-export declare const SEGMENT_KEY_VERSION = 1;
+export declare const SEGMENT_KEY_VERSION = 2;
 
 ---- STILL_FORMATS
 export declare const STILL_FORMATS: Readonly<{

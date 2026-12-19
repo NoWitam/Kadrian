@@ -32,9 +32,11 @@
  * A frame's record is `{ assets, definitions, nodes, scenes, state }`:
  *
  * - `state`: `evaluateComposition` at the frame's time (D19.4) without the
- *   composition's `timeUs`; the times of its scenes stay;
- * - `nodes`: the document's object of every node the scenes of the state list,
- *   in the order of the state (a group with its children);
+ *   composition's `timeUs`, each scene with the nodes the frame draws only
+ *   (D92.6); the times of its scenes stay;
+ * - `nodes`: the document's object of every node the frame draws (D92.6:
+ *   active, or the matte of a drawn node), in the order of the state (a group
+ *   with its children);
  * - `definitions`: the document's object of the definition of every instance
  *   the state lists, at any depth, each once, in the order of the state;
  * - `scenes`: for every scene of the state, its document object without its
@@ -109,7 +111,7 @@ import {
  * The version of what the key reads (D92.1): a change of it raises the
  * version, so that no earlier key matches.
  */
-export const SEGMENT_KEY_VERSION = 1;
+export const SEGMENT_KEY_VERSION = 2;
 
 /**
  * The grid of D80.6 with the start times of its spans (D92.2): the grid of a
@@ -381,10 +383,12 @@ export function keyDocument(composition: ValidatedComposition): KeyDocument {
 export function frameRecord(document: KeyDocument, state: CompositionState): unknown {
   const kept: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(state)) if (key !== 'timeUs') kept[key] = value;
+  const drawn = state.scenes.map((scene) => ({ ...scene, nodes: drawnNodes(scene.nodes) }));
+  kept.scenes = drawn;
   const nodes: unknown[] = [];
   const scenes: unknown[] = [];
   const definitions = new Map<string, Definition>();
-  for (const scene of state.scenes) {
+  for (const scene of drawn) {
     // Every scene and node of a state is one of the document's (D19.4, D54.3).
     const own = document.scenes.get(scene.id);
     scenes.push(own?.kept);
@@ -395,6 +399,36 @@ export function frameRecord(document: KeyDocument, state: CompositionState): unk
   const named = new Set<string>();
   assetIdsIn(record, document.assets, named);
   return { ...record, assets: [...named].sort().map((id) => document.assets.get(id)) };
+}
+
+/**
+ * The nodes of a list that a frame draws (D92.6): each active node, a group
+ * with its active children and an instance with its drawn nodes, and the
+ * sibling shape that mattes a kept node (D75), whose own `active` decides
+ * the mask, active or not. An inactive node draws nothing (the renderer hides
+ * it, and an inactive group hides its children), so it is left out of the
+ * key: a node that changes changes only the segments it is shown in.
+ */
+export function drawnNodes(nodes: readonly NodeState[]): NodeState[] {
+  const kept = new Set<string>();
+  for (const node of nodes) {
+    if (!node.active) continue;
+    kept.add(node.id);
+    if ('matte' in node && node.matte.kind === 'node') kept.add(node.matte.nodeId);
+  }
+  const drawn: NodeState[] = [];
+  for (const node of nodes) {
+    if (!kept.has(node.id)) continue;
+    if (!node.active) drawn.push(node);
+    else if (node.type === 'group') {
+      drawn.push({
+        ...node,
+        children: drawnNodes(node.children) as typeof node.children,
+      });
+    } else if (node.type === 'instance') drawn.push({ ...node, nodes: drawnNodes(node.nodes) });
+    else drawn.push(node);
+  }
+  return drawn;
 }
 
 /** The definitions of the instances among `nodes`, at any depth, each once, in order. */
