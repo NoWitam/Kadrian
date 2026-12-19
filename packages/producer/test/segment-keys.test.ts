@@ -69,6 +69,7 @@ import {
 import { canonicalJson, sha256 } from '../src/manifest.js';
 import { loadRuntimeBuild } from '../src/runtime.js';
 import {
+  drawnNodes,
   frameRecord,
   keyDocument,
   measuredFontMetrics,
@@ -170,8 +171,11 @@ const SCENES = { segmentFrames: 15 } as const;
 const INTRO = [0, 1];
 const MIDDLE = [2, 3, 4];
 const OUTRO = [5, 6];
-/** The segments whose frames evaluate `scene-clips` of the composition of alpha (see its test). */
-const ALPHA_CLIPS = [3, 4, 5];
+/**
+ * The segments that draw `clips-from` of the composition of alpha (see its test):
+ * scene-clips starts at frame 48 and the clip lives for its first 18 frames, 48 to 65 (D92.6).
+ */
+const ALPHA_FROM = [3, 4];
 
 describe('segmentKeys (D92.1)', () => {
   it('is stable over runs and covers the grid with the index, span, and frames of each segment', () => {
@@ -192,7 +196,7 @@ describe('segmentKeys (D92.1)', () => {
     expect(new Set(first.map(({ key }) => key)).size).toBe(first.length);
     const result = segmentKeys(scenesComposition, {}, { preset: '720p', fonts: FONTS });
     expect(result.keyVersion).toBe(SEGMENT_KEY_VERSION);
-    expect(SEGMENT_KEY_VERSION).toBe(1);
+    expect(SEGMENT_KEY_VERSION).toBe(2);
   });
 
   it('hashes the canonical JSON of the layout its module documents, written out by hand', () => {
@@ -227,7 +231,7 @@ describe('segmentKeys (D92.1)', () => {
         version: FFMPEG_VERSION,
       },
       frames,
-      keyVersion: 1,
+      keyVersion: 2,
       preset: {
         name: 'mp4-720p',
         width: 720,
@@ -348,7 +352,7 @@ describe('segmentKeys (D92.1)', () => {
     expect(changed(base, keys(edited(scenesComposition, [['clear'], 'transparent'])))).toEqual([]);
   });
 
-  it('changes the keys of the segments of the scene of a node with another alpha asset, and of no other (D99.5)', () => {
+  it('changes the keys of the segments that draw a node with another alpha asset, and of no other (D99.5, D92.6)', () => {
     /*
      * The composition of alpha at 30 fps on segments of 15 frames: scene-alpha
      * holds frames 0 to 59 (segments 0 to 3), and scene-clips, which crosses
@@ -370,7 +374,7 @@ describe('segmentKeys (D92.1)', () => {
     expect(valueAt(document, [...from, 'id'])).toBe('clips-from');
     expect(
       changed(base, keys(edited(document, [[...from, 'alpha', 'assetId'], other.id]))),
-    ).toEqual(ALPHA_CLIPS);
+    ).toEqual(ALPHA_FROM);
     // A node that had no alpha gets one: the opaque clip of the first scene.
     const clip = ['scenes', 0, 'nodes', 2] as const;
     expect(valueAt(document, [...clip, 'alpha'])).toEqual({ kind: 'none' });
@@ -441,6 +445,38 @@ describe('segmentKeys (D92.1)', () => {
     expect(
       changed(base, keys(edited(document, [['scenes', 1, 'nodes', 1, 'opacity'], 0.5]))),
     ).toEqual([6, 7, 8, 9, 10, 11]);
+  });
+
+  it('changes only the segments a node is drawn in, in one scene, and keeps the matte of a drawn node (D92.6)', () => {
+    // One scene of 60 frames on segments of 15: the accent lives for its first 15 frames only.
+    const accent = ['scenes', 0, 'nodes', 4] as const;
+    expect(valueAt(textComposition, [...accent, 'id'])).toBe('node-accent');
+    const film = at720(edited(textComposition, [[...accent, 'durationUs'], 500_000]));
+    const keys = (given: unknown) => keysOf(given, {}, SCENES);
+    const base = keys(film);
+    expect(base.map(({ index }) => index)).toEqual([0, 1, 2, 3]);
+    // The text of the accent: the segment it is drawn in, not the three after it.
+    expect(changed(base, keys(edited(film, [[...accent, 'text'], 'Inny'])))).toEqual([0]);
+    // A node of the whole film: every segment.
+    expect(
+      changed(base, keys(edited(film, [['scenes', 0, 'nodes', 2, 'text'], 'Inne słowa']))),
+    ).toEqual([0, 1, 2, 3]);
+    // Moved out of the film, the accent is drawn nowhere: its segment changes once, by its absence.
+    expect(changed(base, keys(edited(film, [[...accent, 'startUs'], 1_500_000])))).toEqual([0, 3]);
+
+    // A matte draws into the mask of a drawn node even before its own lifetime (D75):
+    // matte-gradient lives from 0.5 s, and the photo it mattes from 0.
+    const compositing = at720(compositingComposition);
+    const nodes = valueAt(compositing, ['scenes', 0, 'nodes']) as { id: string }[];
+    const gradient = nodes.findIndex(({ id }) => id === 'matte-gradient');
+    expect(valueAt(compositing, ['scenes', 0, 'nodes', gradient, 'startUs'])).toBe(500_000);
+    const before = keys(compositing);
+    expect(
+      changed(
+        before,
+        keys(edited(compositing, [['scenes', 0, 'nodes', gradient, 'opacity'], 0.5])),
+      ),
+    ).toEqual(before.map(({ index }) => index));
   });
 
   it('changes the keys of every segment that shows a changed gradient', () => {
@@ -805,23 +841,33 @@ describe('every field of the fixture documents reaches the key, or is listed wit
         for (const scene of record.scenes) {
           for (const key of Object.keys(scene)) sceneFields.add(`${String(scene.id)}.${key}`);
         }
-        // A node's object is in the record of every frame whose state shows its scene, and no other.
+        // A node's object is in the record of a frame only if the state shows its scene ...
         for (const node of record.nodes) {
           const shown = scenesOf.get(node) ?? new Set<number>();
           shown.add(segment.index);
           scenesOf.set(node, shown);
         }
-        const ids = new Set(state.scenes.map(({ id }) => id));
+        // ... and only while it is drawn (D92.6): active, or the matte of a drawn sibling.
+        const drawnIds = new Set(
+          state.scenes.flatMap(({ id, nodes }) =>
+            drawnNodes(nodes).map((node) => `${id}/${node.id}`),
+          ),
+        );
         for (const scene of composition.scenes) {
           for (const node of scene.nodes) {
-            expect(record.nodes.includes(node)).toBe(ids.has(scene.id));
+            expect(record.nodes.includes(node)).toBe(drawnIds.has(`${scene.id}/${node.id}`));
           }
         }
       }
     }
+    // A node no frame draws (its lifetime outside the film) reads into no key: it draws nothing (D92.6).
+    const neverDrawn = new Set<unknown>(
+      composition.scenes.flatMap(({ nodes }) => nodes).filter((node) => !scenesOf.has(node)),
+    );
     const unread: string[] = [];
     for (const { path, above } of leaves(composition)) {
       if (above.some((object) => inRecords.has(object) && object !== composition)) continue;
+      if (above.some((object) => neverDrawn.has(object))) continue;
       const scene = /^scenes\[(\d+)\]\.([a-zA-Z]+)$/.exec(path);
       if (scene !== null) {
         const id = composition.scenes[Number(scene[1])]?.id;
