@@ -84,6 +84,11 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.22.0`:** `v0.23.0` keeps schema `0.40`, so a saved document
+  loads as it is and every frame renders as before. What changes: the key of
+  a segment reads only what its frames draw (D92.6), and its `keyVersion` is
+  2, so no segment stored under a key of `v0.22.0` is reused; a change of a
+  node now changes only the keys of the segments that draw it (section 14).
 - **From `v0.21.0`:** `v0.22.0` moves the schema to `0.40` by three steps,
   `0.37` → `0.38` → `0.39` → `0.40`, each of which writes the new
   `schemaVersion` alone, since no saved document holds what they add; the
@@ -1322,10 +1327,13 @@ nodeId: instanceId, startUs, durationUs }])`. Each command of a
   in the library, `segmentKeys(document, grid, settings)`. Each segment is
   `{ index, span, firstFrame, frameCount, key, customHtmlNodeIds }`, its
   `key` a SHA-256 (`sha256:` and 64 hex digits) of what decides the bytes of
-  its file: `keyVersion` (1), the runtime build, the pins of the browser and
+  its file: `keyVersion` (2), the runtime build, the pins of the browser and
   of FFmpeg, the preset and the segment length, the canvas, and for each of
   its frames the state without the composition time, the document's objects
-  of the nodes it shows, and the content hashes of the assets they read. Two
+  of the nodes it draws (active, or the matte of a drawn node, D92.6), and
+  the content hashes of the assets they read. A change of a node changes the
+  keys of the segments that draw it and no other, so a film of one scene
+  keeps every segment an edit does not reach. Two
   segments with one key are the same bytes in the reference environment. The
   key does not read the composition time, the frame index, or the
   document's ID: a scene moved in time by a longer scene before it keeps its

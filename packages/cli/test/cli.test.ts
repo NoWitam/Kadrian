@@ -1364,7 +1364,7 @@ describe('kadrion segment-keys (D92.1)', () => {
     await expect(runCli(keysArgs(dir), streams)).resolves.toBe(EXIT_OK);
     const expected = segmentKeys(referenceComposition, {}, { preset: '1080p', fonts: new Map() });
     expect(lines(out)).toEqual([
-      { event: 'segment-keys', keyVersion: 1, segments: expected.segments },
+      { event: 'segment-keys', keyVersion: 2, segments: expected.segments },
       done(null),
     ]);
     expect(expected.segments).toHaveLength(5);
