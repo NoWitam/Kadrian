@@ -124,6 +124,20 @@ const BRAND_RULE = {
     'Only validateComposition may produce a ValidatedComposition (specification Q17). Validate the document instead of asserting its type.',
 };
 
+/**
+ * D92.7: the one assertion by which the Producer gives the runtime a part of a
+ * validated document, `return part as ValidatedComposition;` of the function
+ * `partOfValidated`, not exported, whose parameter `part` is a `Composition`.
+ * It is exempt in `drawn-state.ts` only; any other assertion there is an error.
+ */
+const PART_SOURCE = 'packages/producer/src/drawn-state.ts';
+const PART_ASSERTION =
+  'Program > FunctionDeclaration[id.name="partOfValidated"][params.length=1][params.0.name="part"][params.0.typeAnnotation.typeAnnotation.typeName.name="Composition"] > BlockStatement > ReturnStatement > TSAsExpression[expression.name="part"]';
+const PART_BRAND_RULE = {
+  ...BRAND_RULE,
+  selector: `:matches(TSAsExpression, TSTypeAssertion, TSTypePredicate):not(${PART_ASSERTION}) TSTypeReference${BRAND}`,
+};
+
 const HISTORY =
   'No module state: a module-level let, var, or object built with new, or a mutable static field, can remember earlier frames (specification §6.1, D20).';
 
@@ -494,6 +508,18 @@ export default defineConfig(
             message: NO_FILES,
           })),
         },
+      ],
+    },
+  },
+  {
+    // The named exception of D92.7, in this one file only; the rest of the
+    // block above holds, its syntax rules repeated.
+    files: [PART_SOURCE],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        PART_BRAND_RULE,
+        { selector: 'ImportExpression', message: NO_FILES },
       ],
     },
   },

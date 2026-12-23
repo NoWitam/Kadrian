@@ -16,6 +16,10 @@
 - Amended: 2026-12-19 by D92.6 (a frame's record holds only what it draws,
   `keyVersion` 2), approved by the project owner on 2026-12-19 (12:13
   Europe/Warsaw), brought in by PR-139
+- Amended: by D92.7 (the keys of a film of maps: elements made once while they
+  are shown, one named exception to Q17), PR-140; the project owner approved
+  the start of that pull request with its conditions on 2026-12-23 (13:39
+  Europe/Warsaw) and decides D92.7 by accepting it
 - Related: D04, D12, D13, D14, D19, D21, D26, D28, D29, D54, D78, D83, D88,
   D89, D90, D93
 
@@ -243,6 +247,62 @@ dist tree, golden frames, and parity records keep their bytes.
   segments that draw it, and of no other; a node moved changes the segments
   it left and those it reached. The keys of a film cost time in proportion to
   the nodes drawn, not to all nodes.
+
+### D92.7 Elements made once while they are shown (amendment, PR-140)
+
+- **The problem.** `evaluateComposition` keeps nothing between two times
+  (D19), so at every frame it instantiates the definition of every instance of
+  a scene, shown or not (D77.3), and writes the instance's path into every ID
+  of it (D76.3). Question 3 left a cache to a measurement that asks for one. A
+  film of the host (105 seconds, 720p, 53 segments, one scene, 21 instances of
+  elements of which seven hold a map of 130 to 250 thousand characters) took
+  97 seconds for its keys; 54 % of them copied the same definitions, and the
+  host asks for the keys three times in one export: before it, in every
+  render job for its range, and in the join.
+- **The decision.** The function that computes the keys of a document
+  (`segmentKeyer`) keeps two things for as long as it lives, and nothing
+  else does:
+  - `drawnStates` (`drawn-state.ts`) lets the runtime evaluate the document
+    with the nodes of its definitions left out, and, for each instance a frame
+    shows, its definition as the one scene of a document of the definition's
+    canvas and duration, at the definition time of the instance's state. An
+    instance evaluates the nodes of its definition by the function a scene
+    evaluates its own by, on the same canvas (D76), so the state is the one
+    `evaluateComposition` gives. A definition is made once while its instance
+    is shown and dropped at the first frame that does not show it. An instance
+    that is not shown is not evaluated, since no record holds it (D92.6),
+    unless a Custom HTML element lies in it, whose lifetime
+    `customHtmlNodeIds` reads.
+  - `documentTexts` writes the canonical JSON of each node, scene, and
+    definition of the document once, with the assets it names, instead of at
+    every frame that draws it.
+- **The keys stay.** What a key reads and hashes is unchanged byte for byte, so
+  `SEGMENT_KEY_VERSION` stays 2 and a host keeps every segment it stored
+  under a key of `v0.23.0`. No source of the runtime build changes: its
+  `contentHash` is in every key, and a change of it would discard them all.
+- **Why nothing can be stale.** Both are values of the document given to
+  `segmentKeyer` alone, found by the object or the path in that document. A
+  changed document is another call with its own; nothing is written to a file
+  or kept in a module (D20, D24.4, D77.3), and nothing is remembered of a
+  state. The order of the frames asked for changes no key.
+- **The memory.** The definitions kept for the next frame are bounded:
+  `MAX_KEPT_CHARACTERS`, 8 000 000 characters of the JSON of their nodes. What
+  does not fit is made again at each frame, as before. Without the bound a
+  document of 1 MB that places 1 500 instances of one long animation at once
+  held 906 MB. The texts of the document are as long as its own JSON.
+- **The exception to Q17.** The two documents the runtime evaluates are parts
+  of a validated one and not validated themselves: an ID in them is a path
+  with a `/`, which no document holds. `partOfValidated` of `drawn-state.ts`
+  attaches the brand to them, the one assertion outside `validate.ts`. ESLint
+  names it by its file, its name, its parameter, and its form, as D24.3 names
+  its memo; any other assertion there, or the same one elsewhere, is an
+  error.
+- **Rejected.** An argument of `evaluateComposition` that carries the made
+  definitions, or an export of the runtime's `evaluateNodes`: either changes
+  the runtime build and with it every key, golden manifest, and stored
+  segment. Leaving out the nodes no frame of a segment shows, in a document
+  that can be validated: no exception to Q17, and a map is still copied at
+  every frame that shows it. A module-level cache: D20, D24.4.
 
 ## Questions for the owner, with recommendations (all accepted on 2026-11-26)
 
@@ -583,3 +643,40 @@ the estimate, and the join, and the join by keys of D92.3.
 - The release. Every package is `0.23.0` for `v0.23.0`. No schema, runtime,
   renderer, or Player change: the runtime build (`sha256:50fc6c07…`), the
   Player's dist tree, golden frames, and parity records keep their bytes.
+
+## Implementation notes (PR-140)
+
+- `drawn-state.ts` of `@kadrion/producer` holds `drawnStates`, `partOfValidated`,
+  and `MAX_KEPT_CHARACTERS`; `segmentKeyer` reads its states and the
+  `documentTexts` of its document. `canonicalJson` is `canonicalJsonWith` without
+  known texts. Nothing of it is exported by the package; the CLI is unchanged.
+- **Measured** on the film of D92.7 in the pinned container (4 cores, three
+  render processes, no network), `v0.23.0` and this change on the same files:
+
+  |                                                               | `v0.23.0`             | PR-140                |
+  | ------------------------------------------------------------- | --------------------- | --------------------- |
+  | `segment-keys` of the film                                    | 92.2 s, 622 MB        | 14.2 s, 346 MB        |
+  | start of a `render-range` of four segments to its first frame | 10.2 to 13.4 s        | 6.2 to 7.6 s          |
+  | all ranges, three at a time                                   | 524 s, 802 MB at most | 529 s, 460 MB at most |
+  | `join`                                                        | 100.5 s, 690 MB       | 22.7 s, 381 MB        |
+  | the whole export                                              | 722 s                 | 572 s                 |
+
+  The memory is the peak of the Node process. The ranges take the same time
+  within the noise of one run each: their time is the browser's.
+
+- The 53 keys and lists of Custom HTML nodes, the 53 segment files, the audio,
+  and the joined MP4 of both runs are the same byte for byte.
+- Tests: `drawn-state.test.ts` compares the states, records, and keys with
+  `evaluateComposition` for every fixture, forward, in reverse, and with
+  nothing kept, and for the scene of each placed by two instances; the keys of
+  13 fixtures (groups, masks, animations, nested compositions) are pinned as
+  `v0.23.0` gives them; in a film of maps a changed definition changes only the
+  keys of the segments that draw it; the bound of the memory holds.
+- The release. Every package is `0.23.1` for `v0.23.1`. No schema, runtime,
+  renderer, or Player change: the runtime build (`sha256:50fc6c07…`), the
+  Player's dist tree, golden frames, and parity records keep their bytes.
+- The pinned tests. They failed on `main` since `v0.22.0` for two reasons in the
+  tests themselves, corrected here so that their result says something of this
+  release: three of them still named the schema version `0.39`, and the probe of
+  D104.10 read the memory of every process each 50 ms, which on a slow host left
+  the render no time and ended in its time limit. No product code changed.

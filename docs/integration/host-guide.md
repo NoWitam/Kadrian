@@ -84,6 +84,11 @@ the command bus ([D30](../adr/D30-command-bus-and-undo.md)).
   definitions. The migrated document renders byte for byte as before. Run
   `kadrion migrate --check` over the stored documents to find them, and store
   each migrated one as a new version.
+- **From `v0.23.0`:** `v0.23.1` changes no schema, runtime build, or key: a
+  saved document, a frame, and every segment stored under a key of `v0.23.0`
+  stay as they are. Computing the keys of a film whose elements hold large
+  vector maps takes a fraction of the time (D92.7), in `segment-keys`, in
+  each render job on spans, and in the join by keys.
 - **From `v0.22.0`:** `v0.23.0` keeps schema `0.40`, so a saved document
   loads as it is and every frame renders as before. What changes: the key of
   a segment reads only what its frames draw (D92.6), and its `keyVersion` is

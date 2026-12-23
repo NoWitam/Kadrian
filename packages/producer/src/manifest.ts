@@ -50,12 +50,28 @@ export function sha256(bytes: Uint8Array | string): string {
  * document holds only JSON values (D16), so this is total over it.
  */
 export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  return canonicalJsonWith(value, () => undefined);
+}
+
+/**
+ * `canonicalJson` that takes the text of an object from `textOf` where it gives
+ * one (D92.7): the canonical JSON of that object, written before, so the result
+ * is the same text.
+ */
+export function canonicalJsonWith(
+  value: unknown,
+  textOf: (value: object) => string | undefined,
+): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJsonWith(item, textOf)).join(',')}]`;
+  }
   if (typeof value === 'object' && value !== null) {
+    const known = textOf(value);
+    if (known !== undefined) return known;
     const record = value as Readonly<Record<string, unknown>>;
     const entries = Object.keys(record)
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`);
+      .map((key) => `${JSON.stringify(key)}:${canonicalJsonWith(record[key], textOf)}`);
     return `{${entries.join(',')}}`;
   }
   // `undefined` for a function, a symbol, or `undefined`, which no JSON document holds.

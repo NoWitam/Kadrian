@@ -56,7 +56,6 @@
 import { createHash } from 'node:crypto';
 
 import {
-  evaluateComposition,
   fontMetrics,
   measuredFontIds,
   type CompositionState,
@@ -77,6 +76,7 @@ import {
   PLAYWRIGHT_CORE_VERSION,
   TIMEZONE,
 } from './environment.js';
+import { drawnStates } from './drawn-state.js';
 import { asProducerError, producerCode, ProducerError } from './errors.js';
 import {
   FFMPEG_ARCHIVE_SHA256,
@@ -88,7 +88,7 @@ import {
   FFPROBE_SHA256,
 } from './ffmpeg.js';
 import { checkAssetLimits, checkDocumentLimits, type JobLimits } from './job.js';
-import { canonicalJson, sha256, type ManifestClear } from './manifest.js';
+import { canonicalJson, canonicalJsonWith, sha256, type ManifestClear } from './manifest.js';
 import {
   isBytesAsset,
   resolveProducerAsset,
@@ -309,14 +309,17 @@ export function segmentKeyer(
   const head = `${empty.slice(0, at)}"frames":[`;
   const tail = empty.slice(at + '"frames":['.length);
   const document = keyDocument(composition);
-  return (segment) => segmentKey(composition, document, settings.fonts, segment, head, tail);
+  const written = documentTexts(document);
+  const stateAt = drawnStates(composition, settings.fonts);
+  return (segment) => segmentKey(composition.fps, document, written, stateAt, segment, head, tail);
 }
 
 /** The key of one segment: its frames' records between the common head and tail. */
 function segmentKey(
-  composition: ValidatedComposition,
+  fps: number,
   document: KeyDocument,
-  fonts: ReadonlyMap<string, FontMetrics>,
+  written: DocumentTexts,
+  stateAt: (timeUs: number) => CompositionState,
   segment: SpanSegment,
   head: string,
   tail: string,
@@ -324,10 +327,10 @@ function segmentKey(
   const hash = createHash('sha256').update(head);
   const customHtml = new Set<string>();
   for (let offset = 0; offset < segment.frameCount; offset += 1) {
-    const timeUs = frameToTimeUs(segment.firstFrame + offset, composition.fps);
-    const state = evaluateComposition(composition, timeUs, fonts);
+    const timeUs = frameToTimeUs(segment.firstFrame + offset, fps);
+    const state = stateAt(timeUs);
     if (offset > 0) hash.update(',');
-    hash.update(canonicalJson(frameRecord(document, state)));
+    hash.update(canonicalJsonWith(frameRecord(document, state, written), written.textOf));
     for (const scene of state.scenes) activeCustomHtml(scene.nodes, customHtml);
   }
   hash.update(tail);
@@ -379,8 +382,61 @@ export function keyDocument(composition: ValidatedComposition): KeyDocument {
   };
 }
 
-/** The record of one frame (the layout in the comment of this module). */
-export function frameRecord(document: KeyDocument, state: CompositionState): unknown {
+/**
+ * What the records of the frames read of the objects of the document (D92.7):
+ * the canonical JSON of each, and the assets it names, written once for the
+ * keys of one document. The frames of a film name the same objects again and
+ * again, a definition of a map as long as it is shown. Only an object of the
+ * document is remembered, never one of a state, and the texts live as long as
+ * the function that computes the keys, so another document writes its own.
+ */
+export interface DocumentTexts {
+  /** The canonical JSON of an object of the document, and `undefined` for any other object. */
+  readonly textOf: (value: object) => string | undefined;
+  /** The IDs of the assets an object of the document names, and `undefined` for any other object. */
+  readonly assetIdsOf: (value: object) => readonly string[] | undefined;
+}
+
+export function documentTexts(document: KeyDocument): DocumentTexts {
+  const own = new Set<unknown>(document.definitions.values());
+  for (const { kept, nodes } of document.scenes.values()) {
+    own.add(kept);
+    for (const node of nodes.values()) own.add(node);
+  }
+  const texts = new Map<object, string>();
+  const named = new Map<object, readonly string[]>();
+  return {
+    textOf(value) {
+      if (!own.has(value)) return undefined;
+      const known = texts.get(value);
+      if (known !== undefined) return known;
+      const text = canonicalJson(value);
+      texts.set(value, text);
+      return text;
+    },
+    assetIdsOf(value) {
+      if (!own.has(value)) return undefined;
+      const known = named.get(value);
+      if (known !== undefined) return known;
+      const found = new Set<string>();
+      assetIdsIn(value, document.assets, found);
+      const ids = [...found];
+      named.set(value, ids);
+      return ids;
+    },
+  };
+}
+
+/**
+ * The record of one frame (the layout in the comment of this module);
+ * `written` finds the assets of the document's objects without reading each
+ * again, and changes nothing of the record.
+ */
+export function frameRecord(
+  document: KeyDocument,
+  state: CompositionState,
+  written?: DocumentTexts,
+): unknown {
   const kept: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(state)) if (key !== 'timeUs') kept[key] = value;
   const drawn = state.scenes.map((scene) => ({ ...scene, nodes: drawnNodes(scene.nodes) }));
@@ -397,7 +453,7 @@ export function frameRecord(document: KeyDocument, state: CompositionState): unk
   }
   const record = { definitions: [...definitions.values()], nodes, scenes, state: kept };
   const named = new Set<string>();
-  assetIdsIn(record, document.assets, named);
+  assetIdsIn(record, document.assets, named, written?.assetIdsOf);
   return { ...record, assets: [...named].sort().map((id) => document.assets.get(id)) };
 }
 
@@ -450,13 +506,16 @@ function assetIdsIn(
   value: unknown,
   assets: ReadonlyMap<string, unknown>,
   found: Set<string>,
+  known?: DocumentTexts['assetIdsOf'],
 ): void {
   if (typeof value === 'string') {
     if (assets.has(value)) found.add(value);
   } else if (Array.isArray(value)) {
-    for (const item of value) assetIdsIn(item, assets, found);
+    for (const item of value) assetIdsIn(item, assets, found, known);
   } else if (typeof value === 'object' && value !== null) {
-    for (const item of Object.values(value)) assetIdsIn(item, assets, found);
+    const ids = known?.(value);
+    if (ids !== undefined) for (const id of ids) found.add(id);
+    else for (const item of Object.values(value)) assetIdsIn(item, assets, found, known);
   }
 }
 

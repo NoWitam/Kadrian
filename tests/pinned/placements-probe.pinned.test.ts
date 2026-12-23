@@ -437,13 +437,24 @@ async function withPeaks<T>(work: () => Promise<T>): Promise<[T, Peaks]> {
       largestDecoderRssKb: Math.max(peaks.largestDecoderRssKb, now.largestRssKb),
     };
   };
-  const timer = setInterval(sample, 50);
+  // Reading the memory of every process is synchronous, and on some hosts one
+  // sample takes longer than 50 ms: at a fixed interval the samples would leave
+  // the render no time. The next one waits as long as this one took.
+  let timer: NodeJS.Timeout | undefined;
+  const next = (waitMs: number): void => {
+    timer = setTimeout(() => {
+      const started = performance.now();
+      sample();
+      next(Math.max(50, performance.now() - started));
+    }, waitMs);
+  };
+  next(50);
   try {
     const result = await work();
     sample();
     return [result, peaks];
   } finally {
-    clearInterval(timer);
+    clearTimeout(timer);
   }
 }
 
