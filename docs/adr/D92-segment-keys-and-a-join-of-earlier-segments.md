@@ -675,3 +675,8 @@ the estimate, and the join, and the join by keys of D92.3.
 - The release. Every package is `0.23.1` for `v0.23.1`. No schema, runtime,
   renderer, or Player change: the runtime build (`sha256:50fc6c07…`), the
   Player's dist tree, golden frames, and parity records keep their bytes.
+- The pinned tests. They failed on `main` since `v0.22.0` for two reasons in the
+  tests themselves, corrected here so that their result says something of this
+  release: three of them still named the schema version `0.39`, and the probe of
+  D104.10 read the memory of every process each 50 ms, which on a slow host left
+  the render no time and ended in its time limit. No product code changed.
