@@ -112,6 +112,9 @@ showcase `placed-media`, and releases the series as `v0.22.0`.
 PR-139 amends D92 (D92.6): the key of a segment reads only what its frames
 draw, so a change of a node changes only the segments that draw it, and
 releases `v0.23.0`.
+PR-140 amends D92 (D92.7): the keys of a film whose elements hold large maps
+are computed in a fraction of the time, each key the same as in `v0.23.0`, and
+releases `v0.23.1`.
 Schema `0.40` with its forward migrations from `0.1` to `0.39`, the evaluation core, the DOM
 renderer and its runtime build, the Custom HTML sandbox, the Player, the
 Producer with MP4 export, the command bus, and the AI tool contract exist. Each
@@ -1677,12 +1680,12 @@ example from a vendored directory:
 ```json
 {
   "dependencies": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.23.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.23.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.23.1.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.23.1.tgz"
   },
   "overrides": {
-    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.23.0.tgz",
-    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.23.0.tgz"
+    "@kadrion/schema": "file:vendor/kadrion/kadrion-schema-0.23.1.tgz",
+    "@kadrion/editor-sdk": "file:vendor/kadrion/kadrion-editor-sdk-0.23.1.tgz"
   }
 }
 ```

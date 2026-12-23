@@ -17,6 +17,7 @@ import { readText, repoPath, repoRoot } from './repo.js';
 const RUNTIME_SOURCE = repoPath('packages', 'runtime', 'src', 'index.ts');
 const RENDERER_SOURCE = repoPath('packages', 'renderer-dom', 'src', 'index.ts');
 const PRODUCER_SOURCE = repoPath('packages', 'producer', 'src', 'index.ts');
+const PRODUCER_PARTS = repoPath('packages', 'producer', 'src', 'drawn-state.ts');
 const PLAYER_SOURCE = repoPath('packages', 'player', 'src', 'index.ts');
 const SCHEMA_SOURCE = repoPath('packages', 'schema', 'src', 'index.ts');
 const SCHEMA_VALIDATOR = repoPath('packages', 'schema', 'src', 'validate.ts');
@@ -565,6 +566,53 @@ describe('the Producer writes no file (D29.3)', { timeout: 120_000 }, () => {
     );
     expect(verdict.rejections.join('\n')).toContain('writeFile');
     expect(verdict.warnings.join('\n')).toContain('noInlineConfig');
+  });
+});
+
+/** The assertion of D92.7, exactly as the exception names it. */
+const PART = [
+  "import type { Composition, ValidatedComposition } from '@kadrion/schema';",
+  'function partOfValidated(part: Composition): ValidatedComposition {',
+  '  return part as ValidatedComposition;',
+  '}',
+  'export const read = (part: Composition): number => partOfValidated(part).durationUs;',
+  '',
+].join('\n');
+
+describe('the named exception of D92.7', { timeout: 120_000 }, () => {
+  it('accepts partOfValidated in drawn-state.ts, and in no other file of the Producer', async () => {
+    expect(await lint(PART, PRODUCER_PARTS)).toEqual({
+      rejections: [],
+      fatalErrors: 0,
+      warnings: [],
+    });
+    expect((await lint(PART, PRODUCER_SOURCE)).rejections.join('\n')).toContain(
+      'no-restricted-syntax: Only validateComposition',
+    );
+  });
+
+  it.each([
+    ['another name', PART.replaceAll('partOfValidated', 'forge')],
+    ['an export', PART.replace('function partOfValidated', 'export function partOfValidated')],
+    ['a parameter that is not a Composition', PART.replace('part: Composition)', 'part: unknown)')],
+    [
+      'a second assertion',
+      `${PART}export const forge = (part: Composition) => part as ValidatedComposition;\n`,
+    ],
+  ])('still rejects %s in that file', async (_, source) => {
+    const verdict = await lint(source, PRODUCER_PARTS);
+    expect(verdict.fatalErrors).toBe(0);
+    expect(verdict.rejections.join('\n')).toContain(
+      'no-restricted-syntax: Only validateComposition',
+    );
+  });
+
+  it('keeps the other rules of the Producer in that file', async () => {
+    const source =
+      "import { writeFile } from 'node:fs/promises';\nexport const f = writeFile;\nexport const load = async (): Promise<unknown> => import('./other.js');\n";
+    const { rejections } = await lint(source, PRODUCER_PARTS);
+    expect(rejections.join('\n')).toContain('no-restricted-imports: ');
+    expect(rejections.join('\n')).toContain('no-restricted-syntax: ');
   });
 });
 
